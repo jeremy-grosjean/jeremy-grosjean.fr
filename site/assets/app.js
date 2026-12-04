@@ -53,6 +53,11 @@
     ko: l => l.startsWith('ko')
   };
   /* Format régional : on garde la région du visiteur si elle correspond à la langue choisie */
+  /* En français, le premier jour du mois s'écrit « 1er » (« vendredi 1er janvier »), ce qu'Intl ne fait pas */
+  function DTF(loc, o) {
+    const f = new Intl.DateTimeFormat(loc, o), fr = /^fr/i.test(String(loc));
+    return { format: d => { const s = f.format(d); return fr ? s.replace(/(^|[^\d])1([ \u00a0\u202f])(janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/g, '$11er$2$3') : s; } };
+  }
   function regionLocale(code) {
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
     for (const l of list) {
@@ -81,7 +86,7 @@
     const loc = regionLocale(lang); if (fTime && fmtLoc === loc) return;
     fmtLoc = loc;
     fTime = new Intl.DateTimeFormat(loc, { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' });
-    fDate = new Intl.DateTimeFormat(loc, { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    fDate = DTF(loc, { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   /* Le nom du domaine n'est jamais coupé au tiret (« jeremy- » / « grosjean.fr ») : il est gardé d'un seul bloc */
@@ -97,7 +102,7 @@
   /* Lien d'évitement (clavier) : la première touche Tab propose d'aller directement à « Me contacter » */
   { const sk = document.getElementById('skipLink'); if (sk) sk.addEventListener('click', e => { e.preventDefault(); const c = document.getElementById('domain'); if (c) c.focus({ preventScroll: true }); }); }
   let NB_JEUX = 0, BASE_TITLE = '';
-  function verDate() { const V = window.JG_VERSION, m = V && /^v(\d{4})\.(\d{2})\.(\d{2})/.exec(V.v || ''); if (!m) return ''; try { return new Intl.DateTimeFormat(regionLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12))); } catch (e) { return m[3] + '/' + m[2] + '/' + m[1]; } }
+  function verDate() { const V = window.JG_VERSION, m = V && /^v(\d{4})\.(\d{2})\.(\d{2})/.exec(V.v || ''); if (!m) return ''; try { return DTF(regionLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12))); } catch (e) { return m[3] + '/' + m[2] + '/' + m[1]; } }
   /* Liens qui ouvrent un nouvel onglet, y compris ceux créés par le code : annonce « (nouvel onglet) » aux lecteurs d'écran */
   function markNT(root) { (root || document).querySelectorAll('a[target="_blank"]').forEach(a => { let n = a.querySelector(':scope > .nt'); if (!n) { n = document.createElement('span'); n.className = 'sr nt'; a.append(n); } n.textContent = ' ' + t('newTab'); }); }
   function applyLang() {
@@ -934,7 +939,7 @@
     const on = isOnline();
     netPill.classList.toggle('off', !on);
     netTxt.textContent = t(on ? 'netOn' : 'netOff') || '';
-    if (!on) { const V = window.JG_VERSION, m = V && /^v(\d{4})\.(\d{2})\.(\d{2})/.exec(V.v || ''); if (m && t('netOffVer')) { let d = m[3] + '/' + m[2]; try { d = new Intl.DateTimeFormat(regionLocale(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12))); } catch (e) {} netTxt.textContent = t('netOffVer')(d); } }
+    if (!on) { const V = window.JG_VERSION, m = V && /^v(\d{4})\.(\d{2})\.(\d{2})/.exec(V.v || ''); if (m && t('netOffVer')) { let d = m[3] + '/' + m[2]; try { d = DTF(regionLocale(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12))); } catch (e) {} netTxt.textContent = t('netOffVer')(d); } }
     netPill.title = netTxt.textContent;
   }
   window.addEventListener('offline', () => { netUI(); toast(t('netLost')); tone(330, .3, 'triangle', .05, .6); setTimeout(() => tone(220, .4, 'sine', .04), 140); });
@@ -1409,7 +1414,7 @@
     $('recView').hidden = false; document.body.classList.add('rec-on');
     if (!REC_HASH.includes(location.hash)) history.replaceState(null, '', '#recruteur');
     $('recView').scrollTop = 0; $('recName').setAttribute('tabindex', '-1'); $('recName').focus({ preventScroll: true });
-    try { if (t('recPrinted')) { let p = document.getElementById('recPrinted'); if (!p) { p = document.createElement('p'); p.id = 'recPrinted'; p.className = 'rec-printed'; $('recView').querySelector('.rec-print').append(p); } p.textContent = t('recPrinted')(new Intl.DateTimeFormat(regionLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())); } } catch (e) {}
+    try { if (t('recPrinted')) { let p = document.getElementById('recPrinted'); if (!p) { p = document.createElement('p'); p.id = 'recPrinted'; p.className = 'rec-printed'; $('recView').querySelector('.rec-print').append(p); } p.textContent = t('recPrinted')(DTF(regionLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())); } } catch (e) {}
   }
   function closeRec() {
     $('recView').hidden = true; document.body.classList.remove('rec-on');
@@ -1635,7 +1640,7 @@
   /* ================= Supervision : relevés faits par le script à chaque mise en ligne ================= */
   const ST = () => window.JG_STATUS || null;
   function fmtDate(iso, withTime) {
-    try { return new Intl.DateTimeFormat(regionLocale(lang), withTime ? { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' } : { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date(iso)); } catch (e) { return iso; }
+    try { return DTF(regionLocale(lang), withTime ? { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' } : { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date(iso)); } catch (e) { return iso; }
   }
   function updLine() {
     if (!booted) return;
@@ -2084,7 +2089,7 @@
   }
   function slotLabel(ts, dur) {
     try {
-      const jour = new Intl.DateTimeFormat(regionLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(ts));
+      const jour = DTF(regionLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(ts));
       const h = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
       return jour + ', ' + h.format(new Date(ts)) + ' – ' + h.format(new Date(ts + (dur || SL.dur) * 60000));
     } catch (e) { return new Date(ts).toISOString(); }
@@ -2103,7 +2108,7 @@
   /* Un onglet par jour, puis une seule grille de créneaux : plus de liste qui défile dans une fenêtre qui défile */
   function slotDaysBuild() {
     const box = $('slotDays'); box.textContent = '';
-    let fDay, fLong; try { fDay = new Intl.DateTimeFormat(regionLocale(lang), { weekday: 'short', day: 'numeric', timeZone: 'UTC' }); fLong = new Intl.DateTimeFormat(regionLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { fDay = fLong = null; }
+    let fDay, fLong; try { fDay = new Intl.DateTimeFormat(regionLocale(lang), { weekday: 'short', day: 'numeric', timeZone: 'UTC' }); fLong = DTF(regionLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { fDay = fLong = null; }
     const days = slotDays(8); if (!(SL.day >= 0 && SL.day < days.length)) SL.day = 0;
     const tabs = document.createElement('div'); tabs.className = 'slot-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', t('slotDaysL') || '');
     const wrap = document.createElement('div'), row = document.createElement('div'); wrap.className = 'slot-day'; wrap.setAttribute('role', 'tabpanel'); row.className = 'slot-row';
@@ -2474,7 +2479,7 @@
   function dailyState() { try { const s = JSON.parse(store.get('jg-daily') || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
   function openDaily() {
     const today = dayKey(Date.now()), [y, m, d] = today.split('-').map(Number), n = Math.floor(Date.UTC(y, m - 1, d) / 864e5), pool = dailyPool(), q = pool[(n * 7 + 3) % pool.length], st = dailyState(); DY_OK = q[1][0];
-    let lab; try { lab = new Intl.DateTimeFormat(regionLocale(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12))); } catch (e) { lab = today; }
+    let lab; try { lab = DTF(regionLocale(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12))); } catch (e) { lab = today; }
     $('dyTitle').textContent = t('dyTitle')(lab); $('dyQ').textContent = q[0];
     const box = $('dyOpts'); box.textContent = ''; const ex = $('dyExpl'); ex.hidden = true;
     const order = shuffle([0, 1, 2]), done = st.d === today;

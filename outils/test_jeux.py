@@ -313,7 +313,7 @@ with sync_playwright() as p:
           ['jg-prep-best', 'jg-ransom-best', 'jg-noint-best'].forEach(k => localStorage.removeItem(k));
           $('openGame').click(); await w(150);
           out.tabs = $('gTabs').children.length; out.all = vis(); out.icons = document.querySelectorAll('#gamesPanel .g-ic svg').length;
-          out.newTag = !!$('pickNoNet').querySelector('.g-state.new') && !$('pickPrep').querySelector('.g-state.new');
+          out.newTag = Date.now() - Date.UTC(2026, 9, 30) < 30 * 86400000 ? !!$('pickNoNet').querySelector('.g-state.new') && !$('pickPrep').querySelector('.g-state.new') : !document.querySelector('#gamesPanel .g-state.new');  /* « Nouveau » s'efface 30 jours après la sortie du jeu */
           [...$('gTabs').children].find(b => b.dataset.cat === 'sec').click(); await w(50); out.sec = vis();
           [...$('gTabs').children].find(b => b.dataset.cat === 'all').click(); await w(50);
           $('pickRansom').click(); await w(200);
@@ -654,6 +654,15 @@ with sync_playwright() as p:
     jours = pg.evaluate("(() => { document.getElementById('briefSlot').click(); return [...document.querySelectorAll('#slotDays .slot-tab')].map(b => b.getAttribute('aria-label') || b.textContent); })()")
     if len(jours) != 8 or any('29 mars' in j for j in jours):
         erreurs.append(f'créneaux : lundi de Pâques proposé ou pas 8 jours {jours}')
+    ctx.close()
+    # Lot 80 : en français, le 1er du mois s'écrit « 1er » (horloge, créneaux)
+    ctx = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR', timezone_id='Europe/Paris')
+    pg = ctx.new_page(); suivre(pg, '1er du mois'); pg.add_init_script("localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-lang', 'fr')")
+    pg.clock.install(time='2027-03-29T09:00:00+02:00')  # lundi de Pâques : créneaux à partir du mardi 30 mars, dont le jeudi 1er avril
+    pg.goto(BASE + '/#fiche'); pg.wait_for_timeout(700)
+    r = pg.evaluate("(() => { document.getElementById('briefSlot').click(); return [document.getElementById('cDate').textContent, ...[...document.querySelectorAll('#slotDays .slot-tab')].map(b => b.getAttribute('aria-label'))]; })()")
+    if not any('jeudi 1er avril' in x for x in r) or any(' 1 avril' in x for x in r):
+        erreurs.append(f'dates : « 1er » attendu {r}')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
