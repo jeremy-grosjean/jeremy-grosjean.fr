@@ -42,5 +42,6 @@
   "parcours détaillé : ServiceNow, SCCM, Intune, Entra ID chez Bosch ; GLPI, Fortinet chez Scopus": "Parcours plus détaillé : outils et chiffres de mes postes chez Bosch, Scopus et Excelium",
   "vue sur une page imprimée sur une seule feuille A4, heure locale lisible sur petit téléphone, repères d'accessibilité et zones cliquables du glossaire": "Vue sur une page : impression sur une seule feuille A4 ; corrections d'affichage et d'accessibilité",
   "textes de partage et commande about à jour, FAQ sans question en double, focus clavier sur le titre dès la 1re ouverture, jours fériés mobiles exclus des créneaux, fichier agenda conforme": "Textes de partage et FAQ à jour ; corrections d’accessibilité et des créneaux d’entretien",
-  "dates en français avec « 1er » (1er janvier), guillemets coréens typographiques, test de l’étiquette « Nouveau » qui expire après 30 jours": "Dates en bon français (« 1er janvier ») et petites corrections de typographie"
+  "dates en français avec « 1er » (1er janvier), guillemets coréens typographiques, test de l’étiquette « Nouveau » qui expire après 30 jours": "Dates en bon français (« 1er janvier ») et petites corrections de typographie",
+  "page 404 sur petit téléphone et à l'horizontale : plus de débordement sur le côté, logo et « 404 » toujours visibles": "Page « introuvable » : plus de débordement sur petit téléphone, haut de page toujours visible à l'horizontale"
 }

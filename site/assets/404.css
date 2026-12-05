@@ -45,3 +45,7 @@ body { background: radial-gradient(1200px 700px at 50% 30%, var(--bg-1), var(--b
 .acts { margin: 1.4rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
 .acts .btn { margin-top: 0; }
 .btn2 { background: var(--surface, transparent); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+/* Petit téléphone : le cadre « traceroute » ne dépasse plus de l'écran avec une adresse longue (avant : display: table s'élargissait) */
+.term { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }
+/* Écran court (téléphone, horizontale) : le haut de la page (logo, « 404 ») n'est plus coupé ; la page défile au lieu de déborder des deux côtés */
+body { height: auto; min-height: 100%; }

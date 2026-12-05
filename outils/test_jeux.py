@@ -664,7 +664,15 @@ with sync_playwright() as p:
     if not any('jeudi 1er avril' in x for x in r) or any(' 1 avril' in x for x in r):
         erreurs.append(f'dates : « 1er » attendu {r}')
     ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux')
+    # Lot 81 : page 404 sur petit téléphone et à l'horizontale, avec une adresse longue : rien ne déborde sur le côté, le haut (logo, « 404 ») reste visible
+    for w, h in [(320, 568), (844, 390), (667, 375)]:
+        ctx = nav.new_context(viewport={'width': w, 'height': h}, locale='fr-FR')
+        pg = ctx.new_page(); suivre(pg, f'404 {w}×{h}')
+        pg.goto(BASE + '/xyz/une-adresse-tres-longue-qui-nexiste-pas-du-tout-vraiment'); pg.wait_for_timeout(400)
+        r = pg.evaluate("({ cote: document.documentElement.scrollWidth > innerWidth + 1, haut: [...document.querySelectorAll('body *')].some(e => e.getBoundingClientRect().top < -1) })")
+        if r['cote'] or r['haut']: erreurs.append(f'page 404 {w}×{h} : {r}')
+        ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.
