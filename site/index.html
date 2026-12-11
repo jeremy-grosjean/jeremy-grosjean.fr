@@ -31,7 +31,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/site.webmanifest?v=f3b98af3eb">
 <link rel="preload" href="/assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/app.css?v=dfaaf44314">
+<link rel="stylesheet" href="/assets/app.css?v=d11f69e50a">
 <script src="/assets/i18n.js?v=0af579630f" defer></script>
 <script src="/assets/labs.js?v=20998f7cc8" defer></script>
 <script src="/assets/labs2.js?v=1e3d821f80" defer></script>
@@ -39,10 +39,10 @@
 <script src="/assets/labs4.js?v=130a31f193" defer></script>
 <script src="/assets/labs5.js?v=60720498d6" defer></script>
 <script src="/assets/labs6.js?v=716e5179dc" defer></script>
-<script src="/assets/labs7.js?v=cba04f0403" defer></script>
+<script src="/assets/labs7.js?v=c636a2db3e" defer></script>
 <script src="/assets/status.js" defer></script>
 <script src="/assets/news.js?v=5b80be41d3" defer></script>
-<script src="/assets/app.js?v=8ac5099ecb" defer></script>
+<script src="/assets/app.js?v=215b75e9fd" defer></script>
 </head>
 <body>
 <a class="skip" id="skipLink" href="#domain" data-i="skipLink">Aller à l’essentiel</a>
@@ -331,6 +331,7 @@
       <button class="pick" id="pickPrep" type="button"><b data-i="pickPrepT">Préparez un poste</b><span data-i="pickPrepD"></span></button>
       <button class="pick" id="pickRansom" type="button"><b data-i="pickRansomT">Attaque par rançongiciel</b><span data-i="pickRansomD"></span></button>
       <button class="pick" id="pickReply" type="button"><b data-i="pickReplyT">Répondez au ticket</b><span data-i="pickReplyD"></span></button>
+      <button class="pick" id="pickRefl" type="button"><b data-i="pickReflT">Les bons réflexes</b><span data-i="pickReflD"></span></button>
       <button class="pick" id="pickSubnet" type="button"><b data-i="pickSubnetT">Sous-réseaux express</b><span data-i="pickSubnetD">10 questions chronométrées : adresse du réseau, diffusion, nombre d’appareils.</span></button>
     </div>
     <div class="actions"><button class="btn-ghost" id="badgesBtn" type="button" data-i="badgesBtn">Badges</button><button class="btn-ghost" id="scoresBtn" type="button" data-i="scoresBtn">Mes meilleurs scores</button><button class="btn-ghost" id="gamesClose" type="button" data-i="close">Fermer</button></div>
@@ -484,7 +485,7 @@
     <h2 id="mtTitle" data-i="mtTitle">Ma méthode de support</h2>
     <p data-i="mtSub"></p>
     <div id="mtBody"></div>
-    <div class="actions"><button class="btn" id="mtContact" type="button" data-i="contactBtn">Me contacter</button><button class="btn-ghost" id="mtClose" type="button" data-i="close">Fermer</button></div>
+    <div class="actions"><button class="btn" id="mtPlay" type="button" data-i="mtPlay">Tester mes réflexes</button><button class="btn-ghost" id="mtContact" type="button" data-i="contactBtn">Me contacter</button><button class="btn-ghost" id="mtClose" type="button" data-i="close">Fermer</button></div>
   </div>
 </div>
 
@@ -523,6 +524,18 @@
     <pre class="ps-term" id="psTerm" hidden></pre>
     <p class="tk-expl" id="psExpl" hidden></p>
     <div class="actions"><button class="btn" id="psNext" type="button" hidden data-i="psNext">Mission suivante</button><button class="btn-ghost" id="psQuit" type="button" data-i="quit">Quitter</button></div>
+  </div>
+</div>
+
+<div class="panel" id="rfPanel" role="dialog" aria-modal="true" aria-labelledby="rfTitle">
+  <div class="card ticket">
+    <div class="tk-head"><span class="tag" id="rfTag">Situation 1/8</span><span class="tk-score" id="rfScore">0</span></div>
+    <h2 class="qz-q" id="rfTitle">Situation</h2>
+    <p class="tk-msg rf-sit" id="rfSit"></p>
+    <p class="pn-lbl" id="rfAskL" data-i="rfAsk">Que faites-vous ?</p>
+    <div class="tk-opts" id="rfOpts"></div>
+    <p class="tk-expl" id="rfExpl" hidden></p>
+    <div class="actions"><button class="btn" id="rfNext" type="button" hidden data-i="rfNext">Situation suivante</button><button class="btn-ghost" id="rfQuit" type="button" data-i="quit">Quitter</button></div>
   </div>
 </div>
 

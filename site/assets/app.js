@@ -433,7 +433,7 @@
     $('hScore').textContent = G.score; $('hBreach').textContent = G.breach + '/3'; $('hTime').textContent = Math.ceil(G.time);
   }
   const server = () => ({ x: W / 2, y: H / 2, s: Math.min(64, Math.max(46, W / 22)) });
-  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel'];
+  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rfPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel'];
   /* Fenêtre ouverte : la page derrière est mise hors d'atteinte (clavier, lecteurs d'écran), comme pendant la partie.
      À la fermeture, le focus revient sur le bouton qui l'avait ouverte. */
   let panelOpener = null;
@@ -468,7 +468,7 @@
   /* La fenêtre s'ouvre toujours en haut de son contenu (sur un écran bas, le focus sur un bouton du bas la faisait défiler) */
   /* Fermer une fenêtre : clic sur le fond flou autour (même action que son bouton Fermer / Quitter), ou sur le ✕ en haut à droite.
      Un clic dans la fenêtre ne la ferme pas ; un glisser qui commence dans la fenêtre et finit dehors non plus. */
-  const PANEL_CLOSE = { prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
+  const PANEL_CLOSE = { prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', rfPanel: 'rfQuit', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
     supportPanel: 'tkQuit', panPanel: 'pnQuit', quizPanel: 'qzQuit', newsPanel: 'newsClose', briefPanel: 'briefClose', supPanel: 'supClose',
     phPanel: 'phQuit', snPanel: 'snQuit', scPanel: 'scClose', glossPanel: 'glossClose', pausePanel: 'pzResume', resumePanel: 'rsBack' };
   let downOn = null;
@@ -1088,10 +1088,10 @@
   /* ================= Terminal ================= */
   const term = $('term'), out = $('termOut'), input = $('termInput');
   const hist = []; let hIdx = 0, greeted = false;
-  const COMMANDS = ['help', 'boot', 'legal', 'device', 'neofetch', 'secrets', 'htop', 'support', 'status', 'dig', 'ipcalc', 'install', 'tour', 'matrix', 'whoami', 'about', 'security', 'ping', 'date', 'lang', 'theme', 'play', 'konami', 'contact', 'cv', 'projets', 'panne', 'quiz', 'changelog', 'print', 'a11y', 'curl', 'whois', 'traceroute', 'phish', 'subnet', 'scores', 'glossaire', 'define', 'report', 'lien', 'rdv', 'competences', 'faq', 'methode', 'partager', 'priorite', 'powershell', 'rj45', 'appel', 'defi', 'poste', 'rancon', 'reponse', 'badges', 'carte', 'linkedin', 'profil', 'clear', 'exit'];
+  const COMMANDS = ['help', 'boot', 'legal', 'device', 'neofetch', 'secrets', 'htop', 'support', 'status', 'dig', 'ipcalc', 'install', 'tour', 'matrix', 'whoami', 'about', 'security', 'ping', 'date', 'lang', 'theme', 'play', 'konami', 'contact', 'cv', 'projets', 'panne', 'quiz', 'changelog', 'print', 'a11y', 'curl', 'whois', 'traceroute', 'phish', 'subnet', 'scores', 'glossaire', 'define', 'report', 'lien', 'rdv', 'competences', 'faq', 'methode', 'reflexes', 'partager', 'priorite', 'powershell', 'rj45', 'appel', 'defi', 'poste', 'rancon', 'reponse', 'badges', 'carte', 'linkedin', 'profil', 'clear', 'exit'];
   /* « help » groupé par thème sur ordinateur (lot 50) */
-  const HELP_GROUP = { profil: ['whoami', 'about', 'cv', 'contact', 'competences', 'projets', 'poste', 'faq', 'methode', 'priorite', 'linkedin', 'lien', 'rdv', 'partager', 'carte', 'profil', 'badges'], site: ['boot', 'legal', 'status', 'security', 'changelog', 'print', 'a11y', 'lang', 'theme', 'support', 'report'], jeux: ['play', 'panne', 'quiz', 'phish', 'subnet', 'defi', 'rancon', 'reponse', 'appel', 'rj45', 'scores', 'konami', 'matrix', 'tour'], outils: ['dig', 'ipcalc', 'ping', 'curl', 'whois', 'traceroute', 'neofetch', 'htop', 'device', 'date', 'install', 'glossaire', 'define', 'powershell'] };
-  const ALIAS = { salon: 'carte', forum: 'carte', kiosk: 'carte', card: 'carte', vcard: 'carte', conference: 'carte', 'conférence': 'carte', aide: 'help', top: 'htop', fps: 'htop', ticket: 'support', tickets: 'support', supervision: 'status', nslookup: 'dig', host: 'dig', installer: 'install', visite: 'tour', appareil: 'device', sysinfo: 'device', fastfetch: 'neofetch', secret: 'secrets', mentions: 'legal', legales: 'legal', 'légales': 'legal', privacy: 'legal', demarrage: 'boot', 'démarrage': 'boot', journal: 'boot', dmesg: 'boot', apropos: 'about', 'à-propos': 'about', securite: 'security', 'sécurité': 'security', jouer: 'play', effacer: 'clear', cls: 'clear', quitter: 'exit', quit: 'exit', langue: 'lang', theme: 'theme', 'thème': 'theme', ls: 'help', man: 'help', recruteur: 'cv', recruiter: 'cv', resume: 'cv', imprimer: 'print', pdf: 'print', accessibilite: 'a11y', 'accessibilité': 'a11y', accessibility: 'a11y', mail: 'contact', email: 'contact', 'rétro': 'retro', crt: 'retro', phosphore: 'retro', vt100: 'retro', diagnostic: 'panne', depannage: 'panne', 'dépannage': 'panne', fault: 'panne', ad: 'quiz', gpo: 'quiz', news: 'changelog', nouveautes: 'changelog', 'nouveautés': 'changelog', quoideneuf: 'changelog', tracert: 'traceroute', phishing: 'phish', hameconnage: 'phish', 'hameçonnage': 'phish', 'sous-reseaux': 'subnet', 'sous-réseaux': 'subnet', subnets: 'subnet', sousreseau: 'subnet', score: 'scores', records: 'scores', glossary: 'glossaire', lexique: 'glossaire', jargon: 'glossaire', def: 'define', definition: 'define', 'définition': 'define', rapport: 'report', link: 'lien', meeting: 'rdv', rendezvous: 'rdv', 'rendez-vous': 'rdv', entretien: 'rdv', interview: 'rdv', creneau: 'rdv', 'créneau': 'rdv', 'compétences': 'competences', skills: 'competences', titre: 'competences', tai: 'competences', share: 'partager', partage: 'partager', priority: 'priorite', 'priorité': 'priorite', itil: 'priorite', ps: 'powershell', pwsh: 'powershell', cable: 'rj45', 'câble': 'rj45', sertir: 'rj45', call: 'appel', telephone: 'appel', 'téléphone': 'appel', daily: 'defi', 'défi': 'defi', challenge: 'defi', questions: 'faq', method: 'methode', 'méthode': 'methode', situations: 'methode', cas: 'methode', setup: 'poste', deploiement: 'poste', 'déploiement': 'poste', ransom: 'rancon', 'rançon': 'rancon', ransomware: 'rancon', rancongiciel: 'rancon', 'rançongiciel': 'rancon', reply: 'reponse', 'réponse': 'reponse', repondre: 'reponse', 'répondre': 'reponse', succes: 'badges', 'succès': 'badges', badge: 'badges', achievements: 'badges' };
+  const HELP_GROUP = { profil: ['whoami', 'about', 'cv', 'contact', 'competences', 'projets', 'poste', 'faq', 'methode', 'priorite', 'linkedin', 'lien', 'rdv', 'partager', 'carte', 'profil', 'badges'], site: ['boot', 'legal', 'status', 'security', 'changelog', 'print', 'a11y', 'lang', 'theme', 'support', 'report'], jeux: ['play', 'reflexes', 'panne', 'quiz', 'phish', 'subnet', 'defi', 'rancon', 'reponse', 'appel', 'rj45', 'scores', 'konami', 'matrix', 'tour'], outils: ['dig', 'ipcalc', 'ping', 'curl', 'whois', 'traceroute', 'neofetch', 'htop', 'device', 'date', 'install', 'glossaire', 'define', 'powershell'] };
+  const ALIAS = { salon: 'carte', forum: 'carte', kiosk: 'carte', card: 'carte', vcard: 'carte', conference: 'carte', 'conférence': 'carte', aide: 'help', top: 'htop', fps: 'htop', ticket: 'support', tickets: 'support', supervision: 'status', nslookup: 'dig', host: 'dig', installer: 'install', visite: 'tour', appareil: 'device', sysinfo: 'device', fastfetch: 'neofetch', secret: 'secrets', mentions: 'legal', legales: 'legal', 'légales': 'legal', privacy: 'legal', demarrage: 'boot', 'démarrage': 'boot', journal: 'boot', dmesg: 'boot', apropos: 'about', 'à-propos': 'about', securite: 'security', 'sécurité': 'security', jouer: 'play', effacer: 'clear', cls: 'clear', quitter: 'exit', quit: 'exit', langue: 'lang', theme: 'theme', 'thème': 'theme', ls: 'help', man: 'help', recruteur: 'cv', recruiter: 'cv', resume: 'cv', imprimer: 'print', pdf: 'print', accessibilite: 'a11y', 'accessibilité': 'a11y', accessibility: 'a11y', mail: 'contact', email: 'contact', 'rétro': 'retro', crt: 'retro', phosphore: 'retro', vt100: 'retro', diagnostic: 'panne', depannage: 'panne', 'dépannage': 'panne', fault: 'panne', ad: 'quiz', gpo: 'quiz', news: 'changelog', nouveautes: 'changelog', 'nouveautés': 'changelog', quoideneuf: 'changelog', tracert: 'traceroute', phishing: 'phish', hameconnage: 'phish', 'hameçonnage': 'phish', 'sous-reseaux': 'subnet', 'sous-réseaux': 'subnet', subnets: 'subnet', sousreseau: 'subnet', score: 'scores', records: 'scores', glossary: 'glossaire', lexique: 'glossaire', jargon: 'glossaire', def: 'define', definition: 'define', 'définition': 'define', rapport: 'report', link: 'lien', meeting: 'rdv', rendezvous: 'rdv', 'rendez-vous': 'rdv', entretien: 'rdv', interview: 'rdv', creneau: 'rdv', 'créneau': 'rdv', 'compétences': 'competences', skills: 'competences', titre: 'competences', tai: 'competences', share: 'partager', partage: 'partager', priority: 'priorite', 'priorité': 'priorite', itil: 'priorite', ps: 'powershell', pwsh: 'powershell', cable: 'rj45', 'câble': 'rj45', sertir: 'rj45', call: 'appel', telephone: 'appel', 'téléphone': 'appel', daily: 'defi', 'défi': 'defi', challenge: 'defi', questions: 'faq', method: 'methode', 'méthode': 'methode', situations: 'methode', cas: 'methode', reflexe: 'reflexes', 'réflexes': 'reflexes', 'réflexe': 'reflexes', reflexes: 'reflexes', reflex: 'reflexes', setup: 'poste', deploiement: 'poste', 'déploiement': 'poste', ransom: 'rancon', 'rançon': 'rancon', ransomware: 'rancon', rancongiciel: 'rancon', 'rançongiciel': 'rancon', reply: 'reponse', 'réponse': 'reponse', repondre: 'reponse', 'répondre': 'reponse', succes: 'badges', 'succès': 'badges', badge: 'badges', achievements: 'badges' };
   function line(text, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; out.append(d); out.scrollTop = out.scrollHeight; return d; }
   /* Clavier à l'écran (iPad, téléphone) : le terminal remonte au-dessus du clavier et ne dépasse jamais la zone visible */
   (() => { const vv = window.visualViewport; if (!vv) return; const de = document.documentElement;
@@ -1279,6 +1279,7 @@
       case 'competences': closeTerm(); setTimeout(openSkills, 150); break;
       case 'faq': closeTerm(); setTimeout(openFaq, 150); break;
       case 'methode': closeTerm(); setTimeout(openMethode, 150); break;
+      case 'reflexes': closeTerm(); setTimeout(openRefl, 150); break;
       case 'rdv': closeTerm(); setTimeout(openSlots, 150); break;
       case 'partager': closeTerm(); setTimeout(openShare, 150); break;
       case 'priorite': line(t('tGame'), 'g'); setTimeout(openItil, 350); break;
@@ -1866,7 +1867,7 @@
   /* ================= Tableau des meilleurs scores (gardés dans ce navigateur uniquement) ================= */
   function openScores() {
     const ul = $('scList'); ul.textContent = '';
-    const rows = [['pickServerT', 'jg-firewall-best', 0], ['pickSupportT', 'jg-support-best', 50], ['pickSupport2T', 'jg-support2-best', 50], ['pickPanneT', 'jg-panne-best', PN_ROUND * 100], ['pickQuizT', 'jg-quiz-best', QZ_ROUND * 10], ['pickPhishT', 'jg-phish-best', 60], ['pickSubnetT', 'jg-subnet-best', 0], ['pickItilT', 'jg-itil-best', 160], ['pickPsT', 'jg-ps-best', 80], ['pickRjT', 'jg-rj45-best', 200], ['pickCallT', 'jg-call-best', 16], ['pickPrepT', 'jg-prep-best', 80], ['pickRansomT', 'jg-ransom-best', 100], ['pickReplyT', 'jg-reply-best', 80], ['pickNoNetT', 'jg-noint-best', NI_ROUND * NI_PTS]];
+    const rows = [['pickServerT', 'jg-firewall-best', 0], ['pickSupportT', 'jg-support-best', 50], ['pickSupport2T', 'jg-support2-best', 50], ['pickPanneT', 'jg-panne-best', PN_ROUND * 100], ['pickQuizT', 'jg-quiz-best', QZ_ROUND * 10], ['pickPhishT', 'jg-phish-best', 60], ['pickSubnetT', 'jg-subnet-best', 0], ['pickItilT', 'jg-itil-best', 160], ['pickPsT', 'jg-ps-best', 80], ['pickRjT', 'jg-rj45-best', 200], ['pickCallT', 'jg-call-best', 16], ['pickPrepT', 'jg-prep-best', 80], ['pickRansomT', 'jg-ransom-best', 100], ['pickReplyT', 'jg-reply-best', 80], ['pickReflT', 'jg-refl-best', 80], ['pickNoNetT', 'jg-noint-best', NI_ROUND * NI_PTS]];
     const nf = new Intl.NumberFormat(t('locale'));
     const add = (k, v, none) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; if (none) b.className = 'none'; li.append(a, b); ul.append(li); };
     for (const [name, key, max] of rows) { const raw = store.get(key); add(t(name), raw === null || raw === undefined || raw === '' ? t('scNone') : nf.format(+raw) + (max ? '/' + nf.format(max) : ''), raw === null || raw === undefined || raw === ''); }
@@ -2174,7 +2175,7 @@
   for (const id of ['briefSlot', 'contactSlot', 'recSlot', 'faqSlot']) $(id).addEventListener('click', () => { if (id === 'recSlot') closeRec(); openSlots(); });
 
   /* 3. Compétences du titre TAI, chacune reliée aux jeux qui la montrent */
-  const SK_GAMES = [['pickSupport', 'pickSupport2', 'pickCall', 'pickItil', 'pickReply'], ['pickPrep', 'pickRj', 'pickPanne', 'pickPhish', 'pickRansom'], ['pickSubnet', 'pickNoNet', 'pickQuiz', 'pickPs']];
+  const SK_GAMES = [['pickSupport', 'pickSupport2', 'pickCall', 'pickItil', 'pickReply', 'pickRefl'], ['pickPrep', 'pickRj', 'pickPanne', 'pickPhish', 'pickRansom'], ['pickSubnet', 'pickNoNet', 'pickQuiz', 'pickPs']];
   function openSkills() {
     const box = $('skList'); box.textContent = '';
     if (t('skBriefTxt')) { const p = document.createElement('p'), b = document.createElement('b'); p.className = 'sk-brief'; b.textContent = t('skBrief') + ' · '; p.append(b, t('skBriefTxt')); box.append(p); }
@@ -2306,6 +2307,7 @@
   $('faqMethode').addEventListener('click', openMethode);
   $('mtClose').addEventListener('click', closePanels);
   $('mtContact').addEventListener('click', () => { closePanels(); $('contactBtn').click(); });
+  $('mtPlay').addEventListener('click', () => { closePanels(); openRefl(); });
 
   /* Mon parcours : postes et formation, du plus récent au plus ancien, puis l'objectif */
   /* Durée calculée à partir des dates affichées (« 2019 – 2022 », « mai 2022 – juin 2022 », « 2023 – aujourd’hui »…) */
@@ -2426,6 +2428,35 @@
     PSG.done = true; const nx = $('psNext'); nx.textContent = t('again') || '↻'; nx.focus(); SND.end();
   });
   $('psQuit').addEventListener('click', closePanels);
+
+  /* Jeu « Les bons réflexes » (lot 85) : 8 des 12 situations de « Ma méthode de support », 3 réactions mélangées, une seule bonne */
+  const RF = { list: [], i: 0, score: 0, ok: 0, wrong: false, done: false };
+  function openRefl() { closeTerm(); RF.done = false; RF.i = 0; RF.score = 0; RF.ok = 0; RF.list = shuffle(t('rf').map((x, k) => k)).slice(0, 8).map(k => ({ k, order: shuffle([0, 1, 2]) })); rfShow(); openPanel('rfPanel', null); SND.level(); }
+  function rfShow() {
+    const it = RF.list[RF.i], c = t('mtCases')[it.k]; RF.wrong = false;
+    $('rfTag').textContent = t('rfTag')(RF.i + 1, RF.list.length); $('rfScore').textContent = t('qzPts')(RF.score); $('rfTitle').textContent = c[0]; $('rfSit').textContent = c[1]; $('rfSit').hidden = false; $('rfAskL').hidden = false;
+    const box = $('rfOpts'); box.textContent = ''; box.hidden = false;
+    it.order.forEach(j => box.append(optBtn(t('rf')[it.k][j], b => rfAnswer(j === 0, b))));
+    $('rfExpl').hidden = true; $('rfNext').hidden = true;
+  }
+  function rfAnswer(good, btn) {
+    const it = RF.list[RF.i], ex = $('rfExpl'); ex.hidden = false;
+    if (!good) { RF.wrong = true; btn.classList.add('bad'); btn.disabled = true; SND.wrong(); ex.className = 'tk-expl ko'; ex.textContent = t('rfBad') + ' ' + t('rfRetry'); return; }
+    btn.classList.add('good'); SND.block(); RF.score += RF.wrong ? 5 : 10; if (!RF.wrong) RF.ok++;
+    $('rfOpts').querySelectorAll('button').forEach(b => { b.disabled = true; });
+    ex.className = 'tk-expl ok'; ex.textContent = t('rfGood') + ' ' + t('rfMine') + ' ' + t('mtCases')[it.k][3]; $('rfScore').textContent = t('qzPts')(RF.score);
+    const nx = $('rfNext'); nx.hidden = false; nx.textContent = RF.i < RF.list.length - 1 ? t('rfNext') : t('rfEnd'); nx.focus();
+  }
+  $('rfNext').addEventListener('click', () => {
+    if (RF.done) { openRefl(); return; }
+    if (RF.i < RF.list.length - 1) { RF.i++; rfShow(); return; }
+    const n = RF.list.length, best = bestOf('jg-refl-best', RF.score);
+    $('rfTag').textContent = t('qzDoneTag'); $('rfTitle').textContent = t('rfDoneTitle')(RF.ok, n); $('rfOpts').hidden = true; $('rfSit').hidden = true; $('rfAskL').hidden = true;
+    const ex = $('rfExpl'); ex.hidden = false; ex.className = 'tk-expl'; ex.textContent = t('rfDoneMsg')(RF.score, n * 10) + ' ' + t('pnBest')(best);
+    RF.done = true; const nx = $('rfNext'); nx.textContent = t('again') || '↻'; nx.focus(); SND.end();
+  });
+  $('rfQuit').addEventListener('click', closePanels);
+  $('pickRefl').addEventListener('click', openRefl);
 
   /* 7. Jeu « Sertis le câble RJ45 » : T568B, T568A, puis le testeur */
   const RJ_B = [0, 1, 2, 3, 4, 5, 6, 7], RJ_A = [2, 5, 0, 3, 4, 1, 6, 7];
@@ -2846,7 +2877,7 @@
 
   /* Badges : calculés à partir des meilleurs scores enregistrés dans ce navigateur (rien n'est envoyé) */
   const num = k => +store.get(k) || 0, has = k => { const v = store.get(k); return v !== null && v !== undefined && v !== ''; };
-  const GAME_KEYS = ['jg-firewall-best', 'jg-support-best', 'jg-support2-best', 'jg-panne-best', 'jg-quiz-best', 'jg-phish-best', 'jg-subnet-best', 'jg-itil-best', 'jg-ps-best', 'jg-rj45-best', 'jg-call-best', 'jg-prep-best', 'jg-ransom-best', 'jg-reply-best', 'jg-noint-best'];
+  const GAME_KEYS = ['jg-firewall-best', 'jg-support-best', 'jg-support2-best', 'jg-panne-best', 'jg-quiz-best', 'jg-phish-best', 'jg-subnet-best', 'jg-itil-best', 'jg-ps-best', 'jg-rj45-best', 'jg-call-best', 'jg-prep-best', 'jg-ransom-best', 'jg-reply-best', 'jg-noint-best', 'jg-refl-best'];
   const BADGES = [
     ['🎮', () => GAME_KEYS.some(has)], ['🛡️', () => num('jg-firewall-best') > 0], ['🎧', () => num('jg-support-best') >= 50], ['🧰', () => num('jg-support2-best') >= 50],
     ['🔍', () => num('jg-panne-best') >= PN_ROUND * 100], ['🗂️', () => num('jg-quiz-best') >= QZ_ROUND * 10], ['🎣', () => num('jg-phish-best') >= 60], ['🧮', () => num('jg-subnet-best') > 0],
@@ -2939,6 +2970,7 @@
     pickPrep: [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 2 }], ['path', { d: 'M8 20h8M12 16v4' }]],
     pickRansom: [['rect', { x: 5, y: 10, width: 14, height: 10, rx: 2 }], ['path', { d: 'M8 10V7a4 4 0 0 1 8 0v3', class: 'a-shk' }], ['path', { d: 'M12 14v2' }]],
     pickReply: [['path', { d: 'M4 5h16v11H9l-5 4z' }], ['path', { d: 'M8 9h8M8 12h5' }]],
+    pickRefl: [['circle', { cx: 12, cy: 12, r: 8 }], ['path', { d: 'M8.5 12.5l2.3 2.3 4.7-5' }]],
     pickNoNet: [['circle', { cx: 12, cy: 12, r: 8 }], ['path', { d: 'M4 12h16M12 4c-3 3-3 13 0 16M12 4c3 3 3 13 0 16' }], ['path', { d: 'M5 5l14 14', class: 'a-shk' }]],
     pickSubnet: [['circle', { cx: 12, cy: 5, r: 2 }], ['circle', { cx: 5, cy: 19, r: 2 }], ['circle', { cx: 19, cy: 19, r: 2 }], ['path', { d: 'M12 7v5M12 12l-6 5M12 12l6 5' }]]
   };
@@ -2952,13 +2984,13 @@
     ['pickItil', 'sup', 3, 2, 'jg-itil-best', 160, 'itPanel'], ['pickPs', 'sys', 3, 3, 'jg-ps-best', 80, 'psPanel'],
     ['pickRj', 'net', 2, 2, 'jg-rj45-best', 200, 'rjPanel'], ['pickCall', 'sup', 2, 1, 'jg-call-best', 16, 'clPanel'],
     ['pickPrep', 'sys', 2, 1, 'jg-prep-best', 80, 'prPanel'], ['pickRansom', 'sec', 2, 2, 'jg-ransom-best', 100, 'rwPanel'],
-    ['pickReply', 'sup', 2, 1, 'jg-reply-best', 80, 'rpPanel'], ['pickSubnet', 'net', 3, 3, 'jg-subnet-best', 200, 'snPanel']
+    ['pickReply', 'sup', 2, 1, 'jg-reply-best', 80, 'rpPanel'], ['pickRefl', 'sup', 3, 1, 'jg-refl-best', 80, 'rfPanel'], ['pickSubnet', 'net', 3, 3, 'jg-subnet-best', 200, 'snPanel']
   ];
   const GNEW = ['pickNoNet'], GNEW_DATE = Date.UTC(2026, 9, 30); /* badge « Nouveau » retiré 30 jours après la publication du jeu */
   const GSTART = 'pickPhish', GTECH = 'pickPanne'; /* repères pour un non-technicien et pour un technicien */
   let gLevel = 'all';
   const CATS = [['all', 'catAll'], ['sup', 'catSup'], ['sys', 'catSys'], ['net', 'catNet'], ['sec', 'catSec']];
-  const GAME_PANELS = ['supportPanel', 'panPanel', 'quizPanel', 'phPanel', 'snPanel', 'itPanel', 'psPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel'];
+  const GAME_PANELS = ['supportPanel', 'panPanel', 'quizPanel', 'phPanel', 'snPanel', 'itPanel', 'psPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'rfPanel'];
   let gTab = (() => { const v = store.get('jg-games-tab'); return CATS.some(c => c[0] === v) ? v : 'all'; })();
   const nfmt = v => { try { return new Intl.NumberFormat(t('locale')).format(v); } catch (e) { return String(v); } };
   function decoratePicks() {
@@ -3027,6 +3059,7 @@
       case 'snPanel': return [SN.score, SN.list.length * 20];
       case 'itPanel': return [IT.score, IT.list.length * 20];
       case 'psPanel': return [PSG.score, PSG.list.length * 10];
+      case 'rfPanel': return [RF.score, RF.list.length * 10];
       case 'rjPanel': return [RJ.score, 200];
       case 'clPanel': return [CL.rel + CL.tech, t('call').length * 4];
       case 'prPanel': return [Math.max(0, t('prSteps').length * 10 - PR.err * 10), t('prSteps').length * 10];
@@ -3050,7 +3083,7 @@
       const inner = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
       b.textContent = nfmt(score); s.textContent = t('endOf')(nfmt(max)); inner.append(b, s); ring.append(inner);
       ring.setAttribute('role', 'img'); ring.setAttribute('aria-label', `${score} ${t('endOf')(max)}`);
-      const st = document.createElement('p'); st.className = 'end-stars'; st.setAttribute('aria-label', t('endStars')(stars));
+      const st = document.createElement('p'); st.className = 'end-stars'; st.setAttribute('role', 'img'); st.setAttribute('aria-label', t('endStars')(stars));
       for (let i = 0; i < 3; i++) { const x = document.createElement('span'); x.textContent = '★'; if (i < stars) x.className = 'on'; x.setAttribute('aria-hidden', 'true'); st.append(x); }
       box.append(ring, st);
       if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty('--p', pct)));
@@ -3228,6 +3261,7 @@
     supportPanel: { box: 'tkOpts', ok: () => { const { tk } = cur(); return tk.opts[tk.ok]; }, pen: () => {}, cost: true },
     quizPanel: { box: 'qzOpts', ok: () => t('quizAD')[QZ.list[QZ.i].k][1][0], pen: () => { QZ.wrong = true; }, cost: true },
     psPanel: { box: 'psOpts', ok: () => PS_CMD[PSG.list[PSG.i].k][0], pen: () => { PSG.wrong = true; }, cost: true },
+    rfPanel: { box: 'rfOpts', ok: () => t('rf')[RF.list[RF.i].k][0], pen: () => { RF.wrong = true; }, cost: true },
     rjPanel: { box: 'rjOpts', ok: () => t('rjOpts')[0], pen: () => { RJ.qWrong = true; }, cost: true },
     clPanel: { box: 'clOpts', ok: () => t('call')[CL.i][1][0][0], pen: () => {} },
     dyPanel: { box: 'dyOpts', ok: () => DY_OK, pen: () => {} },

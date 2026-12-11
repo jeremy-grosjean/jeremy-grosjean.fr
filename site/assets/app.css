@@ -1679,7 +1679,7 @@ html[data-theme="dark"] .forum-li a { color: #70B5F9; }
   #secPanel .sec-cols { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 1.6rem; align-items: start; text-align: left; }
   #secPanel .sec-cols > div { min-width: 0; }
 }
-/* 22 · Jeux : 3 colonnes à partir de 1 200 px, les 16 jeux tiennent sur un écran de 900 px */
+/* 22 · Jeux : 3 colonnes à partir de 1 200 px, les 17 jeux tiennent sur un écran de 900 px */
 @media (min-width: 1200px) and (min-height: 501px) { #gamesPanel .card { width: min(64rem, 100%); } #gamesPanel .game-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1360px) and (min-height: 501px) { #gamesPanel .card { width: min(80rem, 100%); } #gamesPanel .game-pick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 23 · Glossaire : deux colonnes */

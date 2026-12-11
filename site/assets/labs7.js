@@ -1078,3 +1078,146 @@
     if (Array.isArray(H) && !H.some(h => h[0] === 'methode')) { const at = H.findIndex(x => x[0] === 'faq'); H.splice(at < 0 ? H.length : at + 1, 0, ['methode', d.mtHelp]); }
   }
 })(window.JG_I18N || {});
+/* Lot 85 : jeu « Les bons réflexes » : 8 des 12 situations de « Ma méthode de support », 3 réactions possibles, une seule est la bonne */
+(function (L) {
+  const D = {
+    fr: {
+      pickReflT: 'Les bons réflexes', pickReflD: '8 situations du quotidien d’un technicien : choisissez la bonne réaction.',
+      rfAsk: 'Que faites-vous ?', rfTag: (n, t) => `Situation ${n}/${t}`, rfNext: 'Situation suivante', rfEnd: 'Voir le résultat',
+      rfGood: '✓ Bon réflexe.', rfBad: '✗ Ce n’est pas le bon réflexe.', rfRetry: 'Essayez une autre réponse.', rfMine: 'Ce que je fais :',
+      rfDoneTitle: (ok, n) => `${ok}/${n} bons réflexes du premier coup`,
+      rfDoneMsg: (s, m) => `Score : ${s}/${m} points. Ma méthode : écouter, qualifier, agir, informer, tracer, documenter.`,
+      mtPlay: 'Tester mes réflexes', rfHelp: 'jeu : les bons réflexes',
+      rf: [
+        ['J’y vais tout de suite : câble, station d’accueil, source, son, et un plan B prêt', 'Je crée un ticket et je passe dans l’après-midi', 'Je conseille de redémarrer le PC et je raccroche'],
+        ['Je rebranche, je teste, je change les piles et je le note', 'Je laisse en l’état : personne ne s’est plaint', 'Je mets un mot sur la porte et je continue mon tour'],
+        ['J’écoute, je reformule, je regarde le ticket et je m’engage sur un délai', 'Je lui explique que beaucoup de tickets sont en attente', 'Je lui demande de rappeler quand il sera calmé'],
+        ['Je l’informe, je cherche, je demande à mon binôme, puis j’escalade si besoin', 'J’attends d’avoir la solution pour lui donner des nouvelles', 'Je ferme le ticket : il le rouvrira si besoin'],
+        ['Je demande le compte, je prépare le poste et les accès, je mets à jour l’inventaire', 'J’attends son premier jour pour tout préparer', 'Je lui prête le PC d’un collègue absent'],
+        ['Je préviens mon responsable à l’avance, avec la quantité et une référence', 'J’attends que le stock soit vide pour le signaler', 'J’achète des claviers moi-même et je me fais rembourser'],
+        ['Je me déplace en priorité, je règle ce qui bloque, puis je reviens pour la cause', 'Je traite sa demande dans l’ordre d’arrivée des tickets', 'Je lui prête un PC Windows sans plus d’explications'],
+        ['Je vérifie son identité, puis je réinitialise sa méthode MFA ou je passe par l’équipe AD', 'Je désactive la double authentification sur son compte', 'J’envoie un code à l’adresse qu’il me donne, sans vérifier'],
+        ['Je le rassure, je fais changer le mot de passe, j’isole le poste si besoin et je préviens le RSSI', 'Je lui dis de supprimer l’e-mail et de ne plus y penser', 'Je le reprends devant ses collègues pour que ça serve de leçon'],
+        ['Je rédige un tutoriel d’une page et je propose une courte session', 'Je refais la manipulation à chaque appel', 'Je conseille aux utilisateurs de chercher sur Internet'],
+        ['Je vais d’abord à la réunion et je préviens l’autre utilisateur de mon délai', 'Je traite celui qui a appelé en premier, sans prévenir l’autre', 'Je les aide tous les deux au téléphone en même temps'],
+        ['Je refuse poliment, j’explique la règle et je propose une solution autorisée', 'Je l’installe : c’est juste pour une fois', 'Je refuse sans donner d’explication']
+      ]
+    },
+    en: {
+      pickReflT: 'The right reflexes', pickReflD: '8 everyday situations for a technician: pick the right reaction.',
+      rfAsk: 'What do you do?', rfTag: (n, t) => `Situation ${n}/${t}`, rfNext: 'Next situation', rfEnd: 'See the result',
+      rfGood: '✓ Right reflex.', rfBad: '✗ That’s not the right reflex.', rfRetry: 'Try another answer.', rfMine: 'What I do:',
+      rfDoneTitle: (ok, n) => `${ok}/${n} right reflexes on the first try`,
+      rfDoneMsg: (s, m) => `Score: ${s}/${m} points. My method: listen, qualify, act, inform, log, document.`,
+      mtPlay: 'Test my reflexes', rfHelp: 'game: the right reflexes',
+      rf: [
+        ['I go straight away: cable, docking station, source, sound, with a plan B ready', 'I open a ticket and drop by in the afternoon', 'I tell them to restart the PC and hang up'],
+        ['I plug it back in, test, change the batteries and log it', 'I leave it as it is: nobody complained', 'I put a note on the door and carry on with my round'],
+        ['I listen, rephrase, check the ticket and commit to a time', 'I explain that many tickets are waiting', 'I ask them to call back once they’ve calmed down'],
+        ['I keep them informed, search, ask my teammate, then escalate if needed', 'I wait until I have the solution before giving news', 'I close the ticket: they can reopen it if needed'],
+        ['I request the account, prepare the PC and access, update the inventory', 'I wait for their first day to prepare everything', 'I lend them an absent colleague’s PC'],
+        ['I warn my manager in advance, with the quantity and a reference', 'I wait until the stock is empty to report it', 'I buy keyboards myself and claim it back'],
+        ['I go there first, fix what blocks, then come back for the root cause', 'I handle it in ticket order', 'I lend them a Windows PC without further explanation'],
+        ['I check their identity, then reset their MFA method or go through the AD team', 'I turn off two-factor authentication on their account', 'I send a code to whatever address they give me, unchecked'],
+        ['I reassure them, have the password changed, isolate the PC if needed and alert the CISO', 'I tell them to delete the email and forget about it', 'I scold them in front of colleagues as a lesson'],
+        ['I write a one-page tutorial and offer a short session', 'I redo the steps on every call', 'I tell users to search the Internet'],
+        ['I go to the meeting first and tell the other user when I’ll come', 'I help whoever called first, without telling the other', 'I help both of them by phone at the same time'],
+        ['I politely refuse, explain the rule and suggest an approved solution', 'I install it: it’s just this once', 'I refuse without any explanation']
+      ]
+    },
+    'zh-Hans': {
+      pickReflT: '正确的做法', pickReflD: '技术员日常的 8 个情境：选出正确的反应。',
+      rfAsk: '您会怎么做？', rfTag: (n, t) => `情境 ${n}/${t}`, rfNext: '下一个情境', rfEnd: '查看结果',
+      rfGood: '✓ 做法正确。', rfBad: '✗ 这不是正确的做法。', rfRetry: '换一个答案试试。', rfMine: '我的做法：',
+      rfDoneTitle: (ok, n) => `${ok}/${n} 个情境一次答对`,
+      rfDoneMsg: (s, m) => `得分：${s}/${m}。我的方法：倾听、定性、处理、告知、记录、写成文档。`,
+      mtPlay: '测试我的反应', rfHelp: '游戏：正确的做法',
+      rf: [
+        ['马上过去：检查线缆、扩展坞、信号源、声音，并准备好 B 计划', '建一个工单，下午再过去', '让对方重启电脑，然后挂电话'],
+        ['插好电、测试、换电池并记录', '保持原样：没人投诉', '在门上贴张纸条，继续巡检'],
+        ['倾听、复述、查看工单，并承诺一个时间', '向他解释还有很多工单在排队', '让他冷静下来再打电话'],
+        ['告知进展、查资料、请教搭档，必要时升级', '等找到解决办法再给他消息', '关闭工单：需要的话他会重新提交'],
+        ['申请账户，准备电脑和权限，更新资产清单', '等他入职当天再准备', '把请假同事的电脑借给他'],
+        ['提前通知主管，说明数量和型号', '等库存用完再报告', '自己买键盘再报销'],
+        ['优先过去，先解决阻碍，再回来处理根本原因', '按工单先后顺序处理', '借给他一台 Windows 电脑，不多解释'],
+        ['先核实身份，再重置 MFA 方式或交给 AD 团队', '关闭他账户的双重认证', '不核实就把验证码发到他给的任意地址'],
+        ['安抚他，让他改密码，必要时隔离电脑，并通知信息安全负责人', '让他删掉邮件，别再想了', '当着同事的面批评他，以儆效尤'],
+        ['写一页教程，并安排一次简短培训', '每次来电都重新操作一遍', '让用户自己上网查'],
+        ['先去会议室，并告诉另一位用户我何时到', '先处理先打电话的人，不通知另一位', '同时在电话里帮他们两个人'],
+        ['礼貌拒绝，解释规定，并推荐已批准的方案', '装吧：就这一次', '直接拒绝，不作解释']
+      ]
+    },
+    'zh-Hant': {
+      pickReflT: '正確的做法', pickReflD: '技術員日常的 8 個情境：選出正確的反應。',
+      rfAsk: '您會怎麼做？', rfTag: (n, t) => `情境 ${n}/${t}`, rfNext: '下一個情境', rfEnd: '查看結果',
+      rfGood: '✓ 做法正確。', rfBad: '✗ 這不是正確的做法。', rfRetry: '換一個答案試試。', rfMine: '我的做法：',
+      rfDoneTitle: (ok, n) => `${ok}/${n} 個情境一次答對`,
+      rfDoneMsg: (s, m) => `得分：${s}/${m}。我的方法：傾聽、定性、處理、告知、記錄、寫成文件。`,
+      mtPlay: '測試我的反應', rfHelp: '遊戲：正確的做法',
+      rf: [
+        ['馬上過去：檢查線材、擴充座、訊號源、聲音，並準備好 B 計畫', '開一張工單，下午再過去', '請對方重新開機，然後掛電話'],
+        ['插好電、測試、換電池並記錄', '保持原樣：沒人抱怨', '在門上貼張紙條，繼續巡檢'],
+        ['傾聽、複述、查看工單，並承諾一個時間', '向他解釋還有很多工單在排隊', '請他冷靜下來再打電話'],
+        ['告知進度、查資料、請教搭檔，必要時升級', '等找到解決辦法再給他消息', '關閉工單：需要的話他會重新提出'],
+        ['申請帳號，準備電腦和權限，更新資產清單', '等他報到當天再準備', '把請假同事的電腦借給他'],
+        ['提前通知主管，說明數量和型號', '等庫存用完再回報', '自己買鍵盤再報帳'],
+        ['優先過去，先解決阻礙，再回來處理根本原因', '依工單先後順序處理', '借他一台 Windows 電腦，不多解釋'],
+        ['先核實身分，再重設 MFA 方式或交給 AD 團隊', '關閉他帳號的雙重驗證', '不核實就把驗證碼寄到他給的任意地址'],
+        ['安撫他，讓他改密碼，必要時隔離電腦，並通知資訊安全負責人', '叫他刪掉郵件，別再想了', '當著同事的面糾正他，以示警惕'],
+        ['寫一頁教學，並安排一次簡短講習', '每次來電都重新操作一遍', '叫使用者自己上網查'],
+        ['先去會議室，並告訴另一位使用者我何時到', '先處理先打電話的人，不通知另一位', '同時在電話裡幫他們兩個人'],
+        ['禮貌拒絕，解釋規定，並推薦已核准的方案', '裝吧：就這一次', '直接拒絕，不作解釋']
+      ]
+    },
+    yue: {
+      pickReflT: '正確做法', pickReflD: '技術員日常嘅 8 個情況：揀啱嘅反應。',
+      rfAsk: '你會點做？', rfTag: (n, t) => `情況 ${n}/${t}`, rfNext: '下一個情況', rfEnd: '睇結果',
+      rfGood: '✓ 做得啱。', rfBad: '✗ 呢個唔係啱嘅做法。', rfRetry: '試吓另一個答案。', rfMine: '我嘅做法：',
+      rfDoneTitle: (ok, n) => `${ok}/${n} 個情況一次答啱`,
+      rfDoneMsg: (s, m) => `分數：${s}/${m}。我嘅方法：聽、分類、處理、通知、記錄、寫文件。`,
+      mtPlay: '測試我嘅反應', rfHelp: '遊戲：正確做法',
+      rf: [
+        ['即刻過去：檢查線、擴充座、訊號源、聲音，準備好 B 計劃', '開張工單，下晝先過去', '叫佢重開電腦，然後收線'],
+        ['插返電、測試、換電池，再記錄', '由佢：冇人投訴', '喺門口貼張紙，繼續巡房'],
+        ['聽佢講、複述、睇工單，再承諾一個時間', '同佢解釋有好多工單排緊隊', '叫佢冷靜咗先再打嚟'],
+        ['話俾佢知進度、搵資料、問拍檔，有需要就升級', '等搵到方法先話俾佢知', '閂咗張工單：有需要佢會再開'],
+        ['申請帳戶，準備電腦同權限，更新資產清單', '等佢第一日返工先準備', '借放假同事部電腦俾佢'],
+        ['提早通知主管，講清楚數量同型號', '等冇晒存貨先報告', '自己買鍵盤再報銷'],
+        ['優先過去，先解決阻住嘅嘢，再返嚟處理根本原因', '按工單先後次序處理', '借部 Windows 電腦俾佢，唔解釋'],
+        ['先核實身份，再重設 MFA 方式或者交俾 AD 團隊', '熄咗佢帳戶嘅雙重認證', '唔核實就將驗證碼寄去佢俾嘅任何地址'],
+        ['安撫佢，叫佢改密碼，有需要就隔離電腦，再通知資訊安全負責人', '叫佢刪咗封電郵，唔使諗', '喺同事面前鬧佢，等大家記住'],
+        ['寫一頁教學，安排一次短講解', '每次打嚟都重新做一次', '叫用戶自己上網搵'],
+        ['先去會議室，再話俾另一個用戶知幾時到', '先幫先打嚟嗰個，唔通知另一個', '同時喺電話幫佢哋兩個'],
+        ['有禮貌咁拒絕，解釋規定，建議已批准嘅方法', '裝咗佢：得一次啫', '直接拒絕，唔解釋']
+      ]
+    },
+    ko: {
+      pickReflT: '올바른 대응', pickReflD: '기술자의 일상 속 8가지 상황: 올바른 대응을 고르세요.',
+      rfAsk: '어떻게 하시겠습니까?', rfTag: (n, t) => `상황 ${n}/${t}`, rfNext: '다음 상황', rfEnd: '결과 보기',
+      rfGood: '✓ 올바른 대응입니다.', rfBad: '✗ 올바른 대응이 아닙니다.', rfRetry: '다른 답을 골라 보세요.', rfMine: '제가 하는 일:',
+      rfDoneTitle: (ok, n) => `${n}개 중 ${ok}개를 한 번에 맞힘`,
+      rfDoneMsg: (s, m) => `점수: ${s}/${m}. 나의 방법: 듣기, 분류, 처리, 알리기, 기록, 문서화.`,
+      mtPlay: '내 대응 테스트하기', rfHelp: '게임: 올바른 대응',
+      rf: [
+        ['바로 갑니다: 케이블, 도킹 스테이션, 입력, 소리 확인, 플랜 B 준비', '티켓을 만들고 오후에 들릅니다', 'PC를 재시작하라고 하고 전화를 끊습니다'],
+        ['다시 연결하고 테스트하고 건전지를 바꾼 뒤 기록합니다', '그대로 둡니다: 아무도 불평하지 않았습니다', '문에 메모를 붙이고 점검을 계속합니다'],
+        ['듣고, 다시 정리하고, 티켓을 확인하고, 시간을 약속합니다', '대기 중인 티켓이 많다고 설명합니다', '진정되면 다시 전화하라고 합니다'],
+        ['진행 상황을 알리고, 찾아보고, 동료에게 묻고, 필요하면 넘깁니다', '해결책을 찾을 때까지 연락하지 않습니다', '티켓을 닫습니다: 필요하면 다시 열 겁니다'],
+        ['계정을 요청하고, PC와 권한을 준비하고, 자산 목록을 업데이트합니다', '첫 출근일에 모두 준비합니다', '휴가 중인 동료의 PC를 빌려줍니다'],
+        ['수량과 모델을 담아 미리 관리자에게 알립니다', '재고가 바닥나면 알립니다', '직접 키보드를 사고 비용을 청구합니다'],
+        ['우선 직접 가서 막힌 것부터 해결하고, 나중에 원인을 처리합니다', '티켓 도착 순서대로 처리합니다', '설명 없이 Windows PC를 빌려줍니다'],
+        ['본인 확인 후 MFA 방식을 초기화하거나 AD 팀에 요청합니다', '그의 계정에서 2단계 인증을 끕니다', '확인 없이 그가 말한 주소로 코드를 보냅니다'],
+        ['안심시키고, 비밀번호를 바꾸게 하고, 필요하면 PC를 격리하고, 정보보호 책임자에게 알립니다', '이메일을 지우고 잊으라고 합니다', '본보기로 동료들 앞에서 나무랍니다'],
+        ['한 페이지 안내서를 쓰고 짧은 교육을 제안합니다', '전화가 올 때마다 다시 해 줍니다', '인터넷에서 찾아보라고 합니다'],
+        ['먼저 회의실로 가고, 다른 사용자에게 도착 시간을 알립니다', '먼저 전화한 사람만 돕고 다른 사람에게는 알리지 않습니다', '두 사람을 동시에 전화로 돕습니다'],
+        ['정중히 거절하고 규칙을 설명한 뒤 허용된 방법을 제안합니다', '설치해 줍니다: 이번 한 번만이니까요', '설명 없이 거절합니다']
+      ]
+    }
+  };
+  for (const k of Object.keys(D)) {
+    const T = L[k]; if (!T) continue;
+    const d = Object.assign({}, D[k]); Object.assign(T, d);
+    const H = T.tHelp;
+    if (Array.isArray(H) && !H.some(h => h[0] === 'reflexes')) { const at = H.findIndex(x => x[0] === 'methode'); H.splice(at < 0 ? H.length : at + 1, 0, ['reflexes', d.rfHelp]); }
+  }
+})(window.JG_I18N || {});

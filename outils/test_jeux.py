@@ -80,13 +80,13 @@ with sync_playwright() as p:
         chev = pg.evaluate("(() => { const a = document.querySelector('.cta').getBoundingClientRect(), d = [...document.querySelectorAll('.dock-left, .dock-mid, #sound')].map(e => e.getBoundingClientRect()); return d.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); })()")
         if chev:
             erreurs.append(f'{nom} : les boutons de l’accueil chevauchent la barre du bas')
-        for bouton, panneau in (('pickServer', 'intro'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel')):
+        for bouton, panneau in (('pickServer', 'intro'), ('pickRefl', 'rfPanel'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel')):
             pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(150)
             pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(300)
             if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
                 erreurs.append(f'{nom} : le jeu {bouton} ne s’ouvre pas')
             pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : les 16 jeux et défis s’ouvrent')
+        ok(f'{nom} : les 17 jeux et défis s’ouvrent')
         # Pendant « Protéger le serveur », un clic là où se trouvait « Me contacter » ne doit rien ouvrir
         r = pg.evaluate("(() => { const b = document.getElementById('contactBtn').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
         pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click(); document.getElementById('start').click()"); pg.wait_for_timeout(150)
@@ -343,7 +343,7 @@ with sync_playwright() as p:
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
         hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
-        if not (res['tabs'] == 5 and res['all'] == 16 and res['icons'] == 16 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
+        if not (res['tabs'] == 5 and res['all'] == 17 and res['icons'] == 17 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
             erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
         ok(f'{nom} : catégories, icônes, écran de fin, « Autre jeu », progression, raccourcis 1-9 et Entrée, taille A++, contraste élevé, scènes')
         # Lot 18 : indices progressifs, taille par défaut, effets visuels désactivés par défaut
@@ -404,7 +404,7 @@ with sync_playwright() as p:
           $('faqClose').click();
           return out;
         }""")
-        if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 14 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
+        if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 15 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
             erreurs.append(f'{nom} : créneaux / compétences / partage / FAQ {res}')
         ok(f'{nom} : créneaux (8 jours ouvrés, de 8 h à 18 h hors pause de midi, durée au choix, e-mail prérempli), compétences reliées aux jeux et outils, partage, FAQ de 12 questions')
         pg.wait_for_timeout(300)  # la fermeture de la FAQ revient d'un cran dans l'historique (geste retour) : on la laisse finir
@@ -706,7 +706,20 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('glossBtn').click()"); pg.wait_for_timeout(300)
     if pg.evaluate("[...document.querySelectorAll('#glossList dt')].map(d => d.textContent).filter(x => ['MFA', 'GLPI', 'ITIL', 'BitLocker', 'Intune', 'LDAP'].includes(x)).length") != 6: erreurs.append('glossaire : mots du support manquants')
     ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots')
+    # Lot 85 : jeu « Les bons réflexes » jouable jusqu'au bout (bonnes réponses : 80/80), une mauvaise réponse ne compte pas plein, lancement depuis « Ma méthode »
+    for lg, taille in (('fr', (390, 844)), ('ko', (1280, 800))):
+        ctx = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}); ctx.add_init_script(f"try {{ localStorage.setItem('jg-lang', '{lg}') }} catch (e) {{}}")
+        pg = ctx.new_page(); suivre(pg, f'bons réflexes {lg}'); pg.goto(BASE + '/#methode'); pg.wait_for_timeout(800)
+        pg.click('#mtPlay'); pg.wait_for_timeout(300)
+        if not pg.evaluate("document.getElementById('rfPanel').classList.contains('open')"): erreurs.append(f'bons réflexes ({lg}) : « Tester mes réflexes » n’ouvre pas le jeu')
+        for i in range(8):
+            pg.evaluate(f"(() => {{ const goods = window.JG_I18N['{lg}'].rf.map(r => r[0]), bs = [...document.querySelectorAll('#rfOpts button')]; if ({i} === 0) {{ const bad = bs.find(b => !goods.includes(b.textContent)); bad.click(); }} bs.find(b => goods.includes(b.textContent)).click(); }})()")
+            pg.evaluate("document.getElementById('rfNext').click()"); pg.wait_for_timeout(60)
+        pg.wait_for_timeout(300)
+        r = pg.evaluate("[document.getElementById('rfScore').textContent, document.getElementById('rfAskL').hidden, !!document.querySelector('#rfPanel .end-viz'), document.documentElement.scrollWidth > innerWidth]")
+        if not ('75' in r[0] and r[1] and r[2] and not r[3]): erreurs.append(f'bons réflexes ({lg}) : {r} au lieu de [75 pts, question masquée, écran de fin, pas de débordement]')
+        ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes »')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.
