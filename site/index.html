@@ -31,7 +31,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/site.webmanifest?v=f3b98af3eb">
 <link rel="preload" href="/assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/app.css?v=a9acb4d13b">
+<link rel="stylesheet" href="/assets/app.css?v=dfaaf44314">
 <script src="/assets/i18n.js?v=0af579630f" defer></script>
 <script src="/assets/labs.js?v=20998f7cc8" defer></script>
 <script src="/assets/labs2.js?v=1e3d821f80" defer></script>
@@ -39,10 +39,10 @@
 <script src="/assets/labs4.js?v=130a31f193" defer></script>
 <script src="/assets/labs5.js?v=60720498d6" defer></script>
 <script src="/assets/labs6.js?v=716e5179dc" defer></script>
-<script src="/assets/labs7.js?v=57fc7cb96b" defer></script>
+<script src="/assets/labs7.js?v=cba04f0403" defer></script>
 <script src="/assets/status.js" defer></script>
 <script src="/assets/news.js?v=5b80be41d3" defer></script>
-<script src="/assets/app.js?v=6068509601" defer></script>
+<script src="/assets/app.js?v=8ac5099ecb" defer></script>
 </head>
 <body>
 <a class="skip" id="skipLink" href="#domain" data-i="skipLink">Aller à l’essentiel</a>
@@ -449,7 +449,7 @@
     <h2 id="skTitle" data-i="skTitle">Ce que je sais faire</h2>
     <p data-i="skSub"></p>
     <div class="sk-list" id="skList"></div>
-    <div class="actions"><button class="btn" id="skContact" type="button" data-i="contactBtn">Me contacter</button><button class="btn-ghost" id="skClose" type="button" data-i="close">Fermer</button></div>
+    <div class="actions"><button class="btn" id="skContact" type="button" data-i="contactBtn">Me contacter</button><button class="btn-ghost" id="skMethode" type="button" data-i="mtBtn">Ma méthode</button><button class="btn-ghost" id="skClose" type="button" data-i="close">Fermer</button></div>
   </div>
 </div>
 
@@ -479,12 +479,21 @@
   </div>
 </div>
 
+<div class="panel" id="mtPanel" role="dialog" aria-modal="true" aria-labelledby="mtTitle">
+  <div class="card">
+    <h2 id="mtTitle" data-i="mtTitle">Ma méthode de support</h2>
+    <p data-i="mtSub"></p>
+    <div id="mtBody"></div>
+    <div class="actions"><button class="btn" id="mtContact" type="button" data-i="contactBtn">Me contacter</button><button class="btn-ghost" id="mtClose" type="button" data-i="close">Fermer</button></div>
+  </div>
+</div>
+
 <div class="panel" id="faqPanel" role="dialog" aria-modal="true" aria-labelledby="faqTitle">
   <div class="card">
     <h2 id="faqTitle" data-i="faqTitle">Questions fréquentes</h2>
     <p data-i="faqSub"></p>
     <div class="faq-list" id="faqList"></div>
-    <div class="actions"><button class="btn" id="faqSlot" type="button" data-i="slotBtn">Proposer un créneau</button><button class="btn-ghost" id="faqClose" type="button" data-i="close">Fermer</button></div>
+    <div class="actions"><button class="btn" id="faqSlot" type="button" data-i="slotBtn">Proposer un créneau</button><button class="btn-ghost" id="faqMethode" type="button" data-i="mtBtn">Ma méthode</button><button class="btn-ghost" id="faqClose" type="button" data-i="close">Fermer</button></div>
   </div>
 </div>
 

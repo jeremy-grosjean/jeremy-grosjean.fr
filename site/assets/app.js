@@ -433,7 +433,7 @@
     $('hScore').textContent = G.score; $('hBreach').textContent = G.breach + '/3'; $('hTime').textContent = Math.ceil(G.time);
   }
   const server = () => ({ x: W / 2, y: H / 2, s: Math.min(64, Math.max(46, W / 22)) });
-  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'itPanel', 'psPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel'];
+  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel'];
   /* Fenêtre ouverte : la page derrière est mise hors d'atteinte (clavier, lecteurs d'écran), comme pendant la partie.
      À la fermeture, le focus revient sur le bouton qui l'avait ouverte. */
   let panelOpener = null;
@@ -448,7 +448,7 @@
     const tm = document.getElementById('term'); if (tm) { if (open || playing || !termOn) tm.setAttribute('inert', ''); else tm.removeAttribute('inert'); }
   }
   /* Fenêtres d'information inscrites dans l'historique : le geste retour (iPhone) ou le bouton ◀ (Android) les ferme */
-  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel']);
+  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel']);
   let popSkip = false;
   const histOn = () => !!(history.state && history.state.jgp);
   window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } if (document.querySelector('.panel.open')) closePanels(true); });
@@ -468,7 +468,7 @@
   /* La fenêtre s'ouvre toujours en haut de son contenu (sur un écran bas, le focus sur un bouton du bas la faisait défiler) */
   /* Fermer une fenêtre : clic sur le fond flou autour (même action que son bouton Fermer / Quitter), ou sur le ✕ en haut à droite.
      Un clic dans la fenêtre ne la ferme pas ; un glisser qui commence dans la fenêtre et finit dehors non plus. */
-  const PANEL_CLOSE = { prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
+  const PANEL_CLOSE = { prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
     supportPanel: 'tkQuit', panPanel: 'pnQuit', quizPanel: 'qzQuit', newsPanel: 'newsClose', briefPanel: 'briefClose', supPanel: 'supClose',
     phPanel: 'phQuit', snPanel: 'snQuit', scPanel: 'scClose', glossPanel: 'glossClose', pausePanel: 'pzResume', resumePanel: 'rsBack' };
   let downOn = null;
@@ -1088,10 +1088,10 @@
   /* ================= Terminal ================= */
   const term = $('term'), out = $('termOut'), input = $('termInput');
   const hist = []; let hIdx = 0, greeted = false;
-  const COMMANDS = ['help', 'boot', 'legal', 'device', 'neofetch', 'secrets', 'htop', 'support', 'status', 'dig', 'ipcalc', 'install', 'tour', 'matrix', 'whoami', 'about', 'security', 'ping', 'date', 'lang', 'theme', 'play', 'konami', 'contact', 'cv', 'projets', 'panne', 'quiz', 'changelog', 'print', 'a11y', 'curl', 'whois', 'traceroute', 'phish', 'subnet', 'scores', 'glossaire', 'define', 'report', 'lien', 'rdv', 'competences', 'faq', 'partager', 'priorite', 'powershell', 'rj45', 'appel', 'defi', 'poste', 'rancon', 'reponse', 'badges', 'carte', 'linkedin', 'profil', 'clear', 'exit'];
+  const COMMANDS = ['help', 'boot', 'legal', 'device', 'neofetch', 'secrets', 'htop', 'support', 'status', 'dig', 'ipcalc', 'install', 'tour', 'matrix', 'whoami', 'about', 'security', 'ping', 'date', 'lang', 'theme', 'play', 'konami', 'contact', 'cv', 'projets', 'panne', 'quiz', 'changelog', 'print', 'a11y', 'curl', 'whois', 'traceroute', 'phish', 'subnet', 'scores', 'glossaire', 'define', 'report', 'lien', 'rdv', 'competences', 'faq', 'methode', 'partager', 'priorite', 'powershell', 'rj45', 'appel', 'defi', 'poste', 'rancon', 'reponse', 'badges', 'carte', 'linkedin', 'profil', 'clear', 'exit'];
   /* « help » groupé par thème sur ordinateur (lot 50) */
-  const HELP_GROUP = { profil: ['whoami', 'about', 'cv', 'contact', 'competences', 'projets', 'poste', 'faq', 'priorite', 'linkedin', 'lien', 'rdv', 'partager', 'carte', 'profil', 'badges'], site: ['boot', 'legal', 'status', 'security', 'changelog', 'print', 'a11y', 'lang', 'theme', 'support', 'report'], jeux: ['play', 'panne', 'quiz', 'phish', 'subnet', 'defi', 'rancon', 'reponse', 'appel', 'rj45', 'scores', 'konami', 'matrix', 'tour'], outils: ['dig', 'ipcalc', 'ping', 'curl', 'whois', 'traceroute', 'neofetch', 'htop', 'device', 'date', 'install', 'glossaire', 'define', 'powershell'] };
-  const ALIAS = { salon: 'carte', forum: 'carte', kiosk: 'carte', card: 'carte', vcard: 'carte', conference: 'carte', 'conférence': 'carte', aide: 'help', top: 'htop', fps: 'htop', ticket: 'support', tickets: 'support', supervision: 'status', nslookup: 'dig', host: 'dig', installer: 'install', visite: 'tour', appareil: 'device', sysinfo: 'device', fastfetch: 'neofetch', secret: 'secrets', mentions: 'legal', legales: 'legal', 'légales': 'legal', privacy: 'legal', demarrage: 'boot', 'démarrage': 'boot', journal: 'boot', dmesg: 'boot', apropos: 'about', 'à-propos': 'about', securite: 'security', 'sécurité': 'security', jouer: 'play', effacer: 'clear', cls: 'clear', quitter: 'exit', quit: 'exit', langue: 'lang', theme: 'theme', 'thème': 'theme', ls: 'help', man: 'help', recruteur: 'cv', recruiter: 'cv', resume: 'cv', imprimer: 'print', pdf: 'print', accessibilite: 'a11y', 'accessibilité': 'a11y', accessibility: 'a11y', mail: 'contact', email: 'contact', 'rétro': 'retro', crt: 'retro', phosphore: 'retro', vt100: 'retro', diagnostic: 'panne', depannage: 'panne', 'dépannage': 'panne', fault: 'panne', ad: 'quiz', gpo: 'quiz', news: 'changelog', nouveautes: 'changelog', 'nouveautés': 'changelog', quoideneuf: 'changelog', tracert: 'traceroute', phishing: 'phish', hameconnage: 'phish', 'hameçonnage': 'phish', 'sous-reseaux': 'subnet', 'sous-réseaux': 'subnet', subnets: 'subnet', sousreseau: 'subnet', score: 'scores', records: 'scores', glossary: 'glossaire', lexique: 'glossaire', jargon: 'glossaire', def: 'define', definition: 'define', 'définition': 'define', rapport: 'report', link: 'lien', meeting: 'rdv', rendezvous: 'rdv', 'rendez-vous': 'rdv', entretien: 'rdv', interview: 'rdv', creneau: 'rdv', 'créneau': 'rdv', 'compétences': 'competences', skills: 'competences', titre: 'competences', tai: 'competences', share: 'partager', partage: 'partager', priority: 'priorite', 'priorité': 'priorite', itil: 'priorite', ps: 'powershell', pwsh: 'powershell', cable: 'rj45', 'câble': 'rj45', sertir: 'rj45', call: 'appel', telephone: 'appel', 'téléphone': 'appel', daily: 'defi', 'défi': 'defi', challenge: 'defi', questions: 'faq', setup: 'poste', deploiement: 'poste', 'déploiement': 'poste', ransom: 'rancon', 'rançon': 'rancon', ransomware: 'rancon', rancongiciel: 'rancon', 'rançongiciel': 'rancon', reply: 'reponse', 'réponse': 'reponse', repondre: 'reponse', 'répondre': 'reponse', succes: 'badges', 'succès': 'badges', badge: 'badges', achievements: 'badges' };
+  const HELP_GROUP = { profil: ['whoami', 'about', 'cv', 'contact', 'competences', 'projets', 'poste', 'faq', 'methode', 'priorite', 'linkedin', 'lien', 'rdv', 'partager', 'carte', 'profil', 'badges'], site: ['boot', 'legal', 'status', 'security', 'changelog', 'print', 'a11y', 'lang', 'theme', 'support', 'report'], jeux: ['play', 'panne', 'quiz', 'phish', 'subnet', 'defi', 'rancon', 'reponse', 'appel', 'rj45', 'scores', 'konami', 'matrix', 'tour'], outils: ['dig', 'ipcalc', 'ping', 'curl', 'whois', 'traceroute', 'neofetch', 'htop', 'device', 'date', 'install', 'glossaire', 'define', 'powershell'] };
+  const ALIAS = { salon: 'carte', forum: 'carte', kiosk: 'carte', card: 'carte', vcard: 'carte', conference: 'carte', 'conférence': 'carte', aide: 'help', top: 'htop', fps: 'htop', ticket: 'support', tickets: 'support', supervision: 'status', nslookup: 'dig', host: 'dig', installer: 'install', visite: 'tour', appareil: 'device', sysinfo: 'device', fastfetch: 'neofetch', secret: 'secrets', mentions: 'legal', legales: 'legal', 'légales': 'legal', privacy: 'legal', demarrage: 'boot', 'démarrage': 'boot', journal: 'boot', dmesg: 'boot', apropos: 'about', 'à-propos': 'about', securite: 'security', 'sécurité': 'security', jouer: 'play', effacer: 'clear', cls: 'clear', quitter: 'exit', quit: 'exit', langue: 'lang', theme: 'theme', 'thème': 'theme', ls: 'help', man: 'help', recruteur: 'cv', recruiter: 'cv', resume: 'cv', imprimer: 'print', pdf: 'print', accessibilite: 'a11y', 'accessibilité': 'a11y', accessibility: 'a11y', mail: 'contact', email: 'contact', 'rétro': 'retro', crt: 'retro', phosphore: 'retro', vt100: 'retro', diagnostic: 'panne', depannage: 'panne', 'dépannage': 'panne', fault: 'panne', ad: 'quiz', gpo: 'quiz', news: 'changelog', nouveautes: 'changelog', 'nouveautés': 'changelog', quoideneuf: 'changelog', tracert: 'traceroute', phishing: 'phish', hameconnage: 'phish', 'hameçonnage': 'phish', 'sous-reseaux': 'subnet', 'sous-réseaux': 'subnet', subnets: 'subnet', sousreseau: 'subnet', score: 'scores', records: 'scores', glossary: 'glossaire', lexique: 'glossaire', jargon: 'glossaire', def: 'define', definition: 'define', 'définition': 'define', rapport: 'report', link: 'lien', meeting: 'rdv', rendezvous: 'rdv', 'rendez-vous': 'rdv', entretien: 'rdv', interview: 'rdv', creneau: 'rdv', 'créneau': 'rdv', 'compétences': 'competences', skills: 'competences', titre: 'competences', tai: 'competences', share: 'partager', partage: 'partager', priority: 'priorite', 'priorité': 'priorite', itil: 'priorite', ps: 'powershell', pwsh: 'powershell', cable: 'rj45', 'câble': 'rj45', sertir: 'rj45', call: 'appel', telephone: 'appel', 'téléphone': 'appel', daily: 'defi', 'défi': 'defi', challenge: 'defi', questions: 'faq', method: 'methode', 'méthode': 'methode', situations: 'methode', cas: 'methode', setup: 'poste', deploiement: 'poste', 'déploiement': 'poste', ransom: 'rancon', 'rançon': 'rancon', ransomware: 'rancon', rancongiciel: 'rancon', 'rançongiciel': 'rancon', reply: 'reponse', 'réponse': 'reponse', repondre: 'reponse', 'répondre': 'reponse', succes: 'badges', 'succès': 'badges', badge: 'badges', achievements: 'badges' };
   function line(text, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; out.append(d); out.scrollTop = out.scrollHeight; return d; }
   /* Clavier à l'écran (iPad, téléphone) : le terminal remonte au-dessus du clavier et ne dépasse jamais la zone visible */
   (() => { const vv = window.visualViewport; if (!vv) return; const de = document.documentElement;
@@ -1278,6 +1278,7 @@
       case 'sudo': line(t('tSudo'), 'r'); found('sudo'); break;
       case 'competences': closeTerm(); setTimeout(openSkills, 150); break;
       case 'faq': closeTerm(); setTimeout(openFaq, 150); break;
+      case 'methode': closeTerm(); setTimeout(openMethode, 150); break;
       case 'rdv': closeTerm(); setTimeout(openSlots, 150); break;
       case 'partager': closeTerm(); setTimeout(openShare, 150); break;
       case 'priorite': line(t('tGame'), 'g'); setTimeout(openItil, 350); break;
@@ -1896,7 +1897,7 @@
     if (!root) return;
     try {
       if (!glossCache || glossCache.lang !== lang) glossCache = { lang, list: glossRegex() };
-      const done = new Set(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest('.gl-t, button, a') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      const done = new Set(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest('.gl-t, button, a, summary') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
       const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
       for (let node of nodes) {
         let guard = 0;
@@ -2280,6 +2281,31 @@
     closeTerm(); openPanel('faqPanel', 'faqClose');
   }
   $('briefFaq').addEventListener('click', openFaq);
+
+  /* Ma méthode de support : 6 étapes, mon principe, puis 12 situations concrètes en accordéon (lot 84) */
+  function openMethode() {
+    const box = $('mtBody'); box.textContent = '';
+    const h3 = (txt) => { const h = document.createElement('h3'); h.className = 'mt-h'; h.textContent = txt; return h; };
+    const ol = document.createElement('ol'); ol.className = 'mt-steps';
+    (t('mtSteps') || []).forEach((st, i) => { const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = i + 1; b.setAttribute('aria-hidden', 'true'); sp.textContent = st; li.append(b, sp); ol.append(li); });
+    const pr = document.createElement('p'); pr.className = 'mt-principle'; pr.textContent = t('mtPrinciple');
+    const sub = document.createElement('p'); sub.className = 'mt-sub'; sub.textContent = t('mtCasesSub');
+    const list = document.createElement('div'); list.className = 'faq-list mt-cases';
+    (t('mtCases') || []).forEach(([title, q, refl, ex], i) => {
+      const d = document.createElement('details'), s = document.createElement('summary'), pq = document.createElement('p'), h4a = document.createElement('h4'), ul = document.createElement('ul'), h4b = document.createElement('h4'), pe = document.createElement('p');
+      s.textContent = `${i + 1} · ${title}`; pq.className = 'mt-q'; pq.textContent = q;
+      h4a.textContent = t('mtRefl'); for (const r of refl) { const li = document.createElement('li'); li.textContent = r; ul.append(li); }
+      h4b.textContent = t('mtEx'); pe.className = 'mt-ex'; pe.textContent = ex;
+      d.append(s, pq, h4a, ul, h4b, pe); list.append(d);
+    });
+    box.append(h3(t('mtStepsT')), ol, pr, h3(t('mtCasesT')), sub, list);
+    glossify(list);
+    closeTerm(); openPanel('mtPanel', 'mtClose');
+  }
+  $('skMethode').addEventListener('click', openMethode);
+  $('faqMethode').addEventListener('click', openMethode);
+  $('mtClose').addEventListener('click', closePanels);
+  $('mtContact').addEventListener('click', () => { closePanels(); $('contactBtn').click(); });
 
   /* Mon parcours : postes et formation, du plus récent au plus ancien, puis l'objectif */
   /* Durée calculée à partir des dates affichées (« 2019 – 2022 », « mai 2022 – juin 2022 », « 2023 – aujourd’hui »…) */
@@ -3500,16 +3526,17 @@
     else if (h === '#embaucher' || h === '#hire') { history.replaceState(null, '', location.pathname + location.search); openBrief(); } /* l'ancienne fenêtre « M'embaucher en contrat pro » ouvre maintenant la fiche */
     else if (h === '#competences' || h === '#skills') { history.replaceState(null, '', location.pathname + location.search); openSkills(); }
     else if (h === '#faq') { history.replaceState(null, '', location.pathname + location.search); openFaq(); }
+    else if (h === '#methode' || h === '#method') { history.replaceState(null, '', location.pathname + location.search); openMethode(); }
     else if (h === '#securite' || h === '#security') { history.replaceState(null, '', location.pathname + location.search); $('secBtn').click(); }
     else if (h === '#glossaire' || h === '#glossary') { history.replaceState(null, '', location.pathname + location.search); openGloss(); }
   }
-  const ROUTES = ['#contact', '#jeux', '#games', '#fiche', '#30s', '#parcours', '#career', '#embaucher', '#hire', '#competences', '#skills', '#faq', '#securite', '#security', '#glossaire', '#glossary'];
+  const ROUTES = ['#contact', '#jeux', '#games', '#fiche', '#30s', '#parcours', '#career', '#embaucher', '#hire', '#competences', '#skills', '#faq', '#methode', '#method', '#securite', '#security', '#glossaire', '#glossary'];
   if (ROUTES.includes(location.hash)) setTimeout(ouvrirDepuisAdresse, 0);
   /* Reprendre là où le visiteur s'était arrêté (fenêtre consultée il y a moins de 24 h) : une pastille cliquable, 6 s, une fois */
   (() => { try {
     if (FORUM || location.hash || REC_HASH.includes(location.hash) || !t('lastPanel')) return;
     const raw = store.get('jg-last') || '', [id, ts] = raw.split('|'); if (!id || !ts || Date.now() - +ts > 86400000) return;
-    const OPEN = { briefPanel: openBrief, parcoursPanel: openParcours, skillsPanel: openSkills, faqPanel: openFaq, glossPanel: openGloss, contactPanel: () => $('contactBtn').click(), secPanel: () => $('secBtn').click() };
+    const OPEN = { briefPanel: openBrief, parcoursPanel: openParcours, skillsPanel: openSkills, faqPanel: openFaq, mtPanel: openMethode, glossPanel: openGloss, contactPanel: () => $('contactBtn').click(), secPanel: () => $('secBtn').click() };
     if (!OPEN[id] || !$(id)) return;
     const h = $(id).querySelector('h2'); if (!h) return;
     setTimeout(() => {

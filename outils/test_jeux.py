@@ -689,7 +689,24 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         if pg.evaluate('document.activeElement.id') != 'domain': erreurs.append(f'{h} fermé : focus perdu ({pg.evaluate("document.activeElement.tagName")})')
         ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien')
+    # Lot 84 : fenêtre « Ma méthode de support » (lien direct, bouton des compétences et de la FAQ, commande du terminal) et mots du support dans le glossaire
+    for lg in ['fr', 'en', 'zh-Hans', 'zh-Hant', 'yue', 'ko']:
+        ctx = nav.new_context(viewport={'width': 390, 'height': 844}); ctx.add_init_script(f"try {{ localStorage.setItem('jg-lang', '{lg}') }} catch (e) {{}}")
+        pg = ctx.new_page(); suivre(pg, f'méthode {lg}'); pg.goto(BASE + '/#methode'); pg.wait_for_timeout(800)
+        r = pg.evaluate("[document.getElementById('mtPanel').classList.contains('open'), document.querySelectorAll('#mtPanel .mt-steps li').length, document.querySelectorAll('#mtPanel details').length, document.querySelectorAll('#mtPanel summary .gl-t, #mtPanel summary button').length, document.documentElement.scrollWidth > innerWidth]")
+        if r != [True, 6, 12, 0, False]: erreurs.append(f'méthode ({lg}) : {r} au lieu de [ouverte, 6 étapes, 12 situations, aucun bouton dans les titres, pas de débordement]')
+        ctx.close()
+    ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); suivre(pg, 'méthode, accès'); pg.goto(BASE + '/'); pg.wait_for_timeout(700)
+    pg.evaluate("location.hash = '#competences'"); pg.wait_for_timeout(500); pg.click('#skMethode'); pg.wait_for_timeout(300)
+    if not pg.evaluate("document.getElementById('mtPanel').classList.contains('open')"): erreurs.append('méthode : le bouton des compétences ne l’ouvre pas')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.evaluate("location.hash = '#faq'"); pg.wait_for_timeout(500); pg.click('#faqMethode'); pg.wait_for_timeout(300)
+    if not pg.evaluate("document.getElementById('mtPanel').classList.contains('open')"): erreurs.append('méthode : le bouton de la FAQ ne l’ouvre pas')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.evaluate("document.getElementById('glossBtn').click()"); pg.wait_for_timeout(300)
+    if pg.evaluate("[...document.querySelectorAll('#glossList dt')].map(d => d.textContent).filter(x => ['MFA', 'GLPI', 'ITIL', 'BitLocker', 'Intune', 'LDAP'].includes(x)).length") != 6: erreurs.append('glossaire : mots du support manquants')
+    ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.
