@@ -176,8 +176,14 @@ else
   exit 1
 fi
 for f in assets/app.css assets/app.js assets/i18n.js assets/labs.js assets/labs2.js assets/labs3.js assets/labs4.js assets/labs5.js assets/labs6.js assets/labs7.js assets/fonts/sora.woff2 assets/news.js .well-known/security.txt favicon.ico favicon.svg apple-touch-icon.png site.webmanifest og.jpg 404.html assets/404.css assets/404.js mentions-legales.html accessibilite.html assets/legal.css assets/legal.js assets/a11y.js sw.js qr.svg qr-contact.svg contact.vcf assets/status.js; do
-  C="$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$f")"
-  [ "$C" = "200" ] && ok "$f (HTTP 200)" || printf '%s✗ %s (code %s)%s\n' "$ROUGE" "$f" "$C" "$FIN"
+  # Code 000 = pas de réponse (coupure réseau d'un instant, Wi-Fi, VPN) : on réessaie 2 fois avant d'alerter
+  for essai in 1 2 3; do
+    C="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")"
+    [ "$C" = "000" ] && [ "$essai" -lt 3 ] && sleep 2 || break
+  done
+  if [ "$C" = "200" ]; then ok "$f (HTTP 200)"
+  elif [ "$C" = "000" ]; then printf '%s✗ %s (pas de réponse après 3 essais : vérifie ta connexion, puis ouvre %s/%s)%s\n' "$ROUGE" "$f" "$SITE" "$f" "$FIN"
+  else printf '%s✗ %s (code %s)%s\n' "$ROUGE" "$f" "$C" "$FIN"; fi
 done
 
 if [ "$AVEC_HTACCESS" = 1 ]; then
