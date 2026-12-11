@@ -672,7 +672,24 @@ with sync_playwright() as p:
         r = pg.evaluate("({ cote: document.documentElement.scrollWidth > innerWidth + 1, haut: [...document.querySelectorAll('body *')].some(e => e.getBoundingClientRect().top < -1) })")
         if r['cote'] or r['haut']: erreurs.append(f'page 404 {w}×{h} : {r}')
         ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement')
+    # Lot 82 : les mots écrits sur les boutons Thème et Langue font partie de leur nom (commande vocale) ;
+    # une fenêtre ouverte par un lien direct (#faq) ou la vue recruteur, une fois fermée, rend le focus au titre de l'accueil
+    for lg in ['fr', 'en', 'ko', 'zh-Hans']:
+        ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); ctx.add_init_script(f"try {{ localStorage.setItem('jg-lang', '{lg}') }} catch (e) {{}}")
+        pg = ctx.new_page(); suivre(pg, f'noms des boutons {lg}'); pg.goto(BASE + '/'); pg.wait_for_timeout(700)
+        r = pg.evaluate("(() => { const n = s => s.replace(/[\\s:：]+/g, ''); const b = document.getElementById('themeBtn'); return n(b.getAttribute('aria-label')).includes(n(b.innerText)); })()")
+        if not r: erreurs.append(f'bouton Thème ({lg}) : le texte visible n’est pas dans son nom')
+        ctx.close()
+    ctx = nav.new_context(viewport={'width': 390, 'height': 844}); pg = ctx.new_page(); suivre(pg, 'nom du bouton Langue'); pg.goto(BASE + '/'); pg.wait_for_timeout(700)
+    if 'langShort' not in (pg.get_attribute('#langBtn', 'aria-labelledby') or ''): erreurs.append('bouton Langue : le code court (FR) n’est pas dans son nom')
+    ctx.close()
+    for h in ['#faq', '#recruteur']:
+        ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); suivre(pg, f'focus après {h}')
+        pg.goto(BASE + '/'); pg.wait_for_timeout(700); pg.evaluate(f"location.hash = '{h}'"); pg.wait_for_timeout(600)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        if pg.evaluate('document.activeElement.id') != 'domain': erreurs.append(f'{h} fermé : focus perdu ({pg.evaluate("document.activeElement.tagName")})')
+        ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.

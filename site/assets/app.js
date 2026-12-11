@@ -260,7 +260,9 @@
     const name = { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') }[themeMode];
     const colon = lang === 'fr' ? ' : ' : (lang === 'en' || lang === 'ko') ? ': ' : '：';
     const lbl = t('themeLabel') + colon + name;
-    $('themeBtn').setAttribute('aria-label', lbl); $('themeBtn').title = lbl;
+    // Nom accessible = mots écrits sur le bouton (« Thème : Auto »), pour la commande vocale (WCAG 2.5.3) ; l'infobulle garde le mot complet
+    const court = (t('themeS') || {})[themeMode];
+    $('themeBtn').setAttribute('aria-label', court ? t('themeLabel') + colon + court : lbl); $('themeBtn').title = lbl;
     drawIcon($('themeIcon'), ICONS[themeMode]);
     const tl = $('themeLbl'); if (tl) tl.textContent = (t('themeS') || {})[themeMode] || '';
   }
@@ -459,6 +461,8 @@
       if (document.querySelector('.panel.open') || document.body.classList.contains('term-open')) return;
       const a = document.activeElement; if (a && a !== document.body && !a.closest('.panel')) return;
       if (panelOpener && panelOpener.isConnected && !panelOpener.closest('.panel') && !panelOpener.closest('[inert]')) panelOpener.focus({ preventScroll: true });
+      /* Fenêtre ouverte par un lien direct (#faq, #parcours…) : pas de bouton d'origine, le focus revenait sur la page entière ; il repart du titre */
+      else if (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.panel')) { const d = $('domain'); if (d && !d.closest('[inert]') && d.getClientRects().length) d.focus({ preventScroll: true }); }
     }, 0);
   }
   /* La fenêtre s'ouvre toujours en haut de son contenu (sur un écran bas, le focus sur un bouton du bas la faisait défiler) */
@@ -1419,6 +1423,8 @@
   function closeRec() {
     $('recView').hidden = true; document.body.classList.remove('rec-on');
     if (REC_HASH.includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    /* Le bouton « Quitter » disparaît avec la vue : le focus clavier repart du titre de l'accueil (avant : perdu sur la page entière) */
+    setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body || a.closest('#recView')) && !document.querySelector('.panel.open')) { const d = $('domain'); if (d) d.focus({ preventScroll: true }); } }, 0);
   }
   $('briefRec').addEventListener('click', openRec);
   $('recExit').addEventListener('click', closeRec);
