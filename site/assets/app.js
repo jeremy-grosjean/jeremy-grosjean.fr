@@ -2456,6 +2456,21 @@
     RF.done = true; const nx = $('rfNext'); nx.textContent = t('again') || '↻'; nx.focus(); SND.end();
   });
   $('rfQuit').addEventListener('click', closePanels);
+
+  /* Jeux à choix (tickets, quiz, PowerShell, bons réflexes…) : une mauvaise réponse désactive son bouton ; s'il avait le focus clavier,
+     le focus tombait sur la page entière. Il passe maintenant à la réponse suivante encore possible, et le message « ce n'est pas la bonne réponse » est lu (lot 86). */
+  document.querySelectorAll('.tk-expl').forEach(e => { e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite'); });
+  let lastFocus = null;
+  document.addEventListener('focusin', e => { lastFocus = e.target; });
+  new MutationObserver(ms => {
+    for (const m of ms) {
+      const b = m.target;
+      const ae = document.activeElement; if (!b.disabled || b !== lastFocus || (ae && ae !== document.body && ae !== b)) continue;
+      const opts = [...b.parentElement.querySelectorAll('button:not([disabled])')];
+      const next = opts.find(o => b.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING) || opts[0];
+      if (next) next.focus({ preventScroll: true });
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
   $('pickRefl').addEventListener('click', openRefl);
 
   /* 7. Jeu « Sertis le câble RJ45 » : T568B, T568A, puis le testeur */

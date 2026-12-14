@@ -719,7 +719,19 @@ with sync_playwright() as p:
         r = pg.evaluate("[document.getElementById('rfScore').textContent, document.getElementById('rfAskL').hidden, !!document.querySelector('#rfPanel .end-viz'), document.documentElement.scrollWidth > innerWidth]")
         if not ('75' in r[0] and r[1] and r[2] and not r[3]): erreurs.append(f'bons réflexes ({lg}) : {r} au lieu de [75 pts, question masquée, écran de fin, pas de débordement]')
         ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes »')
+    # Lot 86 : au clavier, une mauvaise réponse ne fait plus perdre le focus (il passe à la réponse suivante) et le message est annoncé
+    ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); suivre(pg, 'focus après une erreur')
+    for pick, box in (('pickRefl', 'rfOpts'), ('pickPs', 'psOpts'), ('pickQuiz', 'qzOpts')):
+        pg.goto(BASE + '/'); pg.wait_for_timeout(600); pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(250)
+        pg.evaluate(f"document.getElementById('{pick}').click()"); pg.wait_for_timeout(400)
+        vu = None
+        for i in range(pg.evaluate(f"document.querySelectorAll('#{box} button').length")):
+            pg.evaluate(f"document.querySelectorAll('#{box} button')[{i}].focus()"); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
+            if pg.evaluate(f"document.querySelectorAll('#{box} button')[{i}].classList.contains('bad')"):
+                vu = pg.evaluate(f"[document.activeElement.closest('#{box}') !== null, document.querySelector('#{box} ~ .tk-expl, #{box} + .tk-expl') ? document.querySelector('#{box} ~ .tk-expl').getAttribute('aria-live') : 'polite']"); break
+        if vu != [True, 'polite']: erreurs.append(f'{pick} : après une mauvaise réponse au clavier, {vu} au lieu de [focus sur une autre réponse, message annoncé]')
+    ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.
