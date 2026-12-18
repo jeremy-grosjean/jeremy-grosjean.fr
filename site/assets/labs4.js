@@ -72,7 +72,7 @@
         ['Poste prêt du premier coup', 'Préparer un poste sans erreur.'], ['Réflexes de crise', 'Tous les bons réflexes face au rançongiciel.'],
         ['Plume du support', 'Les meilleures réponses aux deux tickets.'], ['Régulier', 'Réussir 3 défis du jour de suite.'],
         ['Curieux', 'Trouver 5 secrets cachés.'], ['Tous les secrets', 'Trouver les 11 secrets cachés.'],
-        ['Touche-à-tout', 'Jouer aux 13 mini-jeux.'], ['Technicien accompli', 'Débloquer tous les autres badges.']
+        ['Touche-à-tout', 'Jouer à tous les mini-jeux.'], ['Technicien accompli', 'Débloquer tous les autres badges.']
       ],
       help: [['poste', 'jeu : préparer un poste'], ['rancon', 'jeu : attaque par rançongiciel'], ['reponse', 'jeu : répondre à un ticket'], ['badges', 'mes badges']]
     },
@@ -145,7 +145,7 @@
         ['Ready first time', 'Set up a workstation without a mistake.'], ['Crisis reflexes', 'Every right reflex against ransomware.'],
         ['Help desk writer', 'The best replies to both tickets.'], ['Regular', 'Pass 3 daily challenges in a row.'],
         ['Curious', 'Find 5 hidden secrets.'], ['All the secrets', 'Find all 11 hidden secrets.'],
-        ['All-rounder', 'Play all 13 mini-games.'], ['Accomplished technician', 'Unlock every other badge.']
+        ['All-rounder', 'Play every mini-game.'], ['Accomplished technician', 'Unlock every other badge.']
       ],
       help: [['setup', 'game: set up a workstation'], ['ransom', 'game: ransomware attack'], ['reply', 'game: answer a ticket'], ['badges', 'my badges']]
     },
@@ -218,7 +218,7 @@
         ['一次准备到位', '零失误准备好一台电脑。'], ['危机反应', '面对勒索软件全部做对。'],
         ['支持文笔', '两张工单都给出最佳回复。'], ['坚持不懈', '连续 3 天完成每日挑战。'],
         ['好奇心', '找到 5 个隐藏彩蛋。'], ['全部彩蛋', '找到全部 11 个隐藏彩蛋。'],
-        ['全能选手', '玩过全部 13 个小游戏。'], ['资深技术员', '解锁其他所有徽章。']
+        ['全能选手', '玩过全部小游戏。'], ['资深技术员', '解锁其他所有徽章。']
       ],
       help: [['poste', '游戏：准备一台电脑'], ['rancon', '游戏：勒索软件攻击'], ['reponse', '游戏：回复工单'], ['badges', '我的徽章']]
     },
@@ -291,7 +291,7 @@
         ['一次準備到位', '零失誤準備好一台電腦。'], ['危機反應', '面對勒索軟體全部做對。'],
         ['支援文筆', '兩張工單都給出最佳回覆。'], ['持之以恆', '連續 3 天完成每日挑戰。'],
         ['好奇心', '找到 5 個隱藏彩蛋。'], ['全部彩蛋', '找到全部 11 個隱藏彩蛋。'],
-        ['全能選手', '玩過全部 13 個小遊戲。'], ['資深技術員', '解鎖其他所有徽章。']
+        ['全能選手', '玩過全部小遊戲。'], ['資深技術員', '解鎖其他所有徽章。']
       ],
       help: [['poste', '遊戲：準備一台電腦'], ['rancon', '遊戲：勒索軟體攻擊'], ['reponse', '遊戲：回覆工單'], ['badges', '我的徽章']]
     },
@@ -364,7 +364,7 @@
         ['一次準備好', '零失誤準備好一部電腦。'], ['危機反應', '面對勒索軟件全部做啱。'],
         ['支援文筆', '兩張工單都揀最好嘅回覆。'], ['持之以恆', '連續 3 日完成每日挑戰。'],
         ['好奇心', '搵到 5 個隱藏彩蛋。'], ['全部彩蛋', '搵晒 11 個隱藏彩蛋。'],
-        ['全能選手', '玩過晒 13 個小遊戲。'], ['資深技術員', '解鎖晒其他所有徽章。']
+        ['全能選手', '玩過晒全部小遊戲。'], ['資深技術員', '解鎖晒其他所有徽章。']
       ],
       help: [['poste', '遊戲：準備一部電腦'], ['rancon', '遊戲：勒索軟件攻擊'], ['reponse', '遊戲：回覆工單'], ['badges', '我嘅徽章']]
     },
@@ -437,7 +437,7 @@
         ['한 번에 준비 완료', '오류 없이 PC를 준비하세요.'], ['위기 대응', '랜섬웨어에 모두 올바르게 대응하세요.'],
         ['지원팀 글솜씨', '두 티켓 모두 최고의 답장.'], ['꾸준함', '오늘의 도전을 3일 연속 성공하세요.'],
         ['호기심', '숨겨진 비밀 5개를 찾으세요.'], ['모든 비밀', '숨겨진 비밀 11개를 모두 찾으세요.'],
-        ['만능 플레이어', '미니게임 13개를 모두 해 보세요.'], ['노련한 기술자', '다른 배지를 모두 얻으세요.']
+        ['만능 플레이어', '모든 미니게임을 해 보세요.'], ['노련한 기술자', '다른 배지를 모두 얻으세요.']
       ],
       help: [['poste', '게임: PC 준비하기'], ['rancon', '게임: 랜섬웨어 공격'], ['reponse', '게임: 티켓에 답하기'], ['badges', '내 배지']]
     }

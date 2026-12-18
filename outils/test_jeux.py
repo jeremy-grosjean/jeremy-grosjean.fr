@@ -722,16 +722,29 @@ with sync_playwright() as p:
     # Lot 86 : au clavier, une mauvaise réponse ne fait plus perdre le focus (il passe à la réponse suivante) et le message est annoncé
     ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); suivre(pg, 'focus après une erreur')
     for pick, box in (('pickRefl', 'rfOpts'), ('pickPs', 'psOpts'), ('pickQuiz', 'qzOpts')):
-        pg.goto(BASE + '/'); pg.wait_for_timeout(600); pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(250)
-        pg.evaluate(f"document.getElementById('{pick}').click()"); pg.wait_for_timeout(400)
+        # On rouvre le jeu et on essaie une autre réponse tant qu'on tombe sur la bonne (l'ordre est tiré au hasard)
         vu = None
-        for i in range(pg.evaluate(f"document.querySelectorAll('#{box} button').length")):
+        for essai in range(8):
+            pg.goto(BASE + '/'); pg.wait_for_timeout(600); pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(250)
+            pg.evaluate(f"document.getElementById('{pick}').click()"); pg.wait_for_timeout(400)
+            n = pg.evaluate(f"document.querySelectorAll('#{box} button').length")
+            i = essai % max(n, 1)
             pg.evaluate(f"document.querySelectorAll('#{box} button')[{i}].focus()"); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
             if pg.evaluate(f"document.querySelectorAll('#{box} button')[{i}].classList.contains('bad')"):
-                vu = pg.evaluate(f"[document.activeElement.closest('#{box}') !== null, document.querySelector('#{box} ~ .tk-expl, #{box} + .tk-expl') ? document.querySelector('#{box} ~ .tk-expl').getAttribute('aria-live') : 'polite']"); break
+                vu = pg.evaluate(f"[document.activeElement.closest('#{box}') !== null, document.querySelector('#{box} ~ .tk-expl') ? document.querySelector('#{box} ~ .tk-expl').getAttribute('aria-live') : 'polite']"); break
         if vu != [True, 'polite']: erreurs.append(f'{pick} : après une mauvaise réponse au clavier, {vu} au lieu de [focus sur une autre réponse, message annoncé]')
+    # Lot 87 : le badge « Touche-à-tout » demande les 17 jeux (16 meilleurs scores + défi du jour) et son texte ne donne plus un nombre périmé
+    def touche(cles):
+        pg.goto(BASE + '/'); pg.wait_for_timeout(300)
+        pg.evaluate("k => { localStorage.clear(); localStorage.setItem('jg-tour', '1'); k.forEach(x => localStorage.setItem(x, '1')); }", cles)
+        pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+        return pg.evaluate("() => { document.getElementById('openGame').click(); document.getElementById('badgesBtn').click(); const li = [...document.querySelectorAll('#bdGrid .bd')].find(x => x.textContent.includes('🧩')); return [li ? li.classList.contains('on') : null, li ? /13/.test(li.textContent) : null]; }")
+    anciens = ['jg-firewall-best', 'jg-support-best', 'jg-panne-best', 'jg-quiz-best', 'jg-phish-best', 'jg-subnet-best', 'jg-itil-best', 'jg-ps-best', 'jg-rj45-best', 'jg-call-best', 'jg-prep-best', 'jg-ransom-best', 'jg-reply-best']
+    dix_sept = anciens + ['jg-support2-best', 'jg-noint-best', 'jg-refl-best', 'jg-daily-best']
+    r13, r17 = touche(anciens), touche(dix_sept)
+    if r13 != [False, False] or r17 != [True, False]: erreurs.append(f'badge Touche-à-tout : 13 jeux → {r13}, 17 jeux → {r17} au lieu de [verrouillé, sans « 13 »] puis [débloqué, sans « 13 »]')
     ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier')
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.

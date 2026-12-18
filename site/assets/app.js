@@ -2899,7 +2899,7 @@
     ['📋', () => num('jg-itil-best') >= 160], ['⌨️', () => num('jg-ps-best') >= 80], ['🔌', () => num('jg-rj45-best') >= 200], ['📞', () => num('jg-call-best') >= 16],
     ['💻', () => num('jg-prep-best') >= 80], ['🚨', () => num('jg-ransom-best') >= 100], ['✍️', () => num('jg-reply-best') >= 80], ['📅', () => num('jg-daily-best') >= 3],
     ['🕵️', () => foundSet().length >= 5], ['🗝️', () => foundSet().length >= SECRETS.length],
-    ['🧩', () => ['jg-firewall-best', 'jg-support-best', 'jg-panne-best', 'jg-quiz-best', 'jg-phish-best', 'jg-subnet-best', 'jg-itil-best', 'jg-ps-best', 'jg-rj45-best', 'jg-call-best', 'jg-prep-best', 'jg-ransom-best', 'jg-reply-best'].every(has)]
+    ['🧩', () => GAME_KEYS.concat('jg-daily-best').every(has)]
   ];
   function unlocked() { const u = BADGES.map(([, f]) => { try { return !!f(); } catch (e) { return false; } }); u.push(u.every(Boolean)); return u; }
   function badgeSeen() { try { const v = JSON.parse(store.get('jg-badges') || 'null'); return Array.isArray(v) ? v : null; } catch (e) { return null; } }
