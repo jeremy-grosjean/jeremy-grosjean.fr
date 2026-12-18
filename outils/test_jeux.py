@@ -411,7 +411,7 @@ with sync_playwright() as p:
         pg.goto(BASE + '/?pour=Société%20Générale%20<b>'); pg.wait_for_timeout(1200)
         res = pg.evaluate("""() => ({ hello: document.getElementById('helloLine').hidden ? '' : document.getElementById('helloTxt').textContent,
           mail: decodeURIComponent(document.getElementById('openMail').href), html: document.getElementById('helloTxt').innerHTML })""")
-        if 'Société Générale b' not in res['hello'] or '<' in res['html'] or 'Entreprise : Société Générale b' not in res['mail'] or 'Alternance' not in res['mail'] and '· Société Générale b' not in res['mail']:
+        if 'Société Générale b' not in res['hello'] or '<' in res['html'] or 'Entreprise : Société Générale b' not in res['mail'] or '· Société Générale b' not in res['mail']:
             erreurs.append(f'{nom} : lien personnalisé {res}')
         pg.evaluate("document.getElementById('termBtn') && document.getElementById('termBtn').click()"); pg.wait_for_timeout(200)
         pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'lien Mairie de Lyon'; document.getElementById('termForm').requestSubmit(); })()"); pg.wait_for_timeout(150)
@@ -628,12 +628,12 @@ with sync_playwright() as p:
             for p_ in r: erreurs.append(f'{w}×{h} {lg} : fiche « En 30 secondes » : {p_}')
         ctx.close()
     ok('fiche « En 30 secondes » en tuiles : 8 tuiles, 6 domaines, 2 boutons, dans les 6 langues, du 320 px à l’ordinateur')
-    # Lot 79 : textes à jour dans les 6 langues (FAQ sans question en double, partage et « about » sans alternance ni « en construction »),
+    # Lot 79 : textes à jour dans les 6 langues (FAQ sans question en double, partage et « about » sans ancien texte de recherche ni « en construction »),
     # focus sur le titre dès la 1re ouverture des fenêtres à bandeau, jours fériés mobiles exclus des créneaux
     ctx = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR', timezone_id='Europe/Paris')
     pg = ctx.new_page(); suivre(pg, 'lot 79'); pg.add_init_script("localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-lang', 'fr')")
     pg.goto(BASE + '/'); pg.wait_for_timeout(700)
-    r = pg.evaluate("""(() => { const out = [], perime = /alternance|work-study|工学交替|建教合作|工讀|일·학습|construction|建设中|建置中|建設緊|준비 중/i;
+    r = pg.evaluate("""(() => { const out = [], perime = /altern|work-study|工学交替|建教合作|工讀|일·학습|construction|建设中|建置中|建設緊|준비 중/i;
       for (const [lg, T] of Object.entries(window.JG_I18N)) {
         if (new Set(T.faqQ).size !== T.faqQ.length) out.push(lg + ' : question en double dans la FAQ');
         for (const [k, v] of [['shMailBody', T.shMailBody('U')], ['bdShareText', T.bdShareText(1, 2, 'x', 'U')], ['tAbout', T.tAbout], ['shMailSubject', T.shMailSubject]])

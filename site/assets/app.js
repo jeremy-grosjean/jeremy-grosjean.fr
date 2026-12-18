@@ -2258,10 +2258,9 @@
   function profileText() {
     const c = lang === 'fr' ? '\u00a0: ' : /^(zh|yue)/.test(lang) ? '：' : ': ', rows = [t('title') || 'Jérémy Grosjean'];
     for (const [k, v, sub] of (t('briefTiles') || [])) {
-      const codes = /^RNCP\d+ · RNCP\d+$/.test(v) && t('rncpOk') ? v.split(' · ').map((x, i) => `${x} (${t(i ? 'rncpGoal' : 'rncpOk')})`).join(' · ') : '';
-      /* En français, une précision qui continue la phrase (« de professionnalisation », « dont… ») s'y rattache sans « · » */
+      /* En français, une précision qui continue la phrase (« de… », « dont… ») s'y rattache sans « · » */
       const sep = lang === 'fr' && /^dont\s/.test(sub || '') ? ', ' : lang === 'fr' && /^(?:(?:de|du|des)\s|d’)/.test(sub || '') ? ' ' : ' · ';
-      rows.push(k + c + (codes || v + (sub ? sep + sub : '')));
+      rows.push(k + c + v + (sub ? sep + sub : ''));
     }
     rows.push(t('briefAvail'), (t('mailLbl') || 'E-mail') + c + MAIL, SHARE_URL, 'https://www.linkedin.com/in/jeremy-grosjean');
     return rows.join('\n');
@@ -2607,7 +2606,7 @@
   function goSalon() { try { const u = new URL(location.href); u.searchParams.set('mode', 'carte'); u.hash = ''; location.assign(u.pathname + u.search); } catch (e) { location.assign('/?mode=carte'); } }
   $('salonBtn').addEventListener('click', () => { SND.key(); goSalon(); });
 
-  /* 10. Mode « forum de l'alternance » (?mode=forum) : écran d'accueil en boucle, retour automatique après 60 s sans activité */
+  /* 10. Mode « salon / forum emploi » (?mode=forum) : écran d'accueil en boucle, retour automatique après 60 s sans activité */
   const FORUM = (() => { try { return /^(carte|card|forum|kiosk|salon)$/i.test(new URLSearchParams(location.search).get('mode') || ''); } catch (e) { return false; } })();
   let fmIdle = 0, fmCycle = 0, fmK = 0, fmLock = null;
   /* Infos qui défilent sur la carte : d'abord ce qui fait décider (rythme, formation visée, titre obtenu, domaines) ; durée et disponibilité sont déjà sur la carte */
@@ -3572,7 +3571,7 @@
     else if (h === '#jeux' || h === '#games') { history.replaceState(null, '', location.pathname + location.search); openGames(); }
     else if (h === '#fiche' || h === '#30s') { history.replaceState(null, '', location.pathname + location.search); openBrief(); }
     else if (h === '#parcours' || h === '#career') { history.replaceState(null, '', location.pathname + location.search); openParcours(); }
-    else if (h === '#embaucher' || h === '#hire') { history.replaceState(null, '', location.pathname + location.search); openBrief(); } /* l'ancienne fenêtre « M'embaucher en contrat pro » ouvre maintenant la fiche */
+    else if (h === '#embaucher' || h === '#hire') { history.replaceState(null, '', location.pathname + location.search); openBrief(); } /* l'ancienne fenêtre « M'embaucher » ouvre maintenant la fiche */
     else if (h === '#competences' || h === '#skills') { history.replaceState(null, '', location.pathname + location.search); openSkills(); }
     else if (h === '#faq') { history.replaceState(null, '', location.pathname + location.search); openFaq(); }
     else if (h === '#methode' || h === '#method') { history.replaceState(null, '', location.pathname + location.search); openMethode(); }

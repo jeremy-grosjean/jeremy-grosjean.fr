@@ -132,7 +132,7 @@ else:
 # Un fichier de textes chargé plus tard ne doit pas écraser par erreur un texte existant
 # (déjà arrivé : « tickets » et « rsTitle »). Seules les clés de VOULUS sont redéfinies exprès.
 VOULUS = {'play', 'tourPlay', 'supLabels',
-          # lot 72 : recherche d'un CDI ou d'un CDD (l'alternance devient une option), textes redéfinis exprès dans labs7.js
+          # lot 72 : recherche d'un CDI ou d'un CDD, textes redéfinis exprès dans labs7.js
           'title', 'tWhoami', 'availLine', 'contactIntro', 'fmRole', 'mailBody', 'mailSubject', 'neo', 'shMailSubject', 'shText', 'slotIcsTitle', 'tourBrief', 'whoRole'}
 CODE2 = r"""
 const fs = require('fs'), vm = require('vm'), base = process.argv[1];

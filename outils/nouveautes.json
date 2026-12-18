@@ -37,8 +37,6 @@
   "téléphone : fond animé plus fin et plus lent": null,
   "téléphone : plus d'onde quand on touche le fond": null,
   "corrections : bas de page, bouton Affichage, raccourcis, jeux, terminal, carte de visite et traductions": "Petites corrections : bas de page plus net, bouton « Affichage » plus direct, terminal et carte de visite plus simples au clavier, textes mieux adaptés à chaque langue",
-  "recherche d'un poste de technicien support en CDI ou CDD, alternance en option": "Je recherche maintenant un poste de technicien support informatique en CDI ou CDD, disponible immédiatement ; l’alternance reste possible",
-  "CDI en priorité, sinon CDD ; alternance seulement si l'offre la prévoit": "Précision : je recherche en priorité un CDI, sinon un CDD ; l’alternance seulement si l’offre la propose",
   "parcours détaillé : ServiceNow, SCCM, Intune, Entra ID chez Bosch ; GLPI, Fortinet chez Scopus": "Parcours plus détaillé : outils et chiffres de mes postes chez Bosch, Scopus et Excelium",
   "vue sur une page imprimée sur une seule feuille A4, heure locale lisible sur petit téléphone, repères d'accessibilité et zones cliquables du glossaire": "Vue sur une page : impression sur une seule feuille A4 ; corrections d'affichage et d'accessibilité",
   "textes de partage et commande about à jour, FAQ sans question en double, focus clavier sur le titre dès la 1re ouverture, jours fériés mobiles exclus des créneaux, fichier agenda conforme": "Textes de partage et FAQ à jour ; corrections d’accessibilité et des créneaux d’entretien",
@@ -48,5 +46,6 @@
   "nouvelle fenêtre « Ma méthode de support » : 6 étapes, mon principe et 12 situations concrètes, dans les 6 langues ; 16 mots du support ajoutés au glossaire": "Nouveau : « Ma méthode de support » (6 étapes, 12 situations concrètes) et 16 mots du support dans le glossaire",
   "nouveau jeu « Les bons réflexes » : 8 situations de ma méthode de support, la bonne réaction parmi 3, dans les 6 langues ; lancement depuis « Ma méthode » et commande reflexes": "Nouveau jeu : « Les bons réflexes », 8 situations du quotidien d’un technicien support",
   "jeux à choix : au clavier, une mauvaise réponse ne fait plus perdre le focus (il passe à la réponse suivante) et le message d'erreur est annoncé aux lecteurs d'écran": "Jeux : au clavier, une mauvaise réponse ne fait plus perdre sa place, et l’erreur est annoncée aux lecteurs d’écran",
-  "badge « Touche-à-tout » : il demande maintenant les 17 mini-jeux (les 4 plus récents étaient oubliés) et son texte n'annonce plus « 13 mini-jeux » ; test du focus au clavier rendu fiable": "Badges : « Touche-à-tout » compte enfin les 17 mini-jeux, y compris les 4 plus récents"
+  "badge « Touche-à-tout » : il demande maintenant les 17 mini-jeux (les 4 plus récents étaient oubliés) et son texte n'annonce plus « 13 mini-jeux » ; test du focus au clavier rendu fiable": "Badges : « Touche-à-tout » compte enfin les 17 mini-jeux, y compris les 4 plus récents",
+  "profil : objectif reformulé (« l'entreprise qui me recrute ») et anciens textes de recherche d'emploi inutilisés retirés du code, dans les 6 langues": "Profil : objectif de carrière reformulé, anciens textes inutilisés retirés"
 }

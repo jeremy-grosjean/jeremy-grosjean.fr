@@ -305,87 +305,87 @@ window.JG_I18N = {
 (function (L) {
   const add = (k, o) => { if (L[k]) Object.assign(L[k], o); };
   add('fr', {
-    availLine: 'Disponible immédiatement pour une alternance',
+    availLine: '',
     privacyLine: '0 cookie · 0 traceur', secPrivacy: ['Vie privée (RGPD)', 'Aucun cookie, aucun traceur, aucun formulaire : le site ne collecte aucune donnée. Vos préférences restent sur votre appareil.'],
     legalLink: 'Mentions légales',
-    contactBtn: 'Me contacter', contactTitle: 'Me contacter', contactIntro: 'Pour une alternance, une question ou un échange, écrivez-moi :', copyMail: 'Copier l’adresse', openMail: 'Ouvrir ma messagerie', copied: 'Adresse copiée', copyFail: 'Copie impossible : sélectionnez l’adresse',
+    contactBtn: 'Me contacter', contactTitle: 'Me contacter', contactIntro: '', copyMail: 'Copier l’adresse', openMail: 'Ouvrir ma messagerie', copied: 'Adresse copiée', copyFail: 'Copie impossible : sélectionnez l’adresse',
     netOn: 'En ligne', netOff: 'Hors ligne', netLost: 'Connexion perdue : le site continue de fonctionner', netBack: 'Connexion rétablie',
     whoRole: 'technicien informatique',
     title: 'Jérémy Grosjean · Technicien informatique', domainsLbl: 'domaines :',
     domains: ['support utilisateurs', 'réseaux LAN et Wi-Fi', 'Active Directory', 'scripts PowerShell', 'parc informatique', 'cybersécurité'],
-    boot: [["ok", "Titre professionnel TAI (niveau 4) obtenu"], ["wait", "Recherche un contrat de professionnalisation de 12 mois"], ["info", "4 jours en entreprise, 1 jour de formation"], ["info", "Formation visée : bac+2 (niveau 5), OpenClassrooms"]],
+    boot: [["ok", "Titre professionnel TAI (niveau 4) obtenu"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: 'journal de démarrage',
-    tWhoami: 'Jérémy Grosjean, technicien informatique. Recherche une alternance. Tapez boot ou contact.',
+    tWhoami: '',
     tAbout: 'jeremy-grosjean.fr, site personnel de Jérémy Grosjean, technicien support informatique. HTML, CSS et JavaScript écrits à la main, en 6 langues, sans cookie.'
   });
   add('en', {
-    availLine: 'Available now for a work-study contract',
+    availLine: '',
     privacyLine: '0 cookies · 0 trackers', secPrivacy: ['Privacy (GDPR)', 'No cookies, no trackers, no forms: the site collects no data. Your preferences stay on your device.'],
     legalLink: 'Legal notice',
-    contactBtn: 'Contact me', contactTitle: 'Contact me', contactIntro: 'For a work-study contract, a question or a chat, write to me:', copyMail: 'Copy address', openMail: 'Open my mail app', copied: 'Address copied', copyFail: 'Copy failed: select the address',
+    contactBtn: 'Contact me', contactTitle: 'Contact me', contactIntro: '', copyMail: 'Copy address', openMail: 'Open my mail app', copied: 'Address copied', copyFail: 'Copy failed: select the address',
     netOn: 'Online', netOff: 'Offline', netLost: 'Connection lost: the site keeps working', netBack: 'Back online',
     whoRole: 'IT technician',
     title: 'Jérémy Grosjean · IT Technician', domainsLbl: 'areas:',
     domains: ['user support', 'LAN & Wi-Fi networks', 'Active Directory', 'PowerShell scripting', 'IT asset management', 'cybersecurity'],
-    boot: [["ok", "French professional title TAI, IT support technician (level 4)"], ["wait", "Seeking a 12-month professionalisation contract"], ["info", "4 days at work, 1 day of training"], ["info", "Target: 2-year degree (level 5), OpenClassrooms"]],
+    boot: [["ok", "French professional title TAI, IT support technician (level 4)"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: 'boot log',
-    tWhoami: 'Jérémy Grosjean, IT technician. Seeking a work-study contract. Type boot or contact.',
+    tWhoami: '',
     tAbout: "jeremy-grosjean.fr, personal site of Jérémy Grosjean, IT support technician. Hand-written HTML, CSS and JavaScript, in 6 languages, cookie-free."
   });
   add('zh-Hans', {
-    availLine: '可立即开始工学交替',
+    availLine: '',
     privacyLine: '0 Cookie · 0 追踪器', secPrivacy: ['隐私（GDPR）', '没有 Cookie、没有追踪器、没有表单：网站不收集任何数据。您的偏好只保存在您的设备上。'],
     legalLink: '法律声明',
-    contactBtn: '联系我', contactTitle: '联系我', contactIntro: '工学交替岗位、问题或交流，欢迎来信：', copyMail: '复制邮箱', openMail: '打开邮件应用', copied: '邮箱已复制', copyFail: '无法复制：请手动选择邮箱',
+    contactBtn: '联系我', contactTitle: '联系我', contactIntro: '', copyMail: '复制邮箱', openMail: '打开邮件应用', copied: '邮箱已复制', copyFail: '无法复制：请手动选择邮箱',
     netOn: '在线', netOff: '离线', netLost: '网络已断开：网站仍可继续使用', netBack: '网络已恢复',
     whoRole: 'IT 技术员',
     title: 'Jérémy Grosjean · IT 技术员', domainsLbl: '领域：',
     domains: ['用户支持', '局域网与 Wi-Fi', 'Active Directory', 'PowerShell 脚本', 'IT 资产管理', '网络安全'],
-    boot: [["ok", "已获得法国 TAI 职业资格（IT 支持技术员，4 级）"], ["wait", "寻找 12 个月职业化合同（工学交替）"], ["info", "每周 4 天在企业，1 天培训"], ["info", "目标：Bac+2（5 级），OpenClassrooms"]],
+    boot: [["ok", "已获得法国 TAI 职业资格（IT 支持技术员，4 级）"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: '启动日志',
-    tWhoami: 'Jérémy Grosjean，IT 技术员，正在寻找工学交替岗位。输入 boot 或 contact。',
+    tWhoami: '',
     tAbout: 'jeremy-grosjean.fr，IT 支持技术员 Jérémy Grosjean 的个人网站。HTML、CSS 和 JavaScript 均为手写，提供 6 种语言，不使用 Cookie。'
   });
   add('zh-Hant', {
-    availLine: '可立即開始建教合作',
+    availLine: '',
     privacyLine: '0 Cookie · 0 追蹤器', secPrivacy: ['隱私（GDPR）', '沒有 Cookie、沒有追蹤器、沒有表單：網站不收集任何資料。您的偏好只儲存在您的裝置上。'],
     legalLink: '法律聲明',
-    contactBtn: '聯絡我', contactTitle: '聯絡我', contactIntro: '建教合作職位、問題或交流，歡迎來信：', copyMail: '複製信箱', openMail: '開啟郵件程式', copied: '信箱已複製', copyFail: '無法複製：請手動選取信箱',
+    contactBtn: '聯絡我', contactTitle: '聯絡我', contactIntro: '', copyMail: '複製信箱', openMail: '開啟郵件程式', copied: '信箱已複製', copyFail: '無法複製：請手動選取信箱',
     netOn: '連線中', netOff: '離線', netLost: '網路已中斷：網站仍可繼續使用', netBack: '網路已恢復',
     whoRole: 'IT 技術員',
     title: 'Jérémy Grosjean · IT 技術員', domainsLbl: '領域：',
     domains: ['使用者支援', '區域網路與 Wi-Fi', 'Active Directory', 'PowerShell 腳本', 'IT 資產管理', '資訊安全'],
-    boot: [["ok", "已取得法國 TAI 職業資格（IT 支援技術員，第 4 級）"], ["wait", "尋找 12 個月職業化契約（建教合作）"], ["info", "每週 4 天在企業，1 天上課"], ["info", "目標：Bac+2（第 5 級），OpenClassrooms"]],
+    boot: [["ok", "已取得法國 TAI 職業資格（IT 支援技術員，第 4 級）"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: '開機日誌',
-    tWhoami: 'Jérémy Grosjean，IT 技術員，正在尋找建教合作職位。輸入 boot 或 contact。',
+    tWhoami: '',
     tAbout: 'jeremy-grosjean.fr，IT 支援技術員 Jérémy Grosjean 的個人網站。HTML、CSS 與 JavaScript 皆為手寫，提供 6 種語言，不使用 Cookie。'
   });
   add('yue', {
-    availLine: '即刻可以開始工讀交替',
+    availLine: '',
     privacyLine: '0 Cookie · 0 追蹤器', secPrivacy: ['私隱（GDPR）', '冇 Cookie、冇追蹤器、冇表格：網站乜嘢資料都唔收集。你嘅設定只會留喺你部機度。'],
     legalLink: '法律聲明',
-    contactBtn: '搵我', contactTitle: '搵我', contactIntro: '想傾工讀交替職位、有問題或者想交流，歡迎寫信俾我：', copyMail: '複製電郵', openMail: '打開電郵程式', copied: '電郵已經複製咗', copyFail: '複製唔到：請自己揀選電郵',
+    contactBtn: '搵我', contactTitle: '搵我', contactIntro: '', copyMail: '複製電郵', openMail: '打開電郵程式', copied: '電郵已經複製咗', copyFail: '複製唔到：請自己揀選電郵',
     netOn: '在線', netOff: '離線', netLost: '斷咗線：網站照用得', netBack: '重新連上咗',
     whoRole: 'IT 技術員',
     title: 'Jérémy Grosjean · IT 技術員', domainsLbl: '範疇：',
     domains: ['用戶支援', '區域網絡同 Wi-Fi', 'Active Directory', 'PowerShell 腳本', 'IT 資產管理', '網絡安全'],
-    boot: [["ok", "已經攞咗法國 TAI 職業資格（IT 支援技術員，第 4 級）"], ["wait", "搵緊 12 個月職業化合約（工讀交替）"], ["info", "每星期 4 日返公司，1 日上堂"], ["info", "目標：Bac+2（第 5 級），OpenClassrooms"]],
+    boot: [["ok", "已經攞咗法國 TAI 職業資格（IT 支援技術員，第 4 級）"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: '開機日誌',
-    tWhoami: 'Jérémy Grosjean，IT 技術員，搵緊工讀交替職位。打 boot 或者 contact。',
+    tWhoami: '',
     tAbout: 'jeremy-grosjean.fr，IT 支援技術員 Jérémy Grosjean 嘅個人網站。HTML、CSS 同 JavaScript 全部親手寫，有 6 種語言，冇用 Cookie。'
   });
   add('ko', {
-    availLine: '일·학습 병행 즉시 가능',
+    availLine: '',
     privacyLine: '쿠키 0개 · 추적기 0개', secPrivacy: ['개인정보 보호 (GDPR)', '쿠키, 추적기, 양식이 없습니다: 사이트는 어떤 데이터도 수집하지 않습니다. 설정은 사용자 기기에만 남습니다.'],
     legalLink: '법적 고지',
-    contactBtn: '연락하기', contactTitle: '연락하기', contactIntro: '일·학습 병행, 문의 또는 교류를 원하시면 메일 주세요:', copyMail: '주소 복사', openMail: '메일 앱 열기', copied: '주소가 복사되었습니다', copyFail: '복사할 수 없습니다: 주소를 직접 선택하세요',
+    contactBtn: '연락하기', contactTitle: '연락하기', contactIntro: '', copyMail: '주소 복사', openMail: '메일 앱 열기', copied: '주소가 복사되었습니다', copyFail: '복사할 수 없습니다: 주소를 직접 선택하세요',
     netOn: '온라인', netOff: '오프라인', netLost: '연결이 끊겼습니다: 사이트는 계속 작동합니다', netBack: '다시 연결되었습니다',
     whoRole: 'IT 기술자',
     title: 'Jérémy Grosjean · IT 기술자', domainsLbl: '분야:',
     domains: ['사용자 지원', 'LAN 및 Wi-Fi 네트워크', 'Active Directory', 'PowerShell 스크립트', 'IT 자산 관리', '사이버 보안'],
-    boot: [["ok", "프랑스 TAI 직업 자격 취득 (IT 지원 기술자, 4단계)"], ["wait", "12개월 직업화 계약(일·학습 병행) 구직 중"], ["info", "주 4일 근무, 1일 교육"], ["info", "목표: Bac+2(5단계), OpenClassrooms"]],
+    boot: [["ok", "프랑스 TAI 직업 자격 취득 (IT 지원 기술자, 4단계)"], ["wait", ''], ["info", ''], ["info", '']],
     bootHelp: '부팅 로그',
-    tWhoami: 'Jérémy Grosjean, IT 기술자. 일·학습 병행 과정을 찾고 있습니다. boot 또는 contact를 입력하세요.',
+    tWhoami: '',
     tAbout: 'jeremy-grosjean.fr, IT 지원 기술자 Jérémy Grosjean의 개인 사이트입니다. HTML, CSS, JavaScript를 직접 작성했고 6개 언어를 지원하며 쿠키를 쓰지 않습니다.'
   });
   for (const k in L) if (L[k].tHelp && L[k].bootHelp && !L[k].tHelp.some(h => h[0] === 'boot')) L[k].tHelp.splice(2, 0, ['boot', L[k].bootHelp]);
@@ -411,7 +411,7 @@ window.JG_I18N = {
     devHead: 'Votre appareil, vu par le site :', devNote: 'Calculé sur votre appareil. Rien n’est envoyé ni enregistré.',
     devLabels: { browser: 'Navigateur', os: 'Système', screen: 'Écran', window: 'Fenêtre', lang: 'Langues', tz: 'Fuseau horaire', theme: 'Thème préféré', motion: 'Mouvements réduits', touch: 'Écran tactile', cpu: 'Processeur', cores: 'cœurs', ram: 'Mémoire', net: 'Connexion', https: 'Connexion chiffrée' },
     yes: 'oui', no: 'non', gb: 'Go',
-    neo: { os: 'Site', host: 'Hébergeur', shell: 'Shell', job: 'Métier', title: 'Titre', titleV: 'TAI (niveau 4)', goal: 'Objectif', goalV: 'alternance Technicien informatique (Bac+2)', avail: 'Disponibilité', availV: 'immédiate', sec: 'Sécurité', langs: 'Langues' },
+    neo: { os: 'Site', host: 'Hébergeur', shell: 'Shell', job: 'Métier', title: 'Titre', titleV: 'TAI (niveau 4)', goal: 'Objectif', goalV: '', avail: 'Disponibilité', availV: 'immédiate', sec: 'Sécurité', langs: 'Langues' },
     netCached: 'Hors ligne : vous consultez la copie enregistrée du site.',
     helpExtra: [['device', 'votre appareil, vu par le site'], ['neofetch', 'fiche système'], ['secrets', 'secrets trouvés']]
   });
@@ -429,7 +429,7 @@ window.JG_I18N = {
     devHead: 'Your device, as seen by the site:', devNote: 'Computed on your device. Nothing is sent or stored.',
     devLabels: { browser: 'Browser', os: 'System', screen: 'Screen', window: 'Window', lang: 'Languages', tz: 'Time zone', theme: 'Preferred theme', motion: 'Reduced motion', touch: 'Touchscreen', cpu: 'Processor', cores: 'cores', ram: 'Memory', net: 'Connection', https: 'Encrypted connection' },
     yes: 'yes', no: 'no', gb: 'GB',
-    neo: { os: 'Site', host: 'Host', shell: 'Shell', job: 'Job', title: 'Title', titleV: 'TAI (level 4)', goal: 'Goal', goalV: 'work-study, IT Technician (2-year degree)', avail: 'Availability', availV: 'immediate', sec: 'Security', langs: 'Languages' },
+    neo: { os: 'Site', host: 'Host', shell: 'Shell', job: 'Job', title: 'Title', titleV: 'TAI (level 4)', goal: 'Goal', goalV: '', avail: 'Availability', availV: 'immediate', sec: 'Security', langs: 'Languages' },
     netCached: 'Offline: you are viewing the saved copy of the site.',
     helpExtra: [['device', 'your device, as seen by the site'], ['neofetch', 'system info'], ['secrets', 'secrets found']]
   });
@@ -447,7 +447,7 @@ window.JG_I18N = {
     devHead: '网站眼中的您的设备：', devNote: '在您的设备上计算，不发送也不保存任何信息。',
     devLabels: { browser: '浏览器', os: '系统', screen: '屏幕', window: '窗口', lang: '语言', tz: '时区', theme: '偏好主题', motion: '减少动画', touch: '触摸屏', cpu: '处理器', cores: '核', ram: '内存', net: '网络', https: '加密连接' },
     yes: '是', no: '否', gb: 'GB',
-    neo: { os: '网站', host: '托管', shell: 'Shell', job: '职业', title: '资格', titleV: 'TAI（4 级）', goal: '目标', goalV: '工学交替：IT 技术员（Bac+2）', avail: '可入职', availV: '立即', sec: '安全', langs: '语言' },
+    neo: { os: '网站', host: '托管', shell: 'Shell', job: '职业', title: '资格', titleV: 'TAI（4 级）', goal: '目标', goalV: '', avail: '可入职', availV: '立即', sec: '安全', langs: '语言' },
     netCached: '离线：您正在浏览本网站的已保存副本。',
     helpExtra: [['device', '网站眼中的您的设备'], ['neofetch', '系统信息'], ['secrets', '已发现的秘密']]
   });
@@ -465,7 +465,7 @@ window.JG_I18N = {
     devHead: '網站眼中的您的裝置：', devNote: '在您的裝置上計算，不傳送也不儲存任何資訊。',
     devLabels: { browser: '瀏覽器', os: '系統', screen: '螢幕', window: '視窗', lang: '語言', tz: '時區', theme: '偏好主題', motion: '減少動畫', touch: '觸控螢幕', cpu: '處理器', cores: '核心', ram: '記憶體', net: '網路', https: '加密連線' },
     yes: '是', no: '否', gb: 'GB',
-    neo: { os: '網站', host: '主機', shell: 'Shell', job: '職業', title: '資格', titleV: 'TAI（第 4 級）', goal: '目標', goalV: '建教合作：IT 技術員（Bac+2）', avail: '可到職', availV: '立即', sec: '安全', langs: '語言' },
+    neo: { os: '網站', host: '主機', shell: 'Shell', job: '職業', title: '資格', titleV: 'TAI（第 4 級）', goal: '目標', goalV: '', avail: '可到職', availV: '立即', sec: '安全', langs: '語言' },
     netCached: '離線：您正在瀏覽本網站的已儲存副本。',
     helpExtra: [['device', '網站眼中的您的裝置'], ['neofetch', '系統資訊'], ['secrets', '已發現的祕密']]
   });
@@ -483,7 +483,7 @@ window.JG_I18N = {
     devHead: '網站眼中你部機：', devNote: '喺你部機度計出嚟，乜都唔會傳出去或者儲存。',
     devLabels: { browser: '瀏覽器', os: '系統', screen: '螢幕', window: '視窗', lang: '語言', tz: '時區', theme: '偏好主題', motion: '減少動畫', touch: '觸控螢幕', cpu: '處理器', cores: '核心', ram: '記憶體', net: '網絡', https: '加密連線' },
     yes: '係', no: '唔係', gb: 'GB',
-    neo: { os: '網站', host: '寄存', shell: 'Shell', job: '職業', title: '資格', titleV: 'TAI（第 4 級）', goal: '目標', goalV: '工讀交替：IT 技術員（Bac+2）', avail: '可以開工', availV: '即刻', sec: '安全', langs: '語言' },
+    neo: { os: '網站', host: '寄存', shell: 'Shell', job: '職業', title: '資格', titleV: 'TAI（第 4 級）', goal: '目標', goalV: '', avail: '可以開工', availV: '即刻', sec: '安全', langs: '語言' },
     netCached: '離線：你而家睇緊呢個網站儲存咗嘅副本。',
     helpExtra: [['device', '網站眼中你部機'], ['neofetch', '系統資料'], ['secrets', '搵到嘅秘密']]
   });
@@ -501,7 +501,7 @@ window.JG_I18N = {
     devHead: '사이트가 본 사용자 기기:', devNote: '사용자 기기에서 계산되며, 아무것도 전송하거나 저장하지 않습니다.',
     devLabels: { browser: '브라우저', os: '시스템', screen: '화면', window: '창', lang: '언어', tz: '시간대', theme: '선호 테마', motion: '움직임 줄이기', touch: '터치스크린', cpu: '프로세서', cores: '코어', ram: '메모리', net: '연결', https: '암호화 연결' },
     yes: '예', no: '아니요', gb: 'GB',
-    neo: { os: '사이트', host: '호스팅', shell: '셸', job: '직업', title: '자격', titleV: 'TAI (4단계)', goal: '목표', goalV: '일·학습 병행: IT 기술자 (Bac+2)', avail: '근무 가능', availV: '즉시', sec: '보안', langs: '언어' },
+    neo: { os: '사이트', host: '호스팅', shell: '셸', job: '직업', title: '자격', titleV: 'TAI (4단계)', goal: '목표', goalV: '', avail: '근무 가능', availV: '즉시', sec: '보안', langs: '언어' },
     netCached: '오프라인: 저장된 사이트 사본을 보고 있습니다.',
     helpExtra: [['device', '사이트가 본 사용자 기기'], ['neofetch', '시스템 정보'], ['secrets', '찾은 비밀']]
   });
@@ -513,10 +513,10 @@ window.JG_I18N = {
   const add = (k, o) => { if (L[k]) Object.assign(L[k], o); };
   add('fr', {
     play: 'Jouer : 2 mini-jeux',
-    mailSubject: 'Alternance Technicien informatique : prise de contact',
-    mailBody: "Bonjour Jérémy,\n\nJe vous contacte au sujet d’une alternance Technicien informatique.\n\nEntreprise :\nVille :\nDate de début souhaitée :\nTéléphone :\n\nCordialement,\n",
+    mailSubject: '',
+    mailBody: '',
     briefTitle: 'En 30 secondes',
-    brief: [["Titre", "Titre professionnel Technicien d’assistance en informatique (TAI), niveau 4, obtenu en 2023"], ["Recherche", "Contrat de professionnalisation de 12 mois (CDD ou CDI) : Technicien informatique en installation, maintenance et support, bac+2 (niveau 5), avec OpenClassrooms"], ["Rythme", "4 jours en entreprise, 1 jour de formation"], ["Durée", "12 mois"], ["Disponibilité", "Dès maintenant, sans préavis, ou à une date à convenir"], ["Domaines de la formation", "Support, réseaux, Active Directory, PowerShell, parc informatique, cybersécurité"]],
+    brief: [["Titre", "Titre professionnel Technicien d’assistance en informatique (TAI), niveau 4, obtenu en 2023"], null, null, null, ["Disponibilité", "Dès maintenant, sans préavis, ou à une date à convenir"], ["Domaines de la formation", "Support, réseaux, Active Directory, PowerShell, parc informatique, cybersécurité"]],
     gamesTitle: 'Choisissez un jeu', pickServerT: 'Protéger le serveur', pickServerD: 'Bloquez les attaques : logiciel malveillant, DDoS, hameçonnage.', pickSupportT: 'Support informatique N1', pickSupportD: "Résolvez 5 tickets d’utilisateurs en choisissant le bon diagnostic.",
     tkTag: (n, tot, p) => `Ticket ${n}/${tot} · Incident · Priorité ${p}`, tkPts: s => `${s} pts`, tkTitle: n => `Ticket n° ${n}`, tkFromL: 'De :',
     tkGood: '✓ Bonne réponse.', tkBad: '✗ Pas la meilleure piste.', tkRetry: "Essayez une autre option : en support, on cherche d’abord la cause la plus simple.",
@@ -545,7 +545,7 @@ window.JG_I18N = {
     keysTitle: 'Raccourcis et affichage', a11yStill: 'Arrêter l’animation du fond', a11yTitle: 'Affichage', a11ySize: 'Taille du texte', a11yContrast: 'Contraste renforcé', a11yFont: 'Texte plus espacé',
     tourSkip: 'Passer', tourNext: 'Suivant', tourDone: 'Terminer',
     tourContact: "Pour m’écrire : l’adresse à copier, la carte de contact et un QR code.",
-    tourBrief: 'Mon profil en 30 secondes : titre, alternance recherchée, rythme, disponibilité.',
+    tourBrief: '',
     tourPlay: 'Deux mini-jeux : protéger un serveur ou résoudre des tickets de support.',
     tourTerm: 'Un vrai terminal caché : tapez help pour voir les commandes.',
     tourSec: 'Un audit de sécurité du site en direct, avec des mesures réelles.',
@@ -557,10 +557,10 @@ window.JG_I18N = {
   });
   add('en', {
     play: 'Play: 2 mini-games',
-    mailSubject: 'Work-study IT Technician: getting in touch',
-    mailBody: "Hello Jérémy,\n\nI am contacting you about a work-study position as an IT Technician.\n\nCompany:\nCity:\nPreferred start date:\nPhone:\n\nBest regards,\n",
+    mailSubject: '',
+    mailBody: '',
     briefTitle: 'In 30 seconds',
-    brief: [["Title", "French professional title TAI (IT support technician), level 4, earned in 2023"], ["Looking for", "12-month professionalisation contract (fixed-term or permanent): IT Technician in installation, maintenance and support, 2-year degree (level 5), with OpenClassrooms"], ["Schedule", "4 days at work, 1 day of training"], ["Length", "12 months"], ["Availability", "Now, with no notice period, or at a date to agree"], ["Training topics", "Support, networks, Active Directory, PowerShell, IT assets, cybersecurity"]],
+    brief: [["Title", "French professional title TAI (IT support technician), level 4, earned in 2023"], null, null, null, ["Availability", "Now, with no notice period, or at a date to agree"], ["Training topics", "Support, networks, Active Directory, PowerShell, IT assets, cybersecurity"]],
     gamesTitle: 'Choose a game', pickServerT: 'Protect the server', pickServerD: 'Block the attacks: malware, DDoS, phishing.', pickSupportT: 'IT support, level 1', pickSupportD: 'Solve 5 user tickets by choosing the right diagnosis.',
     tkTag: (n, tot, p) => `Ticket ${n}/${tot} · Incident · ${p} priority`, tkPts: s => `${s} pts`, tkTitle: n => `Ticket #${n}`, tkFromL: 'From:',
     tkGood: '✓ Correct.', tkBad: '✗ Not the best lead.', tkRetry: 'Try another option: in support, look for the simplest cause first.',
@@ -589,7 +589,7 @@ window.JG_I18N = {
     keysTitle: 'Shortcuts and display', a11yStill: 'Stop the background animation', a11yTitle: 'Display', a11ySize: 'Text size', a11yContrast: 'Higher contrast', a11yFont: 'Wider text spacing',
     tourSkip: 'Skip', tourNext: 'Next', tourDone: 'Done',
     tourContact: 'To write to me: the address to copy, the contact card and a QR code.',
-    tourBrief: 'My profile in 30 seconds: title, work-study wanted, schedule, availability.',
+    tourBrief: '',
     tourPlay: 'Two mini-games: protect a server or solve support tickets.',
     tourTerm: 'A real hidden terminal: type help to see the commands.',
     tourSec: "A live security audit of the site, with real measurements.",
@@ -601,10 +601,10 @@ window.JG_I18N = {
   });
   add('zh-Hans', {
     play: '玩：2 个小游戏',
-    mailSubject: 'IT 技术员工学交替岗位：联系',
-    mailBody: '您好 Jérémy：\n\n我想就 IT 技术员工学交替岗位与您联系。\n\n公司：\n城市：\n希望开始日期：\n电话：\n\n此致\n',
+    mailSubject: '',
+    mailBody: '',
     briefTitle: '30 秒了解我',
-    brief: [["资格", "法国 TAI 职业资格（IT 支持技术员，4 级），2023 年取得"], ["寻找", "12 个月职业化合同（定期或无固定期限）：IT 安装、维护与支持技术员，Bac+2（5 级），OpenClassrooms 课程"], ["节奏", "每周 4 天在企业，1 天培训"], ["时长", "12 个月"], ["可入职", "立即（无需预告期），或另行商定"], ["培训方向", "技术支持、网络、Active Directory、PowerShell、IT 资产、网络安全"]],
+    brief: [["资格", "法国 TAI 职业资格（IT 支持技术员，4 级），2023 年取得"], null, null, null, ["可入职", "立即（无需预告期），或另行商定"], ["培训方向", "技术支持、网络、Active Directory、PowerShell、IT 资产、网络安全"]],
     gamesTitle: '选择游戏', pickServerT: '保护服务器', pickServerD: '拦截攻击：恶意软件、DDoS、网络钓鱼。', pickSupportT: '一线 IT 支持', pickSupportD: '选择正确的诊断，解决 5 个用户工单。',
     tkTag: (n, tot, p) => `工单 ${n}/${tot} · 事件 · 优先级：${p}`, tkPts: s => `${s} 分`, tkTitle: n => `工单 #${n}`, tkFromL: '来自：',
     tkGood: '✓ 回答正确。', tkBad: '✗ 不是最好的思路。', tkRetry: '换个选项试试：做技术支持，先找最简单的原因。',
@@ -633,7 +633,7 @@ window.JG_I18N = {
     keysTitle: '快捷键与显示', a11yStill: '停止背景动画', a11yTitle: '显示', a11ySize: '文字大小', a11yContrast: '增强对比度', a11yFont: '加大文字间距',
     tourSkip: '跳过', tourNext: '下一步', tourDone: '完成',
     tourContact: '给我写信：可复制的邮箱、联系人名片和二维码。',
-    tourBrief: '30 秒了解我：资格、寻找的工学交替岗位、节奏、可入职时间。',
+    tourBrief: '',
     tourPlay: '两个小游戏：保护服务器，或解决技术支持工单。',
     tourTerm: '一个隐藏的真终端：输入 help 查看命令。',
     tourSec: '网站的实时安全检测，使用真实测量数据。',
@@ -645,10 +645,10 @@ window.JG_I18N = {
   });
   add('zh-Hant', {
     play: '玩：2 個小遊戲',
-    mailSubject: 'IT 技術員建教合作職位：聯絡',
-    mailBody: '您好 Jérémy：\n\n我想就 IT 技術員建教合作職位與您聯絡。\n\n公司：\n城市：\n希望開始日期：\n電話：\n\n敬祝 順心\n',
+    mailSubject: '',
+    mailBody: '',
     briefTitle: '30 秒認識我',
-    brief: [["資格", "法國 TAI 職業資格（IT 支援技術員，第 4 級），2023 年取得"], ["尋找", "12 個月職業化契約（定期或不定期）：IT 安裝、維護與支援技術員，Bac+2（第 5 級），OpenClassrooms 課程"], ["節奏", "每週 4 天在企業，1 天上課"], ["期間", "12 個月"], ["可到職", "立即（無需預告期），或另行約定"], ["課程方向", "技術支援、網路、Active Directory、PowerShell、IT 資產、資訊安全"]],
+    brief: [["資格", "法國 TAI 職業資格（IT 支援技術員，第 4 級），2023 年取得"], null, null, null, ["可到職", "立即（無需預告期），或另行約定"], ["課程方向", "技術支援、網路、Active Directory、PowerShell、IT 資產、資訊安全"]],
     gamesTitle: '選擇遊戲', pickServerT: '保護伺服器', pickServerD: '攔截攻擊：惡意軟體、DDoS、網路釣魚。', pickSupportT: '第一線 IT 支援', pickSupportD: '選出正確的診斷，解決 5 張使用者工單。',
     tkTag: (n, tot, p) => `工單 ${n}/${tot} · 事件 · 優先順序：${p}`, tkPts: s => `${s} 分`, tkTitle: n => `工單 #${n}`, tkFromL: '來自：',
     tkGood: '✓ 答對了。', tkBad: '✗ 不是最好的方向。', tkRetry: '換個選項試試：做技術支援，先找最簡單的原因。',
@@ -677,7 +677,7 @@ window.JG_I18N = {
     keysTitle: '快速鍵與顯示', a11yStill: '停止背景動畫', a11yTitle: '顯示', a11ySize: '文字大小', a11yContrast: '加強對比', a11yFont: '加大文字間距',
     tourSkip: '略過', tourNext: '下一步', tourDone: '完成',
     tourContact: '寫信給我：可複製的信箱、聯絡人名片和 QR 碼。',
-    tourBrief: '30 秒認識我：資格、尋找的建教合作職位、節奏、可到職時間。',
+    tourBrief: '',
     tourPlay: '兩個小遊戲：保護伺服器，或解決技術支援工單。',
     tourTerm: '一個隱藏的真終端機：輸入 help 查看指令。',
     tourSec: '網站的即時資安檢測，採用真實量測數據。',
@@ -689,10 +689,10 @@ window.JG_I18N = {
   });
   add('yue', {
     play: '玩：2 個小遊戲',
-    mailSubject: 'IT 技術員工讀交替職位：聯絡',
-    mailBody: '你好 Jérémy：\n\n我想同你傾吓 IT 技術員工讀交替職位。\n\n公司：\n城市：\n想幾時開始：\n電話：\n\n多謝\n',
+    mailSubject: '',
+    mailBody: '',
     briefTitle: '30 秒認識我',
-    brief: [["資格", "法國 TAI 職業資格（IT 支援技術員，第 4 級），2023 年攞到"], ["搵緊", "12 個月職業化合約（定期或者長期）：IT 安裝、維修同支援技術員，Bac+2（第 5 級），OpenClassrooms 課程"], ["節奏", "每星期 4 日返公司，1 日上堂"], ["為期", "12 個月"], ["幾時開工", "即刻（唔使預告期），或者再傾"], ["課程範疇", "技術支援、網絡、Active Directory、PowerShell、IT 資產、網絡安全"]],
+    brief: [["資格", "法國 TAI 職業資格（IT 支援技術員，第 4 級），2023 年攞到"], null, null, null, ["幾時開工", "即刻（唔使預告期），或者再傾"], ["課程範疇", "技術支援、網絡、Active Directory、PowerShell、IT 資產、網絡安全"]],
     gamesTitle: '揀個遊戲', pickServerT: '保護伺服器', pickServerD: '擋住攻擊：惡意軟件、DDoS、網絡釣魚。', pickSupportT: '第一線 IT 支援', pickSupportD: '揀啱診斷方法，解決 5 張用戶工單。',
     tkTag: (n, tot, p) => `工單 ${n}/${tot} · 事故 · 優先程度：${p}`, tkPts: s => `${s} 分`, tkTitle: n => `工單 #${n}`, tkFromL: '嚟自：',
     tkGood: '✓ 答啱咗。', tkBad: '✗ 唔係最好嘅方向。', tkRetry: '試吓第二個選擇：做技術支援，先搵最簡單嘅原因。',
@@ -721,7 +721,7 @@ window.JG_I18N = {
     keysTitle: '快捷鍵同顯示', a11yStill: '停咗背景動畫', a11yTitle: '顯示', a11ySize: '字體大細', a11yContrast: '加強對比', a11yFont: '加闊字距',
     tourSkip: '跳過', tourNext: '下一步', tourDone: '完成',
     tourContact: '寫信俾我：可以複製嘅電郵、聯絡人卡同 QR code。',
-    tourBrief: '30 秒認識我：資格、搵緊嘅工讀交替職位、節奏、幾時開工。',
+    tourBrief: '',
     tourPlay: '兩個小遊戲：保護伺服器，或者解決技術支援工單。',
     tourTerm: '一個收埋咗嘅真終端機：打 help 睇指令。',
     tourSec: '網站嘅即時資安檢查，用真實量度數據。',
@@ -733,10 +733,10 @@ window.JG_I18N = {
   });
   add('ko', {
     play: '게임하기: 미니 게임 2개',
-    mailSubject: 'IT 기술자 일·학습 병행: 연락드립니다',
-    mailBody: '안녕하세요 Jérémy 님,\n\nIT 기술자 일·학습 병행 과정과 관련해 연락드립니다.\n\n회사:\n도시:\n희망 시작일:\n전화:\n\n감사합니다.\n',
+    mailSubject: '',
+    mailBody: '',
     briefTitle: '30초 요약',
-    brief: [["자격", "프랑스 TAI 직업 자격 (IT 지원 기술자, 4단계), 2023년 취득"], ["구직", "12개월 직업화 계약(기간제 또는 정규직): IT 설치·유지보수·지원 기술자, Bac+2(5단계), OpenClassrooms 과정"], ["일정", "주 4일 근무, 1일 교육"], ["기간", "12개월"], ["근무 가능", "즉시(예고 기간 없음) 또는 협의"], ["교육 분야", "기술 지원, 네트워크, Active Directory, PowerShell, IT 자산, 사이버 보안"]],
+    brief: [["자격", "프랑스 TAI 직업 자격 (IT 지원 기술자, 4단계), 2023년 취득"], null, null, null, ["근무 가능", "즉시(예고 기간 없음) 또는 협의"], ["교육 분야", "기술 지원, 네트워크, Active Directory, PowerShell, IT 자산, 사이버 보안"]],
     gamesTitle: '게임 선택', pickServerT: '서버 지키기', pickServerD: '공격을 막으세요: 악성코드, DDoS, 피싱.', pickSupportT: '1선 IT 지원', pickSupportD: '올바른 진단을 골라 사용자 티켓 5개를 해결하세요.',
     tkTag: (n, tot, p) => `티켓 ${n}/${tot} · 장애 · 우선순위 ${p}`, tkPts: s => `${s}점`, tkTitle: n => `티켓 #${n}`, tkFromL: '요청자:',
     tkGood: '✓ 정답입니다.', tkBad: '✗ 가장 좋은 방법은 아닙니다.', tkRetry: '다른 선택지를 골라 보세요. 기술 지원에서는 가장 간단한 원인부터 찾습니다.',
@@ -765,7 +765,7 @@ window.JG_I18N = {
     keysTitle: '단축키 및 화면', a11yStill: '배경 애니메이션 끄기', a11yTitle: '화면', a11ySize: '글자 크기', a11yContrast: '고대비', a11yFont: '글자 간격 넓게',
     tourSkip: '건너뛰기', tourNext: '다음', tourDone: '완료',
     tourContact: '연락하기: 복사할 수 있는 주소, 연락처 카드, QR 코드.',
-    tourBrief: '30초 요약: 자격, 희망하는 일·학습 병행, 일정, 근무 가능 시기.',
+    tourBrief: '',
     tourPlay: '미니 게임 2개: 서버를 지키거나 지원 티켓을 해결하세요.',
     tourTerm: '숨겨진 진짜 터미널: help를 입력해 명령어를 보세요.',
     tourSec: '실제 측정값으로 하는 사이트 실시간 보안 점검.',
