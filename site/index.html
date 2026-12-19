@@ -31,7 +31,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/site.webmanifest?v=f3b98af3eb">
 <link rel="preload" href="/assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/app.css?v=d11f69e50a">
+<link rel="stylesheet" href="/assets/app.css?v=73dad5ebaf">
 <script src="/assets/i18n.js?v=2db34af433" defer></script>
 <script src="/assets/labs.js?v=20998f7cc8" defer></script>
 <script src="/assets/labs2.js?v=1e3d821f80" defer></script>
@@ -39,10 +39,10 @@
 <script src="/assets/labs4.js?v=adaf99e57b" defer></script>
 <script src="/assets/labs5.js?v=60720498d6" defer></script>
 <script src="/assets/labs6.js?v=716e5179dc" defer></script>
-<script src="/assets/labs7.js?v=f0b342cd45" defer></script>
+<script src="/assets/labs7.js?v=65170eb452" defer></script>
 <script src="/assets/status.js" defer></script>
 <script src="/assets/news.js?v=5b80be41d3" defer></script>
-<script src="/assets/app.js?v=ab9a9f7d30" defer></script>
+<script src="/assets/app.js?v=6e33dd97ed" defer></script>
 </head>
 <body>
 <a class="skip" id="skipLink" href="#domain" data-i="skipLink">Aller à l’essentiel</a>
@@ -69,7 +69,7 @@
       <div class="cta-main"><button class="btn" id="contactBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span data-i="contactBtn">Me contacter</span></button><span class="cta-note" data-i="ctDelayShort">Réponse sous 24 h, lun. au ven.</span></div>
       <button class="btn-ghost brief-cta" id="briefBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span data-i="briefCta">Ma fiche en 30 s</span></button>
     </div>
-    <p class="play-wrap"><button class="play-link play" id="openGame" type="button" data-i="play">Jouer : protéger le serveur</button></p>
+    <p class="play-wrap"><button class="play-link play play-srv" id="openServer" type="button" data-i="playServer">Jouer : protéger le serveur</button><span class="play-sep" aria-hidden="true">·</span><button class="play-link play play-mes" id="openGame" type="button" data-i="play">16 mises en situation</button></p>
     <p class="scores" id="scores">
       <a class="score" href="https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr" target="_blank" rel="noopener noreferrer"><b>A+</b><span>SSL Labs</span><span class="ext" aria-hidden="true">↗</span></a>
       <a class="score" href="https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr" target="_blank" rel="noopener noreferrer"><b>A+</b><span>Mozilla</span><span class="ext" aria-hidden="true">↗</span></a>
@@ -314,7 +314,7 @@
 
 <div class="panel" id="gamesPanel" role="dialog" aria-modal="true" aria-labelledby="gamesTitle">
   <div class="card">
-    <h2 id="gamesTitle" data-i="gamesTitle">Choisissez un jeu</h2>
+    <h2 id="gamesTitle" data-i="gamesTitle">Mises en situation</h2>
     <div class="game-pick">
       <button class="pick" id="pickServer" type="button"><b data-i="pickServerT">Protéger le serveur</b><span data-i="pickServerD">Bloquez les attaques : logiciel malveillant, DDoS, hameçonnage.</span></button>
       <button class="pick" id="pickSupport" type="button"><b data-i="pickSupportT">Support informatique N1</b><span data-i="pickSupportD">Résolvez 5 tickets d’utilisateurs en choisissant le bon diagnostic.</span></button>

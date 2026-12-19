@@ -1911,3 +1911,13 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 .mt-cases .mt-ex { border-left: 3px solid var(--line-accent); padding-left: .65rem; }
 @media (min-width: 1100px) and (min-height: 501px) { #mtPanel .card { width: min(54rem, 100%); } #mtPanel .mt-cases { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media print { #mtPanel { display: none !important; } }
+
+/* Lot 89 : le jeu et les mises en situation, deux liens côte à côte */
+.play-wrap { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; column-gap: .25rem; }
+.play-sep { color: var(--dim); }
+@media (hover: hover) and (min-width: 1100px) and (min-height: 501px) {
+  .play-sep { display: none; }
+  .play-wrap { column-gap: .5rem; }
+  .play-mes::before { content: "🛠️ "; }
+}
+@media (max-width: 560px) { .play-wrap { flex-direction: column; row-gap: 0; } .play-sep { display: none; } }

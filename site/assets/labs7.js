@@ -1221,3 +1221,23 @@
     if (Array.isArray(H) && !H.some(h => h[0] === 'reflexes')) { const at = H.findIndex(x => x[0] === 'methode'); H.splice(at < 0 ? H.length : at + 1, 0, ['reflexes', d.rfHelp]); }
   }
 })(window.JG_I18N || {});
+
+/* Lot 89 : un seul vrai jeu (« Protéger le serveur ») ; les 16 autres sont des mises en situation de technicien */
+(function (L) {
+  const D = {
+    fr: { pre: ['jeu : ', 'mise en situation : '], playServer: 'Jouer : protéger le serveur', playN: n => `${n} mises en situation`, tourPlayN: n => `${n} mises en situation de technicien : support, systèmes, réseau et sécurité.`, gamesTitle: 'Mises en situation', catLbl: 'Catégories de mises en situation', hg: 'Jeu et mises en situation', bdAll: 'Faire le jeu et toutes les mises en situation.', endOther: 'Autre mise en situation' },
+    en: { pre: ['game: ', 'scenario: '], playServer: 'Play: protect the server', playN: n => `${n} hands-on scenarios`, tourPlayN: n => `${n} IT technician scenarios: support, systems, network and security.`, gamesTitle: 'Hands-on scenarios', catLbl: 'Scenario categories', hg: 'Game and scenarios', bdAll: 'Play the game and every scenario.', endOther: 'Another scenario' },
+    'zh-Hans': { pre: ['游戏：', '情景演练：'], playServer: '玩游戏：保护服务器', playN: n => `${n} 个情景演练`, tourPlayN: n => `${n} 个 IT 技术员情景演练：技术支持、系统、网络和安全。`, gamesTitle: '情景演练', catLbl: '情景演练分类', hg: '游戏与情景演练', bdAll: '玩过游戏并完成全部情景演练。', endOther: '其他情景演练' },
+    'zh-Hant': { pre: ['遊戲：', '情境演練：'], playServer: '玩遊戲：保護伺服器', playN: n => `${n} 個情境演練`, tourPlayN: n => `${n} 個 IT 技術員情境演練：技術支援、系統、網路和資安。`, gamesTitle: '情境演練', catLbl: '情境演練分類', hg: '遊戲與情境演練', bdAll: '玩過遊戲並完成全部情境演練。', endOther: '其他情境演練' },
+    yue: { pre: ['遊戲：', '情境演練：'], playServer: '玩遊戲：保護伺服器', playN: n => `${n} 個情境演練`, tourPlayN: n => `${n} 個 IT 技術員情境演練：技術支援、系統、網絡同保安。`, gamesTitle: '情境演練', catLbl: '情境演練分類', hg: '遊戲同情境演練', bdAll: '玩過遊戲同完成晒全部情境演練。', endOther: '其他情境演練' },
+    ko: { pre: ['게임: ', '실무 시나리오: '], playServer: '게임: 서버 지키기', playN: n => `실무 시나리오 ${n}개`, tourPlayN: n => `IT 기술자 실무 시나리오 ${n}개: 지원, 시스템, 네트워크, 보안.`, gamesTitle: '실무 시나리오', catLbl: '시나리오 분류', hg: '게임과 실무 시나리오', bdAll: '게임과 모든 실무 시나리오를 해 보세요.', endOther: '다른 시나리오' }
+  };
+  for (const k of Object.keys(D)) {
+    const T = L[k], d = D[k]; if (!T) continue;
+    Object.assign(T, { playServer: d.playServer, playN: d.playN, tourPlayN: d.tourPlayN, gamesTitle: d.gamesTitle, catLbl: d.catLbl, endOther: d.endOther });
+    if (T.helpGroups) T.helpGroups.jeux = d.hg;
+    if (Array.isArray(T.badges) && T.badges[18]) T.badges[18] = [T.badges[18][0], d.bdAll];
+    for (const list of [T.tHelp, T.helpExtra2]) if (Array.isArray(list)) list.forEach(h => { if (Array.isArray(h) && typeof h[1] === 'string' && h[1].startsWith(d.pre[0])) h[1] = d.pre[1] + h[1].slice(d.pre[0].length); });
+    if (typeof T.rfHelp === 'string' && T.rfHelp.startsWith(d.pre[0])) T.rfHelp = d.pre[1] + T.rfHelp.slice(d.pre[0].length);
+  }
+})(window.JG_I18N || {});

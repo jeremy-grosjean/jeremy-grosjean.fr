@@ -110,7 +110,7 @@
     document.title = t('titleTab') || t('title'); BASE_TITLE = document.title;
     document.querySelectorAll('[data-i]').forEach(el => { const v = t(el.dataset.i); if (typeof v === 'string') setText(el, v); });
     /* Nombre de mini-jeux : le même compte que l'onglet « Tous » de la liste, toujours à jour */
-    { const n = document.querySelectorAll('#gamesPanel .pick').length;
+    { const n = document.querySelectorAll('#gamesPanel .pick:not(#pickServer)').length;
       if (n && typeof t('playN') === 'function') { $('openGame').textContent = t('playN')(n); NB_JEUX = n; } }
     langUI();
     $('langLabel').textContent = t('langLabel');
@@ -1438,8 +1438,10 @@
   $('briefContact').addEventListener('click', () => $('contactBtn').click());
 
   /* ================= Choix du jeu + simulateur de support N1 ================= */
-  function openGames() { closeTerm(); openPanel('gamesPanel', 'pickServer'); }
+  /* Lot 89 : « Protéger le serveur » est le seul vrai jeu ; la liste ne garde que les mises en situation */
+  function openGames() { closeTerm(); const f = ['pickSupport', 'pickSupport2', 'pickPanne', 'pickNoNet', 'pickQuiz', 'pickPhish', 'pickItil', 'pickPs', 'pickRj', 'pickCall', 'pickDaily', 'pickPrep', 'pickRansom', 'pickReply', 'pickRefl', 'pickSubnet'].find(id => $(id) && !$(id).hidden) || 'pickSupport'; openPanel('gamesPanel', f); }
   $('pickServer').addEventListener('click', openIntro);
+  $('openServer').addEventListener('click', () => { closeTerm(); openIntro(); });
   $('pickSupport').addEventListener('click', () => openSupport(1));
   $('pickSupport2').addEventListener('click', () => openSupport(2));
   $('pickPanne').addEventListener('click', () => openPanne());
@@ -3013,7 +3015,7 @@
     if (!tabs) { tabs = document.createElement('div'); tabs.id = 'gTabs'; tabs.className = 'g-tabs'; tabs.setAttribute('role', 'tablist'); box.before(tabs); }
     tabs.setAttribute('aria-label', t('catLbl')); tabs.textContent = '';
     /* Nombre de jeux d'une catégorie pour un niveau : une catégorie ou un niveau qui ne donnerait aucun jeu est grisé (avant : liste vide) */
-    const lvOk = (lv, d) => lv === 'all' || (lv === 'easy' ? d === 1 : d === 3), cnt = (c, lv) => GAMES.filter(g => (c === 'all' || g[1] === c) && lvOk(lv, g[3])).length;
+    const lvOk = (lv, d) => lv === 'all' || (lv === 'easy' ? d === 1 : d === 3), cnt = (c, lv) => GAMES.filter(g => g[0] !== 'pickServer' && (c === 'all' || g[1] === c) && lvOk(lv, g[3])).length;
     if (!cnt(gTab, gLevel)) gLevel = 'all';
     for (const [c, key] of CATS) {
       const n = cnt(c, gLevel), b = document.createElement('button');
@@ -3031,7 +3033,7 @@
       if (t('gKbd') && matchMedia('(hover: hover)').matches) { const k = document.createElement('span'); k.className = 'g-legend g-kbd'; k.textContent = '⌨ ' + t('gKbd'); lv.append(k); }
     }
     for (const [id, cat, min, diff, key, max] of GAMES) {
-      const p = $(id); if (!p) continue; p.classList.add('has-ic'); p.dataset.cat = cat; p.hidden = !((gTab === 'all' || cat === gTab) && lvOk(gLevel, diff));
+      const p = $(id); if (!p) continue; p.classList.add('has-ic'); p.dataset.cat = cat; p.hidden = id === 'pickServer' || !((gTab === 'all' || cat === gTab) && lvOk(gLevel, diff));
       let ic = p.querySelector('.g-ic'); if (!ic) { ic = document.createElement('span'); ic.className = 'g-ic'; ic.setAttribute('aria-hidden', 'true'); const sv = svgEl('svg', { viewBox: '0 0 24 24' }); drawParts(sv, GICON[id] || []); ic.append(sv); p.prepend(ic); }
       let meta = p.querySelector('.g-meta'); if (!meta) { meta = document.createElement('small'); meta.className = 'g-meta'; p.append(meta); }
       const dots = '●'.repeat(diff) + '○'.repeat(3 - diff), dl = t('gDiff')[diff - 1];

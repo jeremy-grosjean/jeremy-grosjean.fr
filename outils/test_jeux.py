@@ -343,7 +343,7 @@ with sync_playwright() as p:
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
         hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
-        if not (res['tabs'] == 5 and res['all'] == 17 and res['icons'] == 17 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
+        if not (res['tabs'] == 5 and res['all'] == 16 and res['icons'] == 17 and res['newTag'] and res['sec'] == 2 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
             erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
         ok(f'{nom} : catégories, icônes, écran de fin, « Autre jeu », progression, raccourcis 1-9 et Entrée, taille A++, contraste élevé, scènes')
         # Lot 18 : indices progressifs, taille par défaut, effets visuels désactivés par défaut
@@ -510,8 +510,8 @@ with sync_playwright() as p:
             erreurs.append(f'{w}×{h} : le bouton {id_} ne reçoit pas le toucher (élément masqué ou non cliquable)')
         # Régressions : le texte d'aide ne passe jamais derrière les boutons ou le contenu ; le nombre de jeux du bouton est exact
         pg.wait_for_timeout(400)
-        aide = pg.evaluate("""(() => { const h = document.querySelector('.hint'), n = document.querySelectorAll('#gamesPanel .pick').length, out = [];
-          if (!document.getElementById('openGame').textContent.includes(String(n))) out.push('le bouton Jouer annonce un mauvais nombre de jeux : ' + document.getElementById('openGame').textContent + ' (' + n + ' jeux)');
+        aide = pg.evaluate("""(() => { const h = document.querySelector('.hint'), n = document.querySelectorAll('#gamesPanel .pick:not(#pickServer)').length, out = [];
+          if (!document.getElementById('openGame').textContent.includes(String(n))) out.push('le bouton des mises en situation annonce un mauvais nombre : ' + document.getElementById('openGame').textContent + ' (' + n + ')');
           if (getComputedStyle(h).display !== 'none' && !h.classList.contains('hint-cache')) {
             const s = [...h.querySelectorAll('span')].map(x => x.getBoundingClientRect()).find(x => x.width > 0);
             if (s) [...document.querySelectorAll('.dock .pill, .dock button, .dock-mid, .cta, .keys, .scores, .avail')].forEach(e => { const q = e.getBoundingClientRect(); if (q.width > 0 && s.left < q.right - 1 && q.left < s.right - 1 && s.top < q.bottom - 1 && q.top < s.bottom - 1) out.push('le texte d’aide chevauche ' + (e.id || e.className)); });
@@ -743,6 +743,14 @@ with sync_playwright() as p:
     dix_sept = anciens + ['jg-support2-best', 'jg-noint-best', 'jg-refl-best', 'jg-daily-best']
     r13, r17 = touche(anciens), touche(dix_sept)
     if r13 != [False, False] or r17 != [True, False]: erreurs.append(f'badge Touche-à-tout : 13 jeux → {r13}, 17 jeux → {r17} au lieu de [verrouillé, sans « 13 »] puis [débloqué, sans « 13 »]')
+    # Lot 89 : « Protéger le serveur » a son propre bouton ; la liste ne montre que les 16 mises en situation
+    pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+    r89 = pg.evaluate("""() => { const o = document.getElementById('openGame').textContent, s = document.getElementById('openServer').textContent;
+      document.getElementById('openServer').click(); const intro = getComputedStyle(document.getElementById('intro')).display !== 'none' && getComputedStyle(document.getElementById('intro')).visibility !== 'hidden' && document.getElementById('intro').classList.contains('open');
+      return [/16/.test(o), /serveur|server/i.test(s), intro]; }""")
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    r89b = pg.evaluate("() => { document.getElementById('openGame').click(); return [document.getElementById('pickServer').hidden, document.querySelectorAll('#gamesPanel .pick:not([hidden])').length]; }")
+    if r89 != [True, True, True] or r89b != [True, 16]: erreurs.append(f'lot 89 : jeu et mises en situation séparés → {r89} {r89b}')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)

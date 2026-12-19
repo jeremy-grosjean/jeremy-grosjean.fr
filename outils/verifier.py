@@ -133,7 +133,9 @@ else:
 # (déjà arrivé : « tickets » et « rsTitle »). Seules les clés de VOULUS sont redéfinies exprès.
 VOULUS = {'play', 'tourPlay', 'supLabels',
           # lot 72 : recherche d'un CDI ou d'un CDD, textes redéfinis exprès dans labs7.js
-          'title', 'tWhoami', 'availLine', 'contactIntro', 'fmRole', 'mailBody', 'mailSubject', 'neo', 'shMailSubject', 'shText', 'slotIcsTitle', 'tourBrief', 'whoRole'}
+          'title', 'tWhoami', 'availLine', 'contactIntro', 'fmRole', 'mailBody', 'mailSubject', 'neo', 'shMailSubject', 'shText', 'slotIcsTitle', 'tourBrief', 'whoRole',
+          # lot 89 : un jeu (« Protéger le serveur ») et 16 mises en situation, textes redéfinis exprès dans labs7.js
+          'catLbl', 'endOther', 'gamesTitle'}
 CODE2 = r"""
 const fs = require('fs'), vm = require('vm'), base = process.argv[1];
 const w = {}; const ctx = { window: w }; vm.createContext(ctx);
