@@ -135,7 +135,9 @@ VOULUS = {'play', 'tourPlay', 'supLabels',
           # lot 72 : recherche d'un CDI ou d'un CDD, textes redéfinis exprès dans labs7.js
           'title', 'tWhoami', 'availLine', 'contactIntro', 'fmRole', 'mailBody', 'mailSubject', 'neo', 'shMailSubject', 'shText', 'slotIcsTitle', 'tourBrief', 'whoRole',
           # lot 89 : un jeu (« Protéger le serveur ») et 16 mises en situation, textes redéfinis exprès dans labs7.js
-          'catLbl', 'endOther', 'gamesTitle'}
+          'catLbl', 'endOther', 'gamesTitle',
+          # lot 91 : mode « en poste » (actif seulement si POSTE = true dans labs7.js)
+          'availTip', 'tWhoami', 'tPingReply', 'shText', 'shMailSubject', 'shMailBody', 'faqContact', 'fmRole', 'fmAvail', 'briefAvail', 'briefSub', 'ctDelay', 'ctDelayShort', 'recReply', 'tourBrief'}
 CODE2 = r"""
 const fs = require('fs'), vm = require('vm'), base = process.argv[1];
 const w = {}; const ctx = { window: w }; vm.createContext(ctx);

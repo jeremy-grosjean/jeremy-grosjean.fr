@@ -4,6 +4,8 @@
 #                                         avec les en-têtes de sécurité du .htaccess (CSP, Trusted Types…)
 #   (nécessite : pip install playwright && python -m playwright install chromium)
 import functools, http.server, pathlib, re, sys, threading
+from pathlib import Path as _P
+POSTE = 'const POSTE = true;' in (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')  # lot 91 : mode « en poste »
 from playwright.sync_api import sync_playwright
 
 PROD = '--prod' in sys.argv
@@ -435,7 +437,7 @@ with sync_playwright() as p:
         ok(f'{nom} : mode forum (écran d’accueil, un toucher à côté ne la ferme pas, bouton « Découvrir mon profil »)')
         # Carte de visite à montrer : photo et « Disponible » à l'écran, bouton dans Affichage, commande « carte » du terminal
         pg.goto(BASE + '/?mode=carte'); pg.wait_for_timeout(1200)
-        s1 = pg.evaluate("(() => { const f = document.getElementById('forum'), ph = f.querySelector('.forum-photo'), av = f.querySelector('.forum-avail'); return !f.hidden && ph.complete && ph.naturalWidth > 0 && ph.getBoundingClientRect().width > 40 && /Disponible/.test(av.textContent) && /CDI/.test(av.textContent); })()")
+        s1 = pg.evaluate("(() => { const f = document.getElementById('forum'), ph = f.querySelector('.forum-photo'), av = f.querySelector('.forum-avail'); return !f.hidden && ph.complete && ph.naturalWidth > 0 && ph.getBoundingClientRect().width > 40 && (POSTE ? /En poste/.test(av.textContent) : /Disponible/.test(av.textContent) && /CDI/.test(av.textContent)); })()".replace('POSTE', 'true' if POSTE else 'false'))
         pg.goto(BASE + '/'); pg.wait_for_timeout(900)
         pg.evaluate("document.getElementById('salonBtn').click()"); pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
         s2 = pg.evaluate("!document.getElementById('forum').hidden")
@@ -621,7 +623,7 @@ with sync_playwright() as p:
               if (c.querySelector('#briefClose')) out.push('bouton Fermer encore là');
               if (c.querySelectorAll('.actions button').length !== 2) out.push('pas 2 boutons principaux');
               const cr = c.getBoundingClientRect();
-              c.querySelectorAll('#briefList > div, #briefDoms li, .actions button, .brief-links button').forEach(e => { const q = e.getBoundingClientRect(); if (q.right > cr.right + 1 || q.left < cr.left - 1 || e.scrollWidth > e.clientWidth + 2) out.push('déborde : ' + e.textContent.slice(0, 30)); });
+              c.querySelectorAll('#briefList > div, #briefDoms li, .actions button, .brief-links button').forEach(e => { const q = e.getBoundingClientRect(); if (!q.width) return; if (q.right > cr.right + 1 || q.left < cr.left - 1 || e.scrollWidth > e.clientWidth + 2) out.push('déborde : ' + e.textContent.slice(0, 30)); });
               if (cr.right > innerWidth + 1 || cr.left < -1) out.push('fenêtre hors écran');
               if (!document.getElementById('briefDomLbl').textContent.trim()) out.push('titre des domaines vide');
               return out; })()""")

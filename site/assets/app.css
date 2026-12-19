@@ -1929,3 +1929,5 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
   .dock-mid { flex: 1 1 0; min-width: 0; }
   .dock-mid > .legal-row { white-space: normal; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
 }
+/* Lot 91 : mode « en poste » (activé par outils/mode-poste.py) : plus de prise de rendez-vous pour un entretien */
+.mode-poste #recSlot, .mode-poste #contactSlot, .mode-poste #faqSlot, .mode-poste #briefSlot { display: none !important; }

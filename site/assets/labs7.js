@@ -1241,3 +1241,64 @@
     if (typeof T.rfHelp === 'string' && T.rfHelp.startsWith(d.pre[0])) T.rfHelp = d.pre[1] + T.rfHelp.slice(d.pre[0].length);
   }
 })(window.JG_I18N || {});
+
+/* Lot 91 : mode « en poste » (préparé le 19/12/2026, PAS ACTIVÉ). Pour l'activer ou le retirer en une seule fois :
+   python3 outils/mode-poste.py on   |   python3 outils/mode-poste.py off
+   (le script change la ligne POSTE ci-dessous, la description du site, l'image de partage et la fiche contact).
+   Version discrète : l'employeur n'est pas nommé (« une université parisienne »). */
+(function (L) {
+  const POSTE = false;
+  if (!POSTE) return;
+  if (typeof document !== 'undefined') document.documentElement.classList.add('mode-poste');
+  const D = {
+    fr: { availLine: 'En poste · support et assistance informatiques', availTip: 'Je suis en poste dans une université parisienne. Cliquez pour ma fiche en 30 s.', tWhoami: 'Jérémy Grosjean, technicien de support et d’assistance informatiques, en poste dans une université parisienne. Tapez boot ou contact.', tPingReply: 'Réponse reçue : joignable par e-mail. Tapez contact.', shText: 'Jérémy Grosjean, technicien de support et d’assistance informatiques', shMailSubject: 'Profil de Jérémy Grosjean, technicien support', shMailBody: u => `Bonjour,\n\nVoici le profil de Jérémy Grosjean, technicien de support et d’assistance informatiques :\n${u}\n`, faqContact: 'Par e-mail, depuis ce site.', fmRole: 'Technicien de support et d’assistance informatiques', fmAvail: 'En poste · université parisienne', briefAvail: 'En poste', briefSub: 'Technicien de support et d’assistance informatiques', ctDelay: 'Réponse sous quelques jours', ctDelayShort: 'Réponse sous quelques jours', recReply: 'Sous quelques jours', tourBrief: 'Mon profil en 30 secondes : poste actuel, expérience, titre.',
+      boot1: 'En poste : support informatique en université', bootShort2: 'En poste (université)', goalV: 'technicien de support et d’assistance informatiques', availV: 'en poste', availK: 'Statut',
+      brief1: ['Poste actuel', 'Technicien de support et d’assistance informatiques (hotline, support N1/N2) dans une université parisienne'], brief2: ['Disponibilité', 'En poste ; ouvert aux échanges professionnels'],
+      tile0: ['Poste actuel', 'Technicien support', 'et assistance informatiques'], tile1: ['Statut', 'En poste', 'université parisienne'],
+      pc0: ['Depuis janvier 2027', 'Technicien de support et d’assistance informatiques', 'Université parisienne · hotline, support N1/N2'],
+      faq1: 'Que faites-vous aujourd’hui ?', faq2: 'Êtes-vous disponible ?', faq9: 'Travaillez-vous dans la fonction publique ?', ex3: 'Oui : je travaille aujourd’hui comme contractuel dans une université parisienne.' },
+    en: { availLine: 'Employed · IT support and assistance', availTip: 'I currently work at a university in Paris. Click for my 30-second profile.', tWhoami: 'Jérémy Grosjean, IT support and assistance technician, currently working at a university in Paris. Type boot or contact.', tPingReply: 'Reply received: reachable by e-mail. Type contact.', shText: 'Jérémy Grosjean, IT support and assistance technician', shMailSubject: 'Profile of Jérémy Grosjean, IT support technician', shMailBody: u => `Hello,\n\nHere is the profile of Jérémy Grosjean, IT support and assistance technician:\n${u}\n`, faqContact: 'By e-mail, from this site.', fmRole: 'IT support and assistance technician', fmAvail: 'Employed · university in Paris', briefAvail: 'Employed', briefSub: 'IT support and assistance technician', ctDelay: 'Reply within a few days', ctDelayShort: 'Reply within a few days', recReply: 'Within a few days', tourBrief: 'My profile in 30 seconds: current job, experience, qualification.',
+      boot1: 'Employed: IT support at a university', bootShort2: 'Employed (university)', goalV: 'IT support and assistance technician', availV: 'employed', availK: 'Status',
+      brief1: ['Current job', 'IT support and assistance technician (helpdesk, level 1/2 support) at a university in Paris'], brief2: ['Availability', 'Employed; open to professional contacts'],
+      tile0: ['Current job', 'IT support', 'and assistance technician'], tile1: ['Status', 'Employed', 'university in Paris'],
+      pc0: ['Since January 2027', 'IT support and assistance technician', 'University in Paris · helpdesk, level 1/2 support'],
+      faq1: 'What do you do today?', faq2: 'Are you available?', faq9: 'Do you work in the public sector?', ex3: 'Yes: I now work as a contract agent at a university in Paris.' },
+    'zh-Hans': { availLine: '在职 · IT 支持与协助', availTip: '我目前在巴黎一所大学工作。点击查看 30 秒简介。', tWhoami: 'Jérémy Grosjean，IT 支持与协助技术员，目前在巴黎一所大学工作。输入 boot 或 contact。', tPingReply: '收到回复：可通过电子邮件联系。输入 contact。', shText: 'Jérémy Grosjean，IT 支持与协助技术员', shMailSubject: 'Jérémy Grosjean 的简介（IT 支持技术员）', shMailBody: u => `您好，\n\n这是 IT 支持与协助技术员 Jérémy Grosjean 的简介：\n${u}\n`, faqContact: '通过电子邮件，从本网站联系。', fmRole: 'IT 支持与协助技术员', fmAvail: '在职 · 巴黎的大学', briefAvail: '在职', briefSub: 'IT 支持与协助技术员', ctDelay: '几天内回复', ctDelayShort: '几天内回复', recReply: '几天内', tourBrief: '30 秒了解我：现任职位、经验、资格。',
+      boot1: '在职：IT 支持与协助，巴黎的大学', bootShort2: '在职（大学）', goalV: 'IT 支持与协助技术员', availV: '在职', availK: '状态',
+      brief1: ['现任职位', '巴黎一所大学的 IT 支持与协助技术员（服务台、一线/二线支持）'], brief2: ['可入职', '在职；欢迎专业交流'],
+      tile0: ['现任职位', 'IT 支持', '与协助技术员'], tile1: ['状态', '在职', '巴黎的大学'],
+      pc0: ['2027 年 1 月至今', 'IT 支持与协助技术员', '巴黎的大学 · 服务台、一线/二线支持'],
+      faq1: '您现在做什么？', faq2: '您现在可以入职吗？', faq9: '您在公共部门工作吗？', ex3: '是的：我现在以合同制人员身份在巴黎一所大学工作。' },
+    'zh-Hant': { availLine: '在職 · IT 支援與協助', availTip: '我目前在巴黎一所大學工作。點擊查看 30 秒簡介。', tWhoami: 'Jérémy Grosjean，IT 支援與協助技術員，目前在巴黎一所大學工作。輸入 boot 或 contact。', tPingReply: '收到回覆：可透過電子郵件聯絡。輸入 contact。', shText: 'Jérémy Grosjean，IT 支援與協助技術員', shMailSubject: 'Jérémy Grosjean 的簡介（IT 支援技術員）', shMailBody: u => `您好：\n\n這是 IT 支援與協助技術員 Jérémy Grosjean 的簡介：\n${u}\n`, faqContact: '透過電子郵件，從本網站聯絡。', fmRole: 'IT 支援與協助技術員', fmAvail: '在職 · 巴黎的大學', briefAvail: '在職', briefSub: 'IT 支援與協助技術員', ctDelay: '幾天內回覆', ctDelayShort: '幾天內回覆', recReply: '幾天內', tourBrief: '30 秒認識我：現任職位、經驗、資格。',
+      boot1: '在職：IT 支援與協助，巴黎的大學', bootShort2: '在職（大學）', goalV: 'IT 支援與協助技術員', availV: '在職', availK: '狀態',
+      brief1: ['現任職位', '巴黎一所大學的 IT 支援與協助技術員（服務台、第一線/第二線支援）'], brief2: ['可到職', '在職；歡迎專業交流'],
+      tile0: ['現任職位', 'IT 支援', '與協助技術員'], tile1: ['狀態', '在職', '巴黎的大學'],
+      pc0: ['2027 年 1 月至今', 'IT 支援與協助技術員', '巴黎的大學 · 服務台、第一線/第二線支援'],
+      faq1: '您現在做什麼？', faq2: '您現在可以到職嗎？', faq9: '您在公部門工作嗎？', ex3: '是的：我現在以契約人員身分在巴黎一所大學工作。' },
+    yue: { availLine: '返緊工 · IT 支援同協助', availTip: '我而家喺巴黎一間大學返工。㩒一下睇 30 秒簡介。', tWhoami: 'Jérémy Grosjean，IT 支援同協助技術員，而家喺巴黎一間大學返工。打 boot 或者 contact。', tPingReply: '收到回覆：可以用電郵搵我。打 contact。', shText: 'Jérémy Grosjean，IT 支援同協助技術員', shMailSubject: 'Jérémy Grosjean 嘅簡介（IT 支援技術員）', shMailBody: u => `你好：\n\n呢個係 IT 支援同協助技術員 Jérémy Grosjean 嘅簡介：\n${u}\n`, faqContact: '用電郵，喺呢個網站聯絡。', fmRole: 'IT 支援同協助技術員', fmAvail: '返緊工 · 巴黎嘅大學', briefAvail: '返緊工', briefSub: 'IT 支援同協助技術員', ctDelay: '幾日內覆你', ctDelayShort: '幾日內覆你', recReply: '幾日內', tourBrief: '30 秒認識我：而家份工、經驗、資格。',
+      boot1: '返緊工：IT 支援同協助，巴黎嘅大學', bootShort2: '返緊工（大學）', goalV: 'IT 支援同協助技術員', availV: '返緊工', availK: '狀態',
+      brief1: ['而家份工', '巴黎一間大學嘅 IT 支援同協助技術員（服務台、第一線/第二線支援）'], brief2: ['幾時開工', '返緊工；歡迎專業交流'],
+      tile0: ['而家份工', 'IT 支援', '同協助技術員'], tile1: ['狀態', '返緊工', '巴黎嘅大學'],
+      pc0: ['2027 年 1 月起', 'IT 支援同協助技術員', '巴黎嘅大學 · 服務台、第一線/第二線支援'],
+      faq1: '你而家做緊咩？', faq2: '你而家得唔得閒開工？', faq9: '你喺公營機構返工嗎？', ex3: '係：我而家以合約員工身份喺巴黎一間大學返工。' },
+    ko: { availLine: '재직 중 · IT 지원 및 사용자 지원', availTip: '현재 파리의 한 대학교에서 근무하고 있습니다. 클릭하면 30초 프로필을 볼 수 있습니다.', tWhoami: 'Jérémy Grosjean, IT 지원 및 사용자 지원 기술자, 현재 파리의 한 대학교에서 근무 중입니다. boot 또는 contact를 입력하세요.', tPingReply: '응답 수신: 이메일로 연락할 수 있습니다. contact를 입력하세요.', shText: 'Jérémy Grosjean, IT 지원 및 사용자 지원 기술자', shMailSubject: 'Jérémy Grosjean 프로필 (IT 지원 기술자)', shMailBody: u => `안녕하세요,\n\nIT 지원 및 사용자 지원 기술자 Jérémy Grosjean의 프로필입니다:\n${u}\n`, faqContact: '이 사이트에서 이메일로 연락하세요.', fmRole: 'IT 지원 및 사용자 지원 기술자', fmAvail: '재직 중 · 파리의 대학교', briefAvail: '재직 중', briefSub: 'IT 지원 및 사용자 지원 기술자', ctDelay: '며칠 이내 답변', ctDelayShort: '며칠 이내 답변', recReply: '며칠 이내', tourBrief: '30초 프로필: 현재 직무, 경력, 자격.',
+      boot1: '재직 중: IT 지원 및 사용자 지원, 파리의 대학교', bootShort2: '재직 중 (대학교)', goalV: 'IT 지원 및 사용자 지원 기술자', availV: '재직 중', availK: '상태',
+      brief1: ['현재 직무', '파리의 한 대학교에서 IT 지원 및 사용자 지원 기술자 (헬프데스크, 1·2단계 지원)'], brief2: ['근무 가능', '재직 중; 업무 관련 연락 환영'],
+      tile0: ['현재 직무', 'IT 지원', '및 사용자 지원 기술자'], tile1: ['상태', '재직 중', '파리의 대학교'],
+      pc0: ['2027년 1월부터', 'IT 지원 및 사용자 지원 기술자', '파리의 대학교 · 헬프데스크, 1·2단계 지원'],
+      faq1: '지금 무슨 일을 하나요?', faq2: '지금 근무할 수 있나요?', faq9: '공공 부문에서 일하나요?', ex3: '네: 현재 파리의 한 대학교에서 계약 직원으로 일하고 있습니다.' }
+  };
+  const KEYS = ['availLine', 'availTip', 'tWhoami', 'tPingReply', 'shText', 'shMailSubject', 'shMailBody', 'faqContact', 'fmRole', 'fmAvail', 'briefAvail', 'briefSub', 'ctDelay', 'ctDelayShort', 'recReply', 'tourBrief'];
+  for (const k of Object.keys(D)) {
+    const T = L[k], d = D[k]; if (!T) continue;
+    for (const key of KEYS) T[key] = d[key];
+    if (Array.isArray(T.boot) && T.boot[1]) T.boot[1] = ['ok', d.boot1];
+    if (Array.isArray(T.bootShort) && T.bootShort[2]) T.bootShort[2] = ['ok', d.bootShort2];
+    if (T.neo) Object.assign(T.neo, { goalV: d.goalV, availV: d.availV, avail: d.availK });
+    if (Array.isArray(T.brief)) { T.brief[1] = d.brief1; T.brief[2] = d.brief2; }
+    if (Array.isArray(T.briefTiles)) { T.briefTiles[0] = d.tile0; T.briefTiles[1] = d.tile1; }
+    if (Array.isArray(T.pcItems) && T.pcItems[0]) T.pcItems[0] = [T.pcItems[0][0], d.pc0[0], d.pc0[1], d.pc0[2], []];
+    if (Array.isArray(T.faqQ)) { T.faqQ[1] = d.faq1; T.faqQ[2] = d.faq2; T.faqQ[9] = d.faq9; }
+    if (Array.isArray(T.faqExtra)) T.faqExtra[3] = d.ex3;
+  }
+})(window.JG_I18N || {});
