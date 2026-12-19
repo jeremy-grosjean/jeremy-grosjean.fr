@@ -1921,3 +1921,11 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
   .play-mes::before { content: "🛠️ "; }
 }
 @media (max-width: 560px) { .play-wrap { flex-direction: column; row-gap: 0; } .play-sep { display: none; } }
+/* Lot 90 : neige qui tient (toile dessinée par app.js) */
+.season-fx canvas { position: absolute; inset: 0; }
+#seasonFx.winter { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
+/* Lot 90 : de 901 à 1279 px, la ligne « Mentions légales · … » passait sous les boutons ; elle se replie maintenant dans sa colonne */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .dock-mid { flex: 1 1 0; min-width: 0; }
+  .dock-mid > .legal-row { white-space: normal; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
+}

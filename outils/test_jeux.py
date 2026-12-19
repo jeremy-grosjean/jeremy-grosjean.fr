@@ -350,7 +350,7 @@ with sync_playwright() as p:
         pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
         res = pg.evaluate("""async () => {
           const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
-          out.skyOff = !document.documentElement.dataset.sky; out.seasonOff = !$('seasonFx'); out.morphOff = !document.body.classList.contains('morph');
+          out.skyOff = !document.documentElement.dataset.sky; out.seasonOff = !!$('seasonFx') === $('fxSeason').checked; /* lot 90 : décor d'hiver affiché par défaut en hiver */ out.morphOff = !document.body.classList.contains('morph');
           $('openGame').click(); await w(100); $('pickQuiz').click(); await w(200);
           const row = document.querySelector('#quizPanel .hint-row'); out.rowShown = !row.hidden;
           const hb = row.querySelector('.hint-btn'); hb.click(); await w(30);
@@ -370,11 +370,11 @@ with sync_playwright() as p:
           out.sizeBack = !document.documentElement.dataset.size && $('sizeResetDock').hidden;
           $('keysBtn').click(); await w(150);
           $('fxSky').click(); await w(30); out.skyOn = !!document.documentElement.dataset.sky;
-          $('fxSeason').click(); await w(30); out.seasonMatch = !!$('seasonFx') === !/rien/.test($('fxSeasonNow').textContent);
+          $('fxSeason').click(); await w(30); out.seasonMatch = !!$('seasonFx') === ($('fxSeason').checked && !/rien/.test($('fxSeasonNow').textContent));
           $('fxJg').click(); await w(600); out.morphOn = document.body.classList.contains('morph');
           await w(4600); $('keysBtn').click(); await w(150);
           $('a11yResetAll').click(); await w(60);
-          out.resetAll = !document.documentElement.dataset.sky && !$('seasonFx') && !$('fxJg').checked && !$('fxSky').checked && !document.documentElement.dataset.size;
+          out.resetAll = !document.documentElement.dataset.sky && (!!$('seasonFx') === $('fxSeason').checked) && !$('fxJg').checked && !$('fxSky').checked && !document.documentElement.dataset.size;
           return out;
         }""")
         # Régression : l'indice 2 ne doit jamais donner la réponse entière (déjà arrivé avec une réponse chiffrée)
@@ -751,6 +751,16 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     r89b = pg.evaluate("() => { document.getElementById('openGame').click(); return [document.getElementById('pickServer').hidden, document.querySelectorAll('#gamesPanel .pick:not([hidden])').length]; }")
     if r89 != [True, True, True] or r89b != [True, 16]: erreurs.append(f'lot 89 : jeu et mises en situation séparés → {r89} {r89b}')
+    # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
+    for lw in (960, 1100, 1220):
+        pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+        ov = pg.evaluate("""(()=>{const L=document.querySelector('.dock-left').getBoundingClientRect(),S=document.getElementById('sound').getBoundingClientRect(),out=[];document.querySelectorAll('.dock-mid a, .dock-mid button').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;const o=a=>r.left<a.right-1&&r.right>a.left+1&&r.top<a.bottom-1&&r.bottom>a.top+1;if(o(L)||o(S))out.push(e.textContent.trim())});return out})()""")
+        if ov: erreurs.append(f'{lw}px : liens du bas sous les boutons : {ov}')
+    pg.set_viewport_size({'width': 1280, 'height': 800})
+    pg.evaluate("localStorage.setItem('jg-a11y', JSON.stringify({season: true}))"); pg.goto(BASE + '/'); pg.wait_for_timeout(2500)
+    neige = pg.evaluate("""(()=>{const l=document.getElementById('seasonFx');if(!l)return 'pas de calque';const c=l.querySelector('canvas');if(!c)return 'pas de toile';const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i])n++;return n>50?'ok':'rien dessiné'})()""")
+    pg.evaluate("localStorage.removeItem('jg-a11y')")
+    if neige != 'ok' and pg.evaluate("(()=>{const f=new Intl.DateTimeFormat('en-GB',{month:'2-digit',day:'2-digit',timeZone:'Europe/Paris'}).format(new Date()).split('/').reverse().join('-');return f>='12-01'||f<='01-06'})()"): erreurs.append(f'neige qui tient : {neige}')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)

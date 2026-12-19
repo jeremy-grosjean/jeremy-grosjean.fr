@@ -3359,7 +3359,7 @@
 
   /* Effets visuels sur demande (désactivés par défaut, gardés dans ce navigateur) */
   function fxUI() {
-    $('fxSky').checked = !!A11Y.sky; $('fxJg').checked = !!A11Y.jg; $('fxSeason').checked = !!A11Y.season; $('fxJgPlay').hidden = !A11Y.jg;
+    $('fxSky').checked = !!A11Y.sky; $('fxJg').checked = !!A11Y.jg; $('fxSeason').checked = seasonOn(); $('fxJgPlay').hidden = !A11Y.jg;
     const s = seasonNow(); $('fxSeasonNow').textContent = '(' + (s ? t('seasons')[s] : t('a11ySeasonNone')) + ')';
     $('sizeResetDock').hidden = A11Y.size === 'm'; $('sizeResetDock').setAttribute('aria-label', t('a11ySizeReset')); $('sizeResetDock').title = t('a11ySizeReset');
   }
@@ -3370,7 +3370,7 @@
   $('fxSeason').addEventListener('change', e => { A11Y.season = e.target.checked; saveA11y(); seasonDraw(); SND.key(); });
   $('a11yResetAll').addEventListener('click', () => {
     for (const k of Object.keys(A11Y)) delete A11Y[k];
-    Object.assign(A11Y, { size: 'm', contrast: !!matchMedia('(prefers-contrast: more)').matches, font: false, sky: false, jg: false, season: false, still: false }); stillDone = false;
+    Object.assign(A11Y, { size: 'm', contrast: !!matchMedia('(prefers-contrast: more)').matches, font: false, sky: false, jg: false, season: undefined, still: false }); stillDone = false;
     applyA11y(); requestAnimationFrame(readPalette); setup(); sizeUI(); skyNow(); seasonDraw(); fxUI(); SND.key(); toast(t('a11yResetDone'), 2200);
   });
 
@@ -3385,18 +3385,79 @@
   function seasonNow() {
     let md = ''; try { md = new Intl.DateTimeFormat('en-GB', { month: '2-digit', day: '2-digit', timeZone: 'Europe/Paris' }).format(new Date()).split('/').reverse().join('-'); } catch (e) { return null; }
     if (md >= '10-15' && md <= '11-02') return 'halloween';
-    if (md >= '12-01' || md <= '01-06') return 'winter';
+    /* Lot 90 : l'hiver va du 1er décembre à la fin des vacances scolaires de Noël (reprise le premier lundi après le 1er janvier) */
+    if (md >= '12-01') return 'winter';
+    if (md.slice(0, 2) === '01') { let y = new Date().getFullYear(); try { y = +new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()); } catch (e) {}
+      const j1 = new Date(Date.UTC(y, 0, 1)).getUTCDay(), reprise = 1 + ((8 - j1) % 7 || 7); if (+md.slice(3) < reprise) return 'winter'; }
     if (md >= '02-07' && md <= '02-14') return 'valentine';
     return null;
   }
+  /* Lot 90 : « neige qui tient ». Les flocons tombent, le mouvement de la souris fait le vent, et la neige
+     s'accumule sur le nom et en bas de l'écran. Animations réduites ou fond figé : neige posée, sans chute. */
+  function snowFx(layer) {
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d'), mcx = document.createElement('canvas').getContext('2d'); if (!cx || !mcx) return; layer.append(cv);
+    let frameN = 0, W = 0, H = 0, dpr = 1, flakes = [], pileN = [], pileG = [], nk = '', wind = 0, windT = 0, col = '#fff', colT = 0;
+    const still = () => reduce || !!A11Y.still;
+    /* Relief du nom : pour chaque colonne de pixels, le haut de la lettre (null entre les lettres) */
+    let prof = null, profKey = '', nMax = 9;
+    const nameBox = () => { const e = $('nameFx'); if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width) return null;
+      const st = getComputedStyle(e), txt = e.textContent.replace(/\s+$/, ''), k = [r.width, r.height, st.font, txt].join('|');
+      if (k !== profKey) { profKey = k; prof = null; try {
+        const w = Math.ceil(r.width), h = Math.ceil(r.height), oc = document.createElement('canvas'); oc.width = w; oc.height = h; const o = oc.getContext('2d', { willReadFrequently: true });
+        o.font = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily; if ('letterSpacing' in o) o.letterSpacing = st.letterSpacing;
+        const m = o.measureText(txt), fa = m.fontBoundingBoxAscent || parseFloat(st.fontSize) * .8, fd = m.fontBoundingBoxDescent || parseFloat(st.fontSize) * .2, sx = m.width ? w / m.width : 1;
+        let bl = (h - fa - fd) / 2 + fa; { const pr = document.createElement('span'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; e.append(pr); const pb = pr.getBoundingClientRect().bottom - r.top; pr.remove(); if (pb > 0 && pb <= h) bl = pb; }
+        o.setTransform(sx, 0, 0, 1, 0, 0); o.fillText(txt, 0, bl); const d = o.getImageData(0, 0, w, h).data;
+        prof = new Array(w).fill(null); for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 128) { prof[x] = y; break; }
+        nMax = Math.max(3, parseFloat(st.fontSize) * .11); pileN = new Float32Array(w); for (let x = 0; x < w; x++) if (prof[x] !== null) pileN[x] = nMax * (still() ? .6 : .3);
+      } catch (x) { prof = null; } }
+      return prof ? { x0: Math.round(r.left), top: r.top } : null; };
+    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(160, W * H / 9000)); flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, s: .35 + Math.random(), p: Math.random() * 6 }));
+      pileG = new Float32Array(W + 1); profKey = ''; for (let x = 0; x <= W; x++) pileG[x] = (still() ? 7 : 3) + 2 * Math.sin(x / 37) + Math.sin(x / 13); }
+    function settle(arr, x, max, amt) { for (let k = -9; k <= 9; k++) { const j = x + k; if (j >= 0 && j < arr.length && arr[j] < max) arr[j] += amt * (1 - Math.abs(k) / 10); } }
+    function smooth(arr) { for (let i = 1; i < arr.length - 1; i++) arr[i] = arr[i] * .6 + (arr[i - 1] + arr[i + 1]) * .2; }
+    if (document.fonts) { document.fonts.ready.then(() => { profKey = ''; }); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { profKey = ''; }); }
+    window.addEventListener('pointermove', e => { wind = (e.clientX / (W || 1) - .5) * 2.4; windT = Date.now(); }, { passive: true });
+    window.addEventListener('resize', () => { size(); if (still()) requestAnimationFrame(loop); }, { passive: true }); size();
+    function loop() {
+      if (!layer.isConnected) return;
+      if (document.hidden) { requestAnimationFrame(loop); return; }
+      const now = Date.now(); if (now - windT > 2500) wind *= .97;
+      if (now - colT > 1000) { colT = now; col = getComputedStyle(document.documentElement).colorScheme === 'light' || document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches) ? '#A9BDEB' : '#FFFFFF'; }
+      cx.clearRect(0, 0, W, H); cx.fillStyle = col;
+      const nb = nameBox();
+      if (!still()) for (const f of flakes) {
+        f.p += .02; f.y += f.s * f.r / 2.2; f.x += wind * f.r / 2 + Math.sin(f.p) * .35;
+        if (f.x < 0) f.x += W; if (f.x > W) f.x -= W;
+        const xi = f.x | 0;
+        const px = nb ? xi - nb.x0 : -1, sy = px >= 0 && px < prof.length ? prof[px] : null;
+        if (sy !== null && f.y > nb.top + sy - pileN[px] && f.y < nb.top + sy + 8) { for (let k2 = -6; k2 <= 6; k2++) { const j = px + k2; if (j >= 0 && j < prof.length && prof[j] !== null && pileN[j] < nMax) pileN[j] += nMax * .09 * (1 - Math.abs(k2) / 7); } f.y = -6; f.x = Math.random() * W; }
+        else if (f.y > H - pileG[xi]) { settle(pileG, xi, 24, .45); f.y = -6; f.x = Math.random() * W; }
+        cx.globalAlpha = .5 + f.r / 6; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill();
+      }
+      if (++frameN % 6 === 0) { if (prof) for (let i = 1; i < pileN.length - 1; i++) if (prof[i - 1] !== null && prof[i + 1] !== null) pileN[i] = pileN[i] * .6 + (pileN[i - 1] + pileN[i + 1]) * .2; smooth(pileG); }
+      cx.globalAlpha = .95;
+      if (nb) { cx.beginPath(); let run = -1; for (let x = 0; x <= prof.length; x++) { const on = x < prof.length && prof[x] !== null;
+        if (on && run < 0) { run = x; cx.moveTo(nb.x0 + x, nb.top + prof[x] + 2); }
+        if (on) cx.lineTo(nb.x0 + x, nb.top + prof[x] - pileN[x]);
+        if (!on && run >= 0) { for (let b2 = x - 1; b2 >= run; b2--) cx.lineTo(nb.x0 + b2, nb.top + prof[b2] + 2); cx.closePath(); run = -1; } } cx.fill();
+        if (col !== '#A9BDEB') { cx.strokeStyle = 'rgba(10,15,36,.55)'; cx.lineWidth = 1.5; cx.beginPath(); let on2 = false; for (let x = 0; x < prof.length; x++) { if (prof[x] === null || pileN[x] < 1) { on2 = false; continue; } const y = nb.top + prof[x] + .5; on2 ? cx.lineTo(nb.x0 + x, y) : cx.moveTo(nb.x0 + x, y); on2 = true; } cx.stroke(); cx.fillStyle = col; } }
+      cx.beginPath(); cx.moveTo(0, H); for (let x = 0; x <= W; x++) cx.lineTo(x, H - pileG[x]); cx.lineTo(W, H); cx.fill(); cx.globalAlpha = 1;
+      if (still()) return; requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop); /* le calque est ajouté à la page juste après cet appel */
+  }
+  /* Le décor d'hiver est affiché par défaut ; les autres saisons seulement si le visiteur l'a demandé. Un choix du visiteur prime toujours. */
+  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && seasonNow() === 'winter'); }
   function seasonDraw() {
-    let layer = document.getElementById('seasonFx'); const s = A11Y.season ? seasonNow() : null;
+    let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null;
     if (!s) { if (layer) layer.remove(); return; }
     if (layer && layer.dataset.s === s) return; if (layer) layer.remove();
     layer = document.createElement('div'); layer.id = 'seasonFx'; layer.className = 'season-fx ' + s; layer.dataset.s = s; layer.setAttribute('aria-hidden', 'true');
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
     if (s === 'halloween') { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
-    if (s === 'winter') for (let i = 0; i < 28; i++) add('❄', 'sf-flake', { left: (Math.random() * 100).toFixed(1) + '%', '--d': (7 + Math.random() * 7).toFixed(1) + 's', '--o': (-Math.random() * 12).toFixed(1) + 's', 'font-size': (8 + Math.random() * 9).toFixed(0) + 'px' });
+    if (s === 'winter') snowFx(layer);
     if (s === 'valentine') for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
     document.body.append(layer);
   }
