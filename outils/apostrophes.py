@@ -7,7 +7,7 @@ import pathlib, re, sys
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / 'site'
 FICHIERS_JS = ['assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js',
-               'assets/labs6.js', 'assets/labs7.js', 'assets/a11y.js', 'assets/legal.js', 'assets/404.js', 'assets/app.js']
+               'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/a11y.js', 'assets/legal.js', 'assets/404.js', 'assets/app.js']
 FICHIERS_HTML = ['index.html', '404.html', 'accessibilite.html', 'mentions-legales.html']
 GARDER = ("Envoi d'une requête 'Ping'", "Délai d'attente de la demande")  # vraie sortie de ping sous Windows
 MOT = r"[^\W\d_]"

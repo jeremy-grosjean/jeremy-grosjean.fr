@@ -1931,3 +1931,31 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 }
 /* Lot 91 : mode « en poste » (activé par outils/mode-poste.py) : plus de prise de rendez-vous pour un entretien */
 .mode-poste #recSlot, .mode-poste #contactSlot, .mode-poste #faqSlot, .mode-poste #briefSlot { display: none !important; }
+/* Lot 92 : boîte à outils du technicien (réponses types, incident ou demande, fiches usager, commandes) */
+@media (hover: hover) and (min-width: 1100px) and (min-height: 501px) { .play-tools::before { content: "🧰 "; } }
+#toolPanel .card { width: min(46rem, 100%); }
+.tb-note { font-size: .86rem; color: var(--dim); margin: 0 0 .8rem !important; text-align: left; }
+.tb-text { white-space: pre-line; }
+.tb-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .75rem !important; }
+.tb-steps { margin: 0 0 .6rem; padding-left: 1.2rem; text-align: left; font-size: .9rem; line-height: 1.5; }
+.tb-steps li + li { margin-top: .25rem; }
+.tb-q { text-align: left; margin: 0 0 .75rem; }
+.tb-ql { font-weight: 600; font-size: .92rem; margin: 0 0 .35rem !important; }
+.tb-seg { display: flex; flex-wrap: wrap; gap: .35rem; }
+.tb-seg .chip-btn[aria-pressed="true"] { border-color: var(--cyan); background: rgba(var(--cyan-rgb), .16); font-weight: 600; }
+.tb-res { text-align: left; border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; padding: .7rem .85rem .2rem; margin: .4rem 0 1rem; }
+.tb-res p { margin: 0 0 .5rem !important; font-size: .92rem; }
+.tb-res.p1 { border-left-color: var(--threat); }
+.tb-res.p2 { border-left-color: rgb(var(--warn-rgb)); }
+.tb-res.p3 { border-left-color: var(--ok); }
+.tb-verdict { font-size: 1rem !important; }
+.tb-h { font-size: .95rem; text-align: left; margin: .9rem 0 .45rem; }
+.tb-cmds { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
+.tb-cmds li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .55rem .45rem .7rem; text-align: left; }
+.tb-cmds li > div { min-width: 0; display: grid; gap: .15rem; }
+.tb-cmds code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
+.tb-cmds span { font-size: .8rem; color: var(--dim); }
+.tb-cmds .tb-copy { flex: none; }
+@media print { #toolPanel { display: none !important; } }
+/* Téléphone : « Jouer » sur une ligne, puis « mises en situation » et « Boîte à outils » côte à côte (la page tient dans l'écran) */
+@media (max-width: 560px) { .play-wrap { flex-direction: row; flex-wrap: wrap; column-gap: .1rem; } .play-srv { flex: 0 0 100%; } }

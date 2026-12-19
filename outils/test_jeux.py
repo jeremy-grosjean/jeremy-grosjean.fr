@@ -82,13 +82,13 @@ with sync_playwright() as p:
         chev = pg.evaluate("(() => { const a = document.querySelector('.cta').getBoundingClientRect(), d = [...document.querySelectorAll('.dock-left, .dock-mid, #sound')].map(e => e.getBoundingClientRect()); return d.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); })()")
         if chev:
             erreurs.append(f'{nom} : les boutons de l’accueil chevauchent la barre du bas')
-        for bouton, panneau in (('pickServer', 'intro'), ('pickRefl', 'rfPanel'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel')):
+        for bouton, panneau in (('pickServer', 'intro'), ('pickRefl', 'rfPanel'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel'), ('pickKind', 'kdPanel'), ('pickCloud', 'cdPanel'), ('pickMfa', 'mfPanel'), ('pickIv', 'ivPanel')):
             pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(150)
             pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(300)
             if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
                 erreurs.append(f'{nom} : le jeu {bouton} ne s’ouvre pas')
             pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : les 17 jeux et défis s’ouvrent')
+        ok(f'{nom} : le jeu, les 20 mises en situation et le défi du jour s’ouvrent')
         # Pendant « Protéger le serveur », un clic là où se trouvait « Me contacter » ne doit rien ouvrir
         r = pg.evaluate("(() => { const b = document.getElementById('contactBtn').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
         pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click(); document.getElementById('start').click()"); pg.wait_for_timeout(150)
@@ -315,7 +315,7 @@ with sync_playwright() as p:
           ['jg-prep-best', 'jg-ransom-best', 'jg-noint-best'].forEach(k => localStorage.removeItem(k));
           $('openGame').click(); await w(150);
           out.tabs = $('gTabs').children.length; out.all = vis(); out.icons = document.querySelectorAll('#gamesPanel .g-ic svg').length;
-          out.newTag = Date.now() - Date.UTC(2026, 9, 30) < 30 * 86400000 ? !!$('pickNoNet').querySelector('.g-state.new') && !$('pickPrep').querySelector('.g-state.new') : !document.querySelector('#gamesPanel .g-state.new');  /* « Nouveau » s'efface 30 jours après la sortie du jeu */
+          out.newTag = Date.now() - Date.UTC(2026, 11, 20) < 30 * 86400000 ? ['pickKind', 'pickCloud', 'pickMfa', 'pickIv'].every(id => !!$(id).querySelector('.g-state.new')) && !$('pickPrep').querySelector('.g-state.new') : !document.querySelector('#gamesPanel .g-state.new');  /* « Nouveau » s'efface 30 jours après la sortie (lot 92 : 20 décembre 2026) */
           [...$('gTabs').children].find(b => b.dataset.cat === 'sec').click(); await w(50); out.sec = vis();
           [...$('gTabs').children].find(b => b.dataset.cat === 'all').click(); await w(50);
           $('pickRansom').click(); await w(200);
@@ -345,7 +345,7 @@ with sync_playwright() as p:
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
         hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
-        if not (res['tabs'] == 5 and res['all'] == 16 and res['icons'] == 17 and res['newTag'] and res['sec'] == 2 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
+        if not (res['tabs'] == 5 and res['all'] == 20 and res['icons'] == 21 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
             erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
         ok(f'{nom} : catégories, icônes, écran de fin, « Autre jeu », progression, raccourcis 1-9 et Entrée, taille A++, contraste élevé, scènes')
         # Lot 18 : indices progressifs, taille par défaut, effets visuels désactivés par défaut
@@ -406,7 +406,7 @@ with sync_playwright() as p:
           $('faqClose').click();
           return out;
         }""")
-        if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 15 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
+        if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 19 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
             erreurs.append(f'{nom} : créneaux / compétences / partage / FAQ {res}')
         ok(f'{nom} : créneaux (8 jours ouvrés, de 8 h à 18 h hors pause de midi, durée au choix, e-mail prérempli), compétences reliées aux jeux et outils, partage, FAQ de 12 questions')
         pg.wait_for_timeout(300)  # la fermeture de la FAQ revient d'un cran dans l'historique (geste retour) : on la laisse finir
@@ -735,24 +735,62 @@ with sync_playwright() as p:
             if pg.evaluate(f"document.querySelectorAll('#{box} button')[{i}].classList.contains('bad')"):
                 vu = pg.evaluate(f"[document.activeElement.closest('#{box}') !== null, document.querySelector('#{box} ~ .tk-expl') ? document.querySelector('#{box} ~ .tk-expl').getAttribute('aria-live') : 'polite']"); break
         if vu != [True, 'polite']: erreurs.append(f'{pick} : après une mauvaise réponse au clavier, {vu} au lieu de [focus sur une autre réponse, message annoncé]')
-    # Lot 87 : le badge « Touche-à-tout » demande les 17 jeux (16 meilleurs scores + défi du jour) et son texte ne donne plus un nombre périmé
+    # Lot 87 : le badge « Touche-à-tout » demande tous les jeux (lot 92 : 20 meilleurs scores + défi du jour) et son texte ne donne plus un nombre périmé
     def touche(cles):
         pg.goto(BASE + '/'); pg.wait_for_timeout(300)
         pg.evaluate("k => { localStorage.clear(); localStorage.setItem('jg-tour', '1'); k.forEach(x => localStorage.setItem(x, '1')); }", cles)
         pg.goto(BASE + '/'); pg.wait_for_timeout(500)
         return pg.evaluate("() => { document.getElementById('openGame').click(); document.getElementById('badgesBtn').click(); const li = [...document.querySelectorAll('#bdGrid .bd')].find(x => x.textContent.includes('🧩')); return [li ? li.classList.contains('on') : null, li ? /13/.test(li.textContent) : null]; }")
     anciens = ['jg-firewall-best', 'jg-support-best', 'jg-panne-best', 'jg-quiz-best', 'jg-phish-best', 'jg-subnet-best', 'jg-itil-best', 'jg-ps-best', 'jg-rj45-best', 'jg-call-best', 'jg-prep-best', 'jg-ransom-best', 'jg-reply-best']
-    dix_sept = anciens + ['jg-support2-best', 'jg-noint-best', 'jg-refl-best', 'jg-daily-best']
+    dix_sept = anciens + ['jg-support2-best', 'jg-noint-best', 'jg-refl-best', 'jg-daily-best', 'jg-kind-best', 'jg-cloud-best', 'jg-mfa-best', 'jg-iv-best']
     r13, r17 = touche(anciens), touche(dix_sept)
-    if r13 != [False, False] or r17 != [True, False]: erreurs.append(f'badge Touche-à-tout : 13 jeux → {r13}, 17 jeux → {r17} au lieu de [verrouillé, sans « 13 »] puis [débloqué, sans « 13 »]')
-    # Lot 89 : « Protéger le serveur » a son propre bouton ; la liste ne montre que les 16 mises en situation
+    if r13 != [False, False] or r17 != [True, False]: erreurs.append(f'badge Touche-à-tout : 13 jeux → {r13}, 21 jeux → {r17} au lieu de [verrouillé, sans « 13 »] puis [débloqué, sans « 13 »]')
+    # Lot 89 : « Protéger le serveur » a son propre bouton ; la liste ne montre que les mises en situation (20 depuis le lot 92)
     pg.goto(BASE + '/'); pg.wait_for_timeout(500)
     r89 = pg.evaluate("""() => { const o = document.getElementById('openGame').textContent, s = document.getElementById('openServer').textContent;
       document.getElementById('openServer').click(); const intro = getComputedStyle(document.getElementById('intro')).display !== 'none' && getComputedStyle(document.getElementById('intro')).visibility !== 'hidden' && document.getElementById('intro').classList.contains('open');
-      return [/16/.test(o), /serveur|server/i.test(s), intro]; }""")
+      return [/20/.test(o), /serveur|server/i.test(s), intro]; }""")
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     r89b = pg.evaluate("() => { document.getElementById('openGame').click(); return [document.getElementById('pickServer').hidden, document.querySelectorAll('#gamesPanel .pick:not([hidden])').length]; }")
-    if r89 != [True, True, True] or r89b != [True, 16]: erreurs.append(f'lot 89 : jeu et mises en situation séparés → {r89} {r89b}')
+    if r89 != [True, True, True] or r89b != [True, 20]: erreurs.append(f'lot 89 : jeu et mises en situation séparés → {r89} {r89b}')
+    # Lot 92 : boîte à outils (4 onglets, copie, tri incident/demande et priorité) et 4 mises en situation jouables jusqu'au bout, aussi depuis le terminal
+    pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+    pg.evaluate("() => { localStorage.setItem('jg-lang', 'fr'); localStorage.removeItem('jg-tools-tab'); ['jg-kind-best', 'jg-cloud-best', 'jg-mfa-best', 'jg-iv-best'].forEach(k => localStorage.removeItem(k)); }")
+    pg.goto(BASE + '/'); pg.wait_for_timeout(600)
+    r92 = pg.evaluate("""async () => { const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), T = window.JG_I18N.fr, out = {};
+      $('openTools').click(); await w(250); out.open = $('toolPanel').classList.contains('open'); out.tabs = $('tbTabs').children.length;
+      out.tpl = document.querySelectorAll('#tbBody details').length; out.copy = document.querySelectorAll('#tbBody .tb-copy').length;
+      $('tbTab1').click(); await w(60); const seg = () => document.querySelectorAll('#tbBody .tb-seg');
+      out.wait = document.querySelector('.tb-res').textContent === T.tbKindWait;
+      seg()[0].children[0].click(); seg()[1].children[0].click(); seg()[2].children[0].click(); await w(40); out.p1 = document.querySelector('.tb-res').classList.contains('p1') && /P1/.test(document.querySelector('.tb-verdict').textContent);
+      seg()[0].children[1].click(); seg()[1].children[1].click(); seg()[2].children[1].click(); await w(40); out.p3 = document.querySelector('.tb-verdict').textContent.startsWith(T.kdOpts[1]) && /P3/.test(document.querySelector('.tb-verdict').textContent);
+      $('tbTab2').click(); await w(60); out.fiches = document.querySelectorAll('#tbBody details').length;
+      $('tbTab3').click(); await w(60); out.cmds = document.querySelectorAll('#tbBody code').length; out.deborde = [...document.querySelectorAll('#tbBody li')].filter(li => li.scrollWidth > li.clientWidth + 1).length;
+      out.memo = localStorage.getItem('jg-tools-tab');
+      return out; }""")
+    pg.goto(BASE + '/'); pg.evaluate("localStorage.setItem('jg-lang', 'fr')"); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+    jeux92 = {}
+    for pick, pn in (('pickKind', 'kd'), ('pickCloud', 'cd'), ('pickMfa', 'mf'), ('pickIv', 'iv')):
+        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+        pg.evaluate(f"document.getElementById('openGame').click(); document.getElementById('{pick}').click()"); pg.wait_for_timeout(200)
+        jeux92[pn] = pg.evaluate(f"""async () => {{ const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), T = window.JG_I18N.fr;
+          for (let s = 0; s < 14 && $('{pn}Tag').textContent !== T.qzDoneTag; s++) {{
+            if ($('{pn}Next').hidden) for (const b of [...$('{pn}Opts').querySelectorAll('button')]) {{ if (b.disabled) continue; b.click(); await w(10); if (b.classList.contains('good')) break; }}
+            $('{pn}Next').click(); await w(25);
+          }}
+          await w(100); return [$('{pn}Tag').textContent === T.qzDoneTag, +localStorage.getItem('jg-{dict(kd='kind', cd='cloud', mf='mfa', iv='iv')[pn]}-best') > 0, !!document.querySelector('#{pn}Panel .end-ring')]; }}""")
+    term = {}
+    for cmd, panneau in (('outils', 'toolPanel'), ('incident', 'kdPanel'), ('onedrive', 'cdPanel'), ('mfa', 'mfPanel'), ('technique', 'ivPanel')):
+        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+        pg.keyboard.press('Control+k'); pg.wait_for_timeout(150)
+        pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()"); pg.wait_for_timeout(600)
+        term[cmd] = pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')")
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'cmds': 20, 'deborde': 0, 'memo': '3'}
+    if any(r92.get(k) != v for k, v in attendu.items()) or not all(all(v) for v in jeux92.values()) or not all(term.values()):
+        erreurs.append(f'lot 92 : boîte à outils {r92}, mises en situation {jeux92}, terminal {term}')
+    else:
+        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 20 commandes) et 4 nouvelles mises en situation jouables, aussi depuis le terminal')
     # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
     for lw in (960, 1100, 1220):
         pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)

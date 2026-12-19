@@ -31,7 +31,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/site.webmanifest?v=f3b98af3eb">
 <link rel="preload" href="/assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/app.css?v=b322f1349e">
+<link rel="stylesheet" href="/assets/app.css?v=f1c30eef58">
 <script src="/assets/i18n.js?v=2db34af433" defer></script>
 <script src="/assets/labs.js?v=20998f7cc8" defer></script>
 <script src="/assets/labs2.js?v=1e3d821f80" defer></script>
@@ -40,9 +40,10 @@
 <script src="/assets/labs5.js?v=60720498d6" defer></script>
 <script src="/assets/labs6.js?v=716e5179dc" defer></script>
 <script src="/assets/labs7.js?v=65b870f9f8" defer></script>
+<script src="/assets/labs8.js?v=52f098f4ce" defer></script>
 <script src="/assets/status.js" defer></script>
 <script src="/assets/news.js?v=5b80be41d3" defer></script>
-<script src="/assets/app.js?v=a4887d65dd" defer></script>
+<script src="/assets/app.js?v=ebfd110c9b" defer></script>
 </head>
 <body>
 <a class="skip" id="skipLink" href="#domain" data-i="skipLink">Aller à l’essentiel</a>
@@ -69,7 +70,7 @@
       <div class="cta-main"><button class="btn" id="contactBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span data-i="contactBtn">Me contacter</span></button><span class="cta-note" data-i="ctDelayShort">Réponse sous 24 h, lun. au ven.</span></div>
       <button class="btn-ghost brief-cta" id="briefBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span data-i="briefCta">Ma fiche en 30 s</span></button>
     </div>
-    <p class="play-wrap"><button class="play-link play play-srv" id="openServer" type="button" data-i="playServer">Jouer : protéger le serveur</button><span class="play-sep" aria-hidden="true">·</span><button class="play-link play play-mes" id="openGame" type="button" data-i="play">16 mises en situation</button></p>
+    <p class="play-wrap"><button class="play-link play play-srv" id="openServer" type="button" data-i="playServer">Jouer : protéger le serveur</button><span class="play-sep" aria-hidden="true">·</span><button class="play-link play play-mes" id="openGame" type="button" data-i="play">20 mises en situation</button><span class="play-sep" aria-hidden="true">·</span><button class="play-link play-tools" id="openTools" type="button" data-i="tbBtn" aria-haspopup="dialog">Boîte à outils</button></p>
     <p class="scores" id="scores">
       <a class="score" href="https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr" target="_blank" rel="noopener noreferrer"><b>A+</b><span>SSL Labs</span><span class="ext" aria-hidden="true">↗</span></a>
       <a class="score" href="https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr" target="_blank" rel="noopener noreferrer"><b>A+</b><span>Mozilla</span><span class="ext" aria-hidden="true">↗</span></a>
@@ -332,6 +333,10 @@
       <button class="pick" id="pickRansom" type="button"><b data-i="pickRansomT">Attaque par rançongiciel</b><span data-i="pickRansomD"></span></button>
       <button class="pick" id="pickReply" type="button"><b data-i="pickReplyT">Répondez au ticket</b><span data-i="pickReplyD"></span></button>
       <button class="pick" id="pickRefl" type="button"><b data-i="pickReflT">Les bons réflexes</b><span data-i="pickReflD"></span></button>
+      <button class="pick" id="pickKind" type="button"><b data-i="pickKindT">Incident ou demande ?</b><span data-i="pickKindD"></span></button>
+      <button class="pick" id="pickCloud" type="button"><b data-i="pickCloudT">OneDrive, SharePoint et Teams</b><span data-i="pickCloudD"></span></button>
+      <button class="pick" id="pickMfa" type="button"><b data-i="pickMfaT">Double authentification</b><span data-i="pickMfaD"></span></button>
+      <button class="pick" id="pickIv" type="button"><b data-i="pickIvT">Questions d’entretien technique</b><span data-i="pickIvD"></span></button>
       <button class="pick" id="pickSubnet" type="button"><b data-i="pickSubnetT">Sous-réseaux express</b><span data-i="pickSubnetD">10 questions chronométrées : adresse du réseau, diffusion, nombre d’appareils.</span></button>
     </div>
     <div class="actions"><button class="btn-ghost" id="badgesBtn" type="button" data-i="badgesBtn">Badges</button><button class="btn-ghost" id="scoresBtn" type="button" data-i="scoresBtn">Mes meilleurs scores</button><button class="btn-ghost" id="gamesClose" type="button" data-i="close">Fermer</button></div>
@@ -536,6 +541,60 @@
     <div class="tk-opts" id="rfOpts"></div>
     <p class="tk-expl" id="rfExpl" hidden></p>
     <div class="actions"><button class="btn" id="rfNext" type="button" hidden data-i="rfNext">Situation suivante</button><button class="btn-ghost" id="rfQuit" type="button" data-i="quit">Quitter</button></div>
+  </div>
+</div>
+
+<div class="panel" id="toolPanel" role="dialog" aria-modal="true" aria-labelledby="tbTitle">
+  <div class="card">
+    <h2 id="tbTitle" data-i="tbTitle">Boîte à outils du technicien</h2>
+    <p data-i="tbSub">Réponses types, tri des tickets, fiches pour les usagers et commandes utiles.</p>
+    <div class="g-tabs tb-tabs" id="tbTabs" role="tablist"></div>
+    <div class="tb-body" id="tbBody"></div>
+    <div class="actions"><button class="btn-ghost" id="tbClose" type="button" data-i="close">Fermer</button></div>
+  </div>
+</div>
+
+<div class="panel" id="kdPanel" role="dialog" aria-modal="true" aria-labelledby="kdTitle">
+  <div class="card ticket">
+    <div class="tk-head"><span class="tag" id="kdTag">1/8</span><span class="tk-score" id="kdScore">0</span></div>
+    <h2 class="qz-q" id="kdTitle">…</h2>
+    <p class="pn-lbl" id="kdAskL" data-i="kdAsk">Incident ou demande ?</p>
+    <div class="tk-opts it-opts" id="kdOpts"></div>
+    <p class="tk-expl" id="kdExpl" hidden></p>
+    <div class="actions"><button class="btn" id="kdNext" type="button" hidden data-i="xgNext">Situation suivante</button><button class="btn-ghost" id="kdQuit" type="button" data-i="quit">Quitter</button></div>
+  </div>
+</div>
+
+<div class="panel" id="cdPanel" role="dialog" aria-modal="true" aria-labelledby="cdTitle">
+  <div class="card ticket">
+    <div class="tk-head"><span class="tag" id="cdTag">1/8</span><span class="tk-score" id="cdScore">0</span></div>
+    <h2 class="qz-q" id="cdTitle">…</h2>
+    <p class="pn-lbl" id="cdAskL" data-i="cdAsk">Que répondez-vous ?</p>
+    <div class="tk-opts" id="cdOpts"></div>
+    <p class="tk-expl" id="cdExpl" hidden></p>
+    <div class="actions"><button class="btn" id="cdNext" type="button" hidden data-i="xgNext">Situation suivante</button><button class="btn-ghost" id="cdQuit" type="button" data-i="quit">Quitter</button></div>
+  </div>
+</div>
+
+<div class="panel" id="mfPanel" role="dialog" aria-modal="true" aria-labelledby="mfTitle">
+  <div class="card ticket">
+    <div class="tk-head"><span class="tag" id="mfTag">1/8</span><span class="tk-score" id="mfScore">0</span></div>
+    <h2 class="qz-q" id="mfTitle">…</h2>
+    <p class="pn-lbl" id="mfAskL" data-i="mfAsk">Que faites-vous ?</p>
+    <div class="tk-opts" id="mfOpts"></div>
+    <p class="tk-expl" id="mfExpl" hidden></p>
+    <div class="actions"><button class="btn" id="mfNext" type="button" hidden data-i="xgNext">Situation suivante</button><button class="btn-ghost" id="mfQuit" type="button" data-i="quit">Quitter</button></div>
+  </div>
+</div>
+
+<div class="panel" id="ivPanel" role="dialog" aria-modal="true" aria-labelledby="ivTitle">
+  <div class="card ticket">
+    <div class="tk-head"><span class="tag" id="ivTag">1/8</span><span class="tk-score" id="ivScore">0</span></div>
+    <h2 class="qz-q" id="ivTitle">…</h2>
+    <p class="pn-lbl" id="ivAskL" data-i="ivAsk">Quelle est la meilleure réponse ?</p>
+    <div class="tk-opts" id="ivOpts"></div>
+    <p class="tk-expl" id="ivExpl" hidden></p>
+    <div class="actions"><button class="btn" id="ivNext" type="button" hidden data-i="ivNext">Question suivante</button><button class="btn-ghost" id="ivQuit" type="button" data-i="quit">Quitter</button></div>
   </div>
 </div>
 
