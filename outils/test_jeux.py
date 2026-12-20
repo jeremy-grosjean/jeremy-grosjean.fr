@@ -786,11 +786,11 @@ with sync_playwright() as p:
         pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()"); pg.wait_for_timeout(600)
         term[cmd] = pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'cmds': 20, 'deborde': 0, 'memo': '3'}
+    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'cmds': 25, 'deborde': 0, 'memo': '3'}
     if any(r92.get(k) != v for k, v in attendu.items()) or not all(all(v) for v in jeux92.values()) or not all(term.values()):
         erreurs.append(f'lot 92 : boîte à outils {r92}, mises en situation {jeux92}, terminal {term}')
     else:
-        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 20 commandes) et 4 nouvelles mises en situation jouables, aussi depuis le terminal')
+        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 25 commandes) et 4 nouvelles mises en situation jouables, aussi depuis le terminal')
     # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
     for lw in (960, 1100, 1220):
         pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
