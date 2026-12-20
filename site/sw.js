@@ -2,9 +2,9 @@
    Pages : réseau d'abord (toujours la dernière version en ligne), copie locale seulement sans connexion.
    Fichiers versionnés (?v=…) : copie locale d'abord. Aucune donnée personnelle n'est stockée. */
 'use strict';
-const VERSION = '3193c8856040';
+const VERSION = 'd680a555f979';
 const CACHE = 'jg-' + VERSION;
-const PRECACHE = ["/", "/mentions-legales.html", "/accessibilite.html", "/404.html", "/favicon.ico?v=207d79eba8", "/favicon.svg?v=3b2a8a60bb", "/apple-touch-icon.png?v=8f2070778e", "/site.webmanifest?v=f3b98af3eb", "/assets/fonts/sora.woff2", "/assets/app.css?v=f1c30eef58", "/assets/i18n.js?v=2db34af433", "/assets/labs.js?v=20998f7cc8", "/assets/labs2.js?v=1e3d821f80", "/assets/labs3.js?v=f30826f6e3", "/assets/labs4.js?v=adaf99e57b", "/assets/labs5.js?v=60720498d6", "/assets/labs6.js?v=716e5179dc", "/assets/labs7.js?v=65b870f9f8", "/assets/labs8.js?v=b6aa259845", "/assets/status.js", "/assets/news.js?v=5b80be41d3", "/assets/app.js?v=ebfd110c9b", "/assets/jg.webp", "/qr.svg", "/qr-contact.svg", "/assets/legal.css?v=40df3dad7d", "/assets/legal.js?v=e7f63e2a55", "/assets/a11y.js?v=c7a891bfeb", "/assets/404.css?v=2e775356bc", "/assets/404.js?v=314ec3e13b", "/icon-192.png"];
+const PRECACHE = ["/", "/mentions-legales.html", "/accessibilite.html", "/404.html", "/favicon.ico?v=207d79eba8", "/favicon.svg?v=3b2a8a60bb", "/apple-touch-icon.png?v=8f2070778e", "/site.webmanifest?v=f3b98af3eb", "/assets/fonts/sora.woff2", "/assets/app.css?v=f2146b340a", "/assets/i18n.js?v=2db34af433", "/assets/labs.js?v=20998f7cc8", "/assets/labs2.js?v=1e3d821f80", "/assets/labs3.js?v=f30826f6e3", "/assets/labs4.js?v=adaf99e57b", "/assets/labs5.js?v=60720498d6", "/assets/labs6.js?v=716e5179dc", "/assets/labs7.js?v=65b870f9f8", "/assets/labs8.js?v=8fd908f79a", "/assets/labs9.js?v=a3c4788b31", "/assets/status.js", "/assets/news.js?v=5b80be41d3", "/assets/app.js?v=ebfd110c9b", "/assets/jg.webp", "/qr.svg", "/qr-contact.svg", "/assets/legal.css?v=40df3dad7d", "/assets/legal.js?v=e7f63e2a55", "/assets/a11y.js?v=c7a891bfeb", "/assets/404.css?v=2e775356bc", "/assets/404.js?v=314ec3e13b", "/icon-192.png"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => fetch(u, { cache: 'no-cache' }).then(r => {

@@ -1956,6 +1956,14 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 .tb-cmds code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
 .tb-cmds span { font-size: .8rem; color: var(--dim); }
 .tb-cmds .tb-copy { flex: none; }
+/* Lot 94 · Commandes : recherche, choix du système, thèmes, repère « Admin » (console ouverte en administrateur) */
+.tb-find { margin: .1rem 0 .6rem; }
+.tb-os { margin: 0 0 .45rem; }
+.tb-how { margin: 0 0 .3rem !important; }
+.tb-cl { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .45rem; margin: 0 !important; }
+.tb-cmds .tb-adm { flex: none; font-size: .66rem; font-weight: 600; letter-spacing: .03em; line-height: 1.5; color: rgb(var(--warn-rgb)); border: 1px solid rgba(var(--warn-rgb), .6); border-radius: 999px; padding: 0 .42rem; cursor: help; }
+/* Écran tactile : champ de recherche en 16 px, sinon l’iPhone agrandit la page quand on touche le champ */
+@media (pointer: coarse) { .gl-search input { font-size: 16px; } }
 @media print { #toolPanel { display: none !important; } }
 /* Téléphone : « Jouer » sur une ligne, puis « mises en situation » et « Boîte à outils » côte à côte (la page tient dans l'écran) */
 @media (max-width: 560px) { .play-wrap { flex-direction: row; flex-wrap: wrap; column-gap: .1rem; } .play-srv { flex: 0 0 100%; } }

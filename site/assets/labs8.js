@@ -1,5 +1,5 @@
 /* jeremy-grosjean.fr — Lot 92 : boîte à outils du technicien (réponses types, incident ou demande et priorité, fiches pour les usagers,
-   commandes utiles ; lot 93 : commandes Linux) et 4 mises en situation : incident ou demande, OneDrive/SharePoint/Teams, double authentification,
+   commandes utiles ; lot 93 : commandes Linux ; lot 94 : commandes dans labs9.js, avec recherche) et 4 mises en situation : incident ou demande, OneDrive/SharePoint/Teams, double authentification,
    questions d'entretien technique (questions réellement posées en entretien : DNS et DHCP, ordinateur inconnu sur le réseau, VPN… ;
    lot 93 : 28 questions après relecture complète de tous les entretiens, sigles développés, MFA).
    Textes en 6 langues ; la logique est branchée par app.js (window.JG_LOT92), qui lui prête ses outils internes. */
@@ -55,13 +55,6 @@
           'Verrouillez votre écran dès que vous partez : touche Windows + L, ou Contrôle + Commande + Q sur Mac.',
           'Un doute (lien suspect, faux site) ? Changez votre mot de passe et prévenez l’assistance.']]
       ],
-      tbCmdG: ['Windows (invite de commandes)', 'PowerShell', 'macOS (Terminal)', 'Linux (terminal)'],
-      tbCmdD: ['Adresse IP, passerelle, serveurs DNS et adresse MAC du poste', 'Vider le cache DNS', 'Tester si une machine répond', 'Voir le chemin réseau jusqu’à une machine',
-        'Vérifier qu’un nom donne la bonne adresse IP', 'Voir les GPO appliquées au poste et à l’utilisateur', 'Réappliquer les GPO tout de suite', 'Voir les groupes du compte connecté',
-        'Vérifier et réparer les fichiers système (en administrateur)', 'Tester un port précis (443 : HTTPS)', 'Compte verrouillé ? Mot de passe changé quand ?', 'Lister les comptes verrouillés',
-        'Déverrouiller un compte (identité vérifiée)', 'Relancer le service d’impression', 'Nom, système et version du poste', 'Version de macOS', 'Adresse IP (en0 : souvent le Wi-Fi)',
-        'Vider le cache DNS', 'Lister les mises à jour disponibles', 'État de la batterie', 'Adresses IP des cartes réseau', 'Tester une machine (4 envois)', 'Espace libre sur les disques', 'Mettre à jour le système (Debian, Ubuntu)', 'État du service d’impression (CUPS)'],
-      tbCmdNote: 'Remplacez srv01 et jdupont par les vrais noms. Les commandes Active Directory demandent les outils RSAT et des droits suffisants.',
       xgTag: (n, t) => `Situation ${n}/${t}`, xgNext: 'Situation suivante', xgEnd: 'Voir le résultat',
       xgGood: '✓ Bonne réponse.', xgBad: '✗ Ce n’est pas la bonne réponse.', xgRetry: 'Essayez une autre réponse.',
       xgDoneTitle: (ok, n) => `${ok}/${n} bonnes réponses du premier coup`, xgDoneMsg: (s, m) => `Score : ${s}/${m} points.`,
@@ -184,13 +177,6 @@
           'Lock your screen whenever you leave: Windows key + L, or Control + Command + Q on a Mac.',
           'In doubt (suspicious link, fake site)? Change your password and tell IT support.']]
       ],
-      tbCmdG: ['Windows (command prompt)', 'PowerShell', 'macOS (Terminal)', 'Linux (terminal)'],
-      tbCmdD: ['IP address, gateway, DNS servers and MAC address of the computer', 'Clear the DNS cache', 'Check whether a machine responds', 'See the network path to a machine',
-        'Check that a name returns the right IP address', 'See the GPOs applied to the computer and the user', 'Apply the GPOs again right away', 'See the groups of the signed-in account',
-        'Check and repair system files (as administrator)', 'Test a specific port (443: HTTPS)', 'Account locked? Password changed when?', 'List locked accounts',
-        'Unlock an account (identity checked)', 'Restart the print service', 'Computer name, system and version', 'macOS version', 'IP address (en0: often Wi-Fi)',
-        'Clear the DNS cache', 'List available updates', 'Battery status', 'IP addresses of the network interfaces', 'Test a machine (4 pings)', 'Free space on the disks', 'Update the system (Debian, Ubuntu)', 'Status of the print service (CUPS)'],
-      tbCmdNote: 'Replace srv01 and jdupont with the real names. Active Directory commands require the RSAT tools and sufficient rights.',
       xgTag: (n, t) => `Situation ${n}/${t}`, xgNext: 'Next situation', xgEnd: 'See the result',
       xgGood: '✓ Right answer.', xgBad: '✗ That’s not the right answer.', xgRetry: 'Try another answer.',
       xgDoneTitle: (ok, n) => `${ok}/${n} right answers on the first try`, xgDoneMsg: (s, m) => `Score: ${s}/${m} points.`,
@@ -313,12 +299,6 @@
           '离开座位就锁屏：Windows 键 + L，Mac 上按 Control + Command + Q。',
           '有疑虑（可疑链接、假网站）？请修改密码并通知 IT 支持。']]
       ],
-      tbCmdG: ['Windows（命令提示符）', 'PowerShell', 'macOS（终端）', 'Linux（终端）'],
-      tbCmdD: ['电脑的 IP 地址、网关、DNS 服务器和 MAC 地址', '清除 DNS 缓存', '测试某台机器是否响应', '查看到某台机器的网络路径', '检查名称是否解析到正确的 IP 地址',
-        '查看应用到电脑和用户的组策略（GPO）', '立即重新应用组策略', '查看当前账户所属的组', '检查并修复系统文件（需管理员权限）', '测试指定端口（443：HTTPS）',
-        '账户被锁定了吗？密码何时修改过？', '列出被锁定的账户', '解锁账户（已核实身份）', '重启打印服务', '电脑名称、系统及版本', 'macOS 版本', 'IP 地址（en0 通常是 Wi-Fi）',
-        '清除 DNS 缓存', '列出可用更新', '电池状态', '网卡的 IP 地址', '测试某台机器（发送 4 次）', '磁盘剩余空间', '更新系统（Debian、Ubuntu）', '打印服务（CUPS）状态'],
-      tbCmdNote: '请把 srv01 和 jdupont 换成实际名称。Active Directory 命令需要 RSAT 工具和足够的权限。',
       xgTag: (n, t) => `情境 ${n}/${t}`, xgNext: '下一个情境', xgEnd: '查看结果',
       xgGood: '✓ 回答正确。', xgBad: '✗ 这不是正确答案。', xgRetry: '再试试其他答案。',
       xgDoneTitle: (ok, n) => `一次答对 ${ok}/${n}`, xgDoneMsg: (s, m) => `得分：${s}/${m}。`,
@@ -441,12 +421,6 @@
           '離開座位就鎖定螢幕：Windows 鍵 + L，Mac 上按 Control + Command + Q。',
           '有疑慮（可疑連結、假網站）？請變更密碼並通知資訊支援。']]
       ],
-      tbCmdG: ['Windows（命令提示字元）', 'PowerShell', 'macOS（終端機）', 'Linux（終端機）'],
-      tbCmdD: ['電腦的 IP 位址、閘道、DNS 伺服器與 MAC 位址', '清除 DNS 快取', '測試某台機器是否回應', '查看到某台機器的網路路徑', '檢查名稱是否解析到正確的 IP 位址',
-        '查看套用到電腦和使用者的群組原則（GPO）', '立即重新套用群組原則', '查看目前帳戶所屬的群組', '檢查並修復系統檔案（需系統管理員權限）', '測試指定連接埠（443：HTTPS）',
-        '帳戶被鎖定了嗎？密碼何時變更過？', '列出被鎖定的帳戶', '解除鎖定帳戶（已核對身分）', '重新啟動列印服務', '電腦名稱、系統與版本', 'macOS 版本', 'IP 位址（en0 通常是 Wi-Fi）',
-        '清除 DNS 快取', '列出可用的更新', '電池狀態', '網路卡的 IP 位址', '測試某台機器（送出 4 次）', '磁碟剩餘空間', '更新系統（Debian、Ubuntu）', '列印服務（CUPS）狀態'],
-      tbCmdNote: '請把 srv01 和 jdupont 換成實際名稱。Active Directory 指令需要 RSAT 工具與足夠的權限。',
       xgTag: (n, t) => `情境 ${n}/${t}`, xgNext: '下一個情境', xgEnd: '查看結果',
       xgGood: '✓ 答對了。', xgBad: '✗ 這不是正確答案。', xgRetry: '再試試其他答案。',
       xgDoneTitle: (ok, n) => `一次答對 ${ok}/${n}`, xgDoneMsg: (s, m) => `得分：${s}/${m}。`,
@@ -569,12 +543,6 @@
           '一離開座位就鎖螢幕：Windows 鍵 + L，Mac 就撳 Control + Command + Q。',
           '有懷疑（可疑連結、假網站）？即刻改密碼，同通知 IT 支援。']]
       ],
-      tbCmdG: ['Windows（命令提示字元）', 'PowerShell', 'macOS（終端機）', 'Linux（終端機）'],
-      tbCmdD: ['電腦嘅 IP 地址、閘道、DNS 伺服器同 MAC 地址', '清除 DNS 快取', '測試某部機有冇回應', '睇下去某部機嘅網絡路徑', '檢查個名係咪解析到正確嘅 IP 地址',
-        '睇下套用咗喺電腦同用戶嘅群組原則（GPO）', '即刻重新套用群組原則', '睇下而家個帳戶屬於邊啲群組', '檢查同修復系統檔案（要管理員權限）', '測試指定連接埠（443：HTTPS）',
-        '帳戶係咪被鎖？密碼幾時改過？', '列出被鎖嘅帳戶', '解鎖帳戶（已核實身份）', '重新啟動打印服務', '電腦名稱、系統同版本', 'macOS 版本', 'IP 地址（en0 通常係 Wi-Fi）',
-        '清除 DNS 快取', '列出有得更新嘅項目', '電池狀態', '網卡嘅 IP 地址', '測試某部機（發 4 次）', '磁碟剩餘空間', '更新系統（Debian、Ubuntu）', '打印服務（CUPS）狀態'],
-      tbCmdNote: '記得將 srv01 同 jdupont 換成真正嘅名。Active Directory 指令要有 RSAT 工具同足夠權限。',
       xgTag: (n, t) => `情況 ${n}/${t}`, xgNext: '下一個情況', xgEnd: '睇結果',
       xgGood: '✓ 啱咗。', xgBad: '✗ 呢個唔係正確答案。', xgRetry: '試下其他答案。',
       xgDoneTitle: (ok, n) => `一次答啱 ${ok}/${n}`, xgDoneMsg: (s, m) => `得分：${s}/${m}。`,
@@ -697,12 +665,6 @@
           '자리를 비울 때는 화면을 잠그세요. Windows 키 + L, Mac에서는 Control + Command + Q.',
           '의심스러울 때(수상한 링크, 가짜 사이트)는 비밀번호를 바꾸고 IT 지원팀에 알리세요.']]
       ],
-      tbCmdG: ['Windows (명령 프롬프트)', 'PowerShell', 'macOS (터미널)', 'Linux (터미널)'],
-      tbCmdD: ['PC의 IP 주소, 게이트웨이, DNS 서버, MAC 주소', 'DNS 캐시 비우기', '장비가 응답하는지 확인', '장비까지의 네트워크 경로 보기', '이름이 올바른 IP 주소로 변환되는지 확인',
-        'PC와 사용자에게 적용된 GPO 보기', 'GPO를 즉시 다시 적용', '로그인한 계정의 그룹 보기', '시스템 파일 검사 및 복구 (관리자 권한)', '특정 포트 테스트 (443: HTTPS)',
-        '계정이 잠겼나요? 비밀번호는 언제 바뀌었나요?', '잠긴 계정 목록', '계정 잠금 해제 (본인 확인 후)', '인쇄 서비스 다시 시작', 'PC 이름, 운영 체제, 버전', 'macOS 버전', 'IP 주소 (en0: 보통 Wi-Fi)',
-        'DNS 캐시 비우기', '사용 가능한 업데이트 목록', '배터리 상태', '네트워크 인터페이스의 IP 주소', '장비 테스트 (4회 전송)', '디스크 남은 공간', '시스템 업데이트 (Debian, Ubuntu)', '인쇄 서비스(CUPS) 상태'],
-      tbCmdNote: 'srv01과 jdupont을 실제 이름으로 바꾸세요. Active Directory 명령에는 RSAT 도구와 충분한 권한이 필요합니다.',
       xgTag: (n, t) => `상황 ${n}/${t}`, xgNext: '다음 상황', xgEnd: '결과 보기',
       xgGood: '✓ 정답입니다.', xgBad: '✗ 정답이 아닙니다.', xgRetry: '다른 답을 골라 보세요.',
       xgDoneTitle: (ok, n) => `${n}개 중 ${ok}개를 한 번에 맞힘`, xgDoneMsg: (s, m) => `점수: ${s}/${m}.`,
@@ -797,11 +759,6 @@ window.JG_LOT92 = function (A) {
   };
 
   /* ---------- Boîte à outils : 4 onglets (réponses types, incident ou demande, fiches usager, commandes) ---------- */
-  const CMDS = [[0, 'ipconfig /all'], [0, 'ipconfig /flushdns'], [0, 'ping srv01'], [0, 'tracert srv01'], [0, 'nslookup srv01'], [0, 'gpresult /r'], [0, 'gpupdate /force'], [0, 'whoami /groups'], [0, 'sfc /scannow'],
-    [1, 'Test-NetConnection srv01 -Port 443'], [1, 'Get-ADUser jdupont -Properties LockedOut, PasswordLastSet'], [1, 'Search-ADAccount -LockedOut'], [1, 'Unlock-ADAccount -Identity jdupont'],
-    [1, 'Restart-Service -Name Spooler'], [1, 'Get-ComputerInfo | Select-Object CsName, OsName, OsVersion'],
-    [2, 'sw_vers'], [2, 'ipconfig getifaddr en0'], [2, 'sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'], [2, 'softwareupdate -l'], [2, 'pmset -g batt'],
-    [3, 'ip a'], [3, 'ping -c 4 srv01'], [3, 'df -h'], [3, 'sudo apt update && sudo apt upgrade'], [3, 'systemctl status cups']];
   let tab = Math.min(3, Math.max(0, parseInt(store.get('jg-tools-tab'), 10) || 0));
   const K = [null, null, null];
   function openTools() { closeTerm(); renderTools(); openPanel('toolPanel', 'tbTab' + tab); }
@@ -861,17 +818,54 @@ window.JG_LOT92 = function (A) {
     }
     box.append(list);
   }
+  /* Lot 94 : les commandes sont dans labs9.js (window.JG_CMDS) : un système à la fois, classé par thème,
+     ou une recherche dans les 4 systèmes (plusieurs mots : tous doivent être présents, accents ignorés) */
+  const CMDS = window.JG_CMDS || [];
+  let cmdOs = Math.min(3, Math.max(0, parseInt(store.get('jg-tools-os'), 10) || 0)), cmdQ = '';
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function viewCmds(box) {
-    const D = t('tbCmdD');
-    t('tbCmdG').forEach((g, gi) => {
-      const ul = mk('ul', 'tb-cmds'); box.append(mk('h3', 'tb-h', g), ul);
-      CMDS.forEach(([cg, cmd], k) => {
-        if (cg !== gi) return;
-        const li = mk('li'), tx = mk('div'); tx.append(mk('code', null, cmd), mk('span', null, D[k]));
-        li.append(tx, copyBtn(() => cmd, `${t('tbCopy')} · ${cmd}`)); ul.append(li);
-      });
+    const D = t('tbCmdD'), G = t('tbCmdG'), C = t('tbCmdC'), H = t('tbCmdHow');
+    const hay = CMDS.map(([, c, cmd], k) => norm(cmd + ' ' + (D[k] || '') + ' ' + (C[c] || '')));
+    const find = mk('div', 'gl-search tb-find'), inp = mk('input'), cnt = mk('span', 'gl-n');
+    inp.type = 'search'; inp.id = 'tbFind'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('enterkeyhint', 'search');
+    inp.placeholder = t('tbCmdPh'); inp.setAttribute('aria-label', t('tbCmdFind')); inp.value = cmdQ;
+    cnt.id = 'tbFindN'; cnt.setAttribute('aria-live', 'polite'); find.append(inp, cnt);
+    const seg = mk('div', 'tb-seg tb-os'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', t('tbCmdOs'));
+    G.forEach((name, i) => {
+      const b = mk('button', 'chip-btn', name); b.type = 'button';
+      b.addEventListener('click', () => { cmdOs = i; store.set('jg-tools-os', String(i)); cmdQ = ''; inp.value = ''; draw(); SND.key(); });
+      seg.append(b);
     });
-    box.append(mk('p', 'tb-note', t('tbCmdNote')));
+    const how = mk('p', 'tb-note tb-how'), list = mk('div', 'tb-cmdlist');
+    box.append(find, seg, how, list, mk('p', 'tb-note', t('tbCmdNote')));
+    inp.addEventListener('input', () => { cmdQ = inp.value; draw(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; cmdQ = ''; draw(); } });
+    function item(k) {
+      const [, , cmd, adm] = CMDS[k], li = mk('li'), tx = mk('div'), top = mk('p', 'tb-cl');
+      top.append(mk('code', null, cmd));
+      if (adm) { const a = mk('small', 'tb-adm', t('tbAdm')); a.title = t('tbAdmT'); top.append(a); }
+      tx.append(top, mk('span', null, D[k]));
+      li.append(tx, copyBtn(() => cmd, `${t('tbCopy')} · ${cmd}`));
+      return li;
+    }
+    function block(title, ks) { const ul = mk('ul', 'tb-cmds'); ks.forEach(k => ul.append(item(k))); list.append(mk('h3', 'tb-h', title), ul); }
+    function draw() {
+      list.textContent = '';
+      const ws = norm(cmdQ).split(/\s+/).filter(Boolean), all = CMDS.map((_, k) => k);
+      seg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!ws.length && i === cmdOs)));
+      how.hidden = ws.length > 0; how.textContent = H[cmdOs];
+      if (ws.length) {
+        const hits = all.filter(k => ws.every(w => hay[k].includes(w)));
+        G.forEach((g, gi) => { const ks = hits.filter(k => CMDS[k][0] === gi); if (ks.length) block(g, ks); });
+        cnt.textContent = hits.length ? t('tbCmdN')(hits.length) : '';
+        if (!hits.length) list.append(mk('p', 'gl-none', t('tbCmdNone')));
+      } else {
+        const ks = all.filter(k => CMDS[k][0] === cmdOs);
+        C.forEach((c, ci) => { const kk = ks.filter(k => CMDS[k][1] === ci); if (kk.length) block(c, kk); });
+        cnt.textContent = t('tbCmdN')(ks.length);
+      }
+    }
+    draw();
   }
 
   /* ---------- 4 mises en situation à choix : une seule bonne réponse, 10 points du premier coup, 5 après une erreur ---------- */

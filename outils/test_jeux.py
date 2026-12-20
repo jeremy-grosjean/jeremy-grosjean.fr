@@ -755,7 +755,7 @@ with sync_playwright() as p:
     if r89 != [True, True, True] or r89b != [True, 20]: erreurs.append(f'lot 89 : jeu et mises en situation séparés → {r89} {r89b}')
     # Lot 92 : boîte à outils (4 onglets, copie, tri incident/demande et priorité) et 4 mises en situation jouables jusqu'au bout, aussi depuis le terminal
     pg.goto(BASE + '/'); pg.wait_for_timeout(500)
-    pg.evaluate("() => { localStorage.setItem('jg-lang', 'fr'); localStorage.removeItem('jg-tools-tab'); ['jg-kind-best', 'jg-cloud-best', 'jg-mfa-best', 'jg-iv-best'].forEach(k => localStorage.removeItem(k)); }")
+    pg.evaluate("() => { localStorage.setItem('jg-lang', 'fr'); localStorage.removeItem('jg-tools-tab'); localStorage.removeItem('jg-tools-os'); ['jg-kind-best', 'jg-cloud-best', 'jg-mfa-best', 'jg-iv-best'].forEach(k => localStorage.removeItem(k)); }")
     pg.goto(BASE + '/'); pg.wait_for_timeout(600)
     r92 = pg.evaluate("""async () => { const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), T = window.JG_I18N.fr, out = {};
       $('openTools').click(); await w(250); out.open = $('toolPanel').classList.contains('open'); out.tabs = $('tbTabs').children.length;
@@ -765,8 +765,21 @@ with sync_playwright() as p:
       seg()[0].children[0].click(); seg()[1].children[0].click(); seg()[2].children[0].click(); await w(40); out.p1 = document.querySelector('.tb-res').classList.contains('p1') && /P1/.test(document.querySelector('.tb-verdict').textContent);
       seg()[0].children[1].click(); seg()[1].children[1].click(); seg()[2].children[1].click(); await w(40); out.p3 = document.querySelector('.tb-verdict').textContent.startsWith(T.kdOpts[1]) && /P3/.test(document.querySelector('.tb-verdict').textContent);
       $('tbTab2').click(); await w(60); out.fiches = document.querySelectorAll('#tbBody details').length;
-      $('tbTab3').click(); await w(60); out.cmds = document.querySelectorAll('#tbBody code').length; out.deborde = [...document.querySelectorAll('#tbBody li')].filter(li => li.scrollWidth > li.clientWidth + 1).length;
-      out.memo = localStorage.getItem('jg-tools-tab');
+      $('tbTab3').click(); await w(60);
+      /* Lot 94 : 4 systèmes (chacun classé par thème), recherche dans les 4, repère « Admin », Échap vide la recherche sans fermer la fenêtre */
+      const chips = () => [...document.querySelectorAll('#tbBody .tb-os button')]; out.os = chips().length; out.cmds = 0; out.deborde = 0; out.admin = 0;
+      for (let i = 0; i < chips().length; i++) { chips()[i].click(); await w(30);
+        out.cmds += document.querySelectorAll('#tbBody code').length; out.admin += document.querySelectorAll('#tbBody .tb-adm').length;
+        out.deborde += [...document.querySelectorAll('#tbBody li')].filter(li => li.scrollWidth > li.clientWidth + 1).length; }
+      out.admin = out.admin === window.JG_CMDS.filter(x => x[3]).length && out.admin > 0; out.total = out.cmds === window.JG_CMDS.length;
+      const f = $('tbFind'), saisir = async v => { f.value = v; f.dispatchEvent(new Event('input')); await w(30); };
+      await saisir('dns'); const hits = [...document.querySelectorAll('#tbBody .tb-cmds li')];
+      out.dns = hits.length >= 8 && hits.every(li => /dns/i.test(li.textContent)) && document.querySelectorAll('#tbBody h3').length >= 3 && $('tbFindN').textContent === T.tbCmdN(hits.length) && chips().every(b => b.getAttribute('aria-pressed') === 'false');
+      await saisir('cache dns'); out.mots = document.querySelectorAll('#tbBody .tb-cmds li').length >= 3;
+      await saisir('zzqqxx'); out.vide = !document.querySelector('#tbBody .tb-cmds') && document.querySelector('#tbBody .gl-none').textContent === T.tbCmdNone;
+      f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(60);
+      out.esc = f.value === '' && $('toolPanel').classList.contains('open') && document.querySelectorAll('#tbBody .tb-cmds li').length === window.JG_CMDS.filter(x => x[0] === 3).length;
+      out.memo = localStorage.getItem('jg-tools-tab'); out.osmemo = localStorage.getItem('jg-tools-os');
       return out; }""")
     pg.goto(BASE + '/'); pg.evaluate("localStorage.setItem('jg-lang', 'fr')"); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
     jeux92 = {}
@@ -786,11 +799,11 @@ with sync_playwright() as p:
         pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()"); pg.wait_for_timeout(600)
         term[cmd] = pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'cmds': 25, 'deborde': 0, 'memo': '3'}
+    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'os': 4, 'cmds': 265, 'total': True, 'admin': True, 'deborde': 0, 'dns': True, 'mots': True, 'vide': True, 'esc': True, 'memo': '3', 'osmemo': '3'}
     if any(r92.get(k) != v for k, v in attendu.items()) or not all(all(v) for v in jeux92.values()) or not all(term.values()):
         erreurs.append(f'lot 92 : boîte à outils {r92}, mises en situation {jeux92}, terminal {term}')
     else:
-        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 25 commandes) et 4 nouvelles mises en situation jouables, aussi depuis le terminal')
+        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 265 commandes dans 4 systèmes, recherche, repère Admin) et 4 mises en situation jouables, aussi depuis le terminal')
     # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
     for lw in (960, 1100, 1220):
         pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
