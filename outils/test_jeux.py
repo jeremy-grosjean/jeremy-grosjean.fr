@@ -813,7 +813,24 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('jg-a11y', JSON.stringify({season: true}))"); pg.goto(BASE + '/'); pg.wait_for_timeout(2500)
     neige = pg.evaluate("""(()=>{const l=document.getElementById('seasonFx');if(!l)return 'pas de calque';const c=l.querySelector('canvas');if(!c)return 'pas de toile';const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i])n++;return n>50?'ok':'rien dessiné'})()""")
     pg.evaluate("localStorage.removeItem('jg-a11y')")
-    if neige != 'ok' and pg.evaluate("(()=>{const f=new Intl.DateTimeFormat('en-GB',{month:'2-digit',day:'2-digit',timeZone:'Europe/Paris'}).format(new Date()).split('/').reverse().join('-');return f>='12-01'||f<='01-06'})()"): erreurs.append(f'neige qui tient : {neige}')
+    if neige != 'ok' and pg.evaluate("(()=>{const f=new Intl.DateTimeFormat('en-GB',{month:'2-digit',day:'2-digit',timeZone:'Europe/Paris'}).format(new Date()).split('/').reverse().join('-');return f>='12-01'||f<='01-03'})()"): erreurs.append(f'neige discrète : {neige}')
+    # Lot 95 : congère sur la pastille, testée hors saison aussi (le module est lancé directement) : elle monte, se balaie, s'affaisse au clic, se vide par le côté incliné
+    pg.evaluate("localStorage.setItem('jg-a11y', JSON.stringify({season: false}))"); pg.goto(BASE + '/'); pg.wait_for_timeout(600)
+    pg.evaluate("""(()=>{const l=document.createElement('div');l.id='neigeTest';l.className='season-fx winter';document.body.append(l);window.NT=JG_NEIGE({layer:l,target:()=>document.querySelector('.bootlog'),still:()=>false,busy:()=>false})})()""")
+    pg.wait_for_function("NT.state().max > 5", timeout=60000); n0 = pg.evaluate("NT.state()")
+    bb = pg.evaluate("(()=>{const r=document.querySelector('.bootlog').getBoundingClientRect();return [r.x,r.y,r.width]})()")
+    pg.mouse.move(bb[0] + bb[2] * .1, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .3, bb[1] - 4, steps=6); n1 = pg.evaluate("NT.state()"); pg.mouse.move(3, 3)
+    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:45,gamma:60}))")
+    try: pg.wait_for_function("NT.state().right < 3 && NT.state().gx > .4", timeout=30000); verse = True
+    except Exception: verse = False
+    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:80,gamma:0}))"); pg.wait_for_function("NT.state().max > 4", timeout=60000)
+    pg.evaluate("document.querySelector('.bootlog').click()")
+    try: pg.wait_for_function("NT.state().max < 1", timeout=20000); fond = True
+    except Exception: fond = False
+    pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile').length")
+    if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} restes={reste}')
+    else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic, puis se retire proprement')
+    pg.evaluate("localStorage.removeItem('jg-a11y')")
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)

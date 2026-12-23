@@ -1921,9 +1921,22 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
   .play-mes::before { content: "🛠️ "; }
 }
 @media (max-width: 560px) { .play-wrap { flex-direction: column; row-gap: 0; } .play-sep { display: none; } }
-/* Lot 90 : neige qui tient (toile dessinée par app.js) */
+/* Lot 95 : neige discrète (toiles dessinées par neige.js) */
 .season-fx canvas { position: absolute; inset: 0; }
 #seasonFx.winter { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
+.neige-pile { position: absolute; z-index: 1; pointer-events: none; transition: opacity .2s ease; }
+.neige-pile.off, .neige-pile[hidden] { display: none; }
+@media print { .neige-pile { display: none !important; } }
+.snow-bar { opacity: 0; }
+.snow-gap { stroke: var(--bg-1); stroke-width: 6; }
+.snow-btn[aria-pressed="false"] { color: var(--dim); }
+.snow-btn[aria-pressed="false"] .snow-bar { opacity: 1; }
+.topbar .snow-btn[hidden] { display: none; }
+/* téléphone : place pour le bouton flocon à côté de l'heure (le globe du bouton Langue disparaît, « FR » suffit) */
+@media (max-width: 560px) {
+  .has-snow .lang-btn > svg:first-of-type { display: none; }
+  .has-snow body:not(:has(.net-pill.off)) .clock { max-width: calc(100vw - 202px); }
+}
 /* Lot 90 : de 901 à 1279 px, la ligne « Mentions légales · … » passait sous les boutons ; elle se replie maintenant dans sa colonne */
 @media (min-width: 901px) and (max-width: 1279px) {
   .dock-mid { flex: 1 1 0; min-width: 0; }
