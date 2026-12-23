@@ -2,12 +2,14 @@
    Des flocons fins tombent derrière la page et une congère se forme sur un seul élément (la pastille de disponibilité).
    - doigt ou souris dans la congère : la neige est balayée à cet endroit, avec quelques éclats ;
    - clic, toucher ou focus sur l’élément : toute la congère s’affaisse (400 ms), puis se reforme ;
+   - téléphone secoué : la congère tombe d’un coup ;
    - téléphone incliné : les flocons suivent la gravité ; fortement incliné, la congère glisse et se vide par le côté.
    Aucune donnée ne quitte l’appareil. window.JG_NEIGE(options) renvoie { stop, redraw, sensor, needAsk }. */
 'use strict';
 window.JG_NEIGE = function (o) {
-  const COLS = { light: ['#A8C0D8', '#A8C0D8', '#B4CAE0', '#C5D7E8'], dark: ['#DCEAF8', '#C5D7E8', '#FFFFFF', '#B9D0E8'] };
-  const HMAX = 16, FILL = 25, PAD = 60, PADB = 90, OFF = .4;
+  const COLS = { light: ['#A9BED6', '#A2BBD9', '#9BB8DC', '#94B4DD'], dark: ['#DCEAF8', '#C5D7E8', '#FFFFFF', '#B9D0E8'] };
+  /* Valeurs mesurées image par image sur la vidéo de référence (7 min 49) : montée rapide puis de plus en plus lente (constante 9 s) */
+  const HMAX = 22, TAUX = 9, PAD = 60, PADB = 90, OFF = .4, TH = 46;
   const layer = o.layer, target = o.target, TAU = Math.PI * 2;
   const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); return c; };
   const fall = mk(), fx = fall.getContext('2d'), pile = mk(), px = pile.getContext('2d');
@@ -15,8 +17,8 @@ window.JG_NEIGE = function (o) {
   pile.className = 'neige-pile'; layer.append(fall); document.body.append(pile);
 
   let W = 0, H = 0, raf = 0, last = 0, dead = false, light = true, themeT = 0;
-  let flakes = [], sprites = [], bits = [], grain = null;
-  let w = 0, h = [], top = [], base = [], rad = 0, boxKey = '', bx = 0, by = 0, off = 0, age = 0;
+  let flakes = [], sprites = [], bits = [], tex = null, texX = 0;
+  let w = 0, h = [], top = [], base = [], rad = 0, boxKey = '', bx = 0, by = 0, off = 0;
   let PL = PAD, PR = PAD, gx = 0, gy = 1, tx = 0, ty = 1, slide = 0, pouring = 0, sensorOn = false, finger = null;
 
   /* Flocons irréguliers dessinés une seule fois, puis recopiés (rapide sur téléphone) */
@@ -28,21 +30,30 @@ window.JG_NEIGE = function (o) {
       g.beginPath(); for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!i) { const z = r[n - 1]; g.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); } g.quadraticCurveTo(a[0], a[1], m[0], m[1]); }
       g.fill(); sprites.push(s);
     }
-    /* Grain « aquarelle » de la congère */
-    const s = mk(), g = s.getContext('2d'); s.width = s.height = 160;
-    for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.34)' : 'rgba(150,185,222,.20)'; g.beginPath(); g.arc(Math.random() * 160, Math.random() * 160, .3 + Math.random() * .6, 0, TAU); g.fill(); }
-    grain = px.createPattern(s, 'repeat');
+    boxKey = '';
+  }
+  /* Texture « aquarelle » : deux bleus mélangés en petits points, plus denses vers le bas et par nappes obliques */
+  function makeTex() {
+    const c = mk(), k = 2, W2 = Math.max(2, w * k), H2 = TH * k; c.width = W2; c.height = H2; const g = c.getContext('2d'), im = g.createImageData(W2, H2), d = im.data;
+    const n = new Float32Array(W2 * H2); for (let i = 0; i < n.length; i++) n[i] = Math.random();
+    const A = light ? [224, 235, 249] : [244, 249, 255], B = light ? [205, 222, 243] : [206, 222, 241], q = (u, m, l) => Math.exp(-((u - m) / l) * ((u - m) / l));
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const i = y * W2 + x, r1 = x + 1 < W2 ? i + 1 : i, d1 = y + 1 < H2 ? i + W2 : i, v = (n[i] + n[r1] + n[d1] + n[Math.min(n.length - 1, d1 + 1)]) / 4;
+      const h01 = y / H2, u = x / W2 + (h01 - .6) * .16, f = .04 + .5 * Math.max(0, h01 - .35) + .34 * q(u, .24, .09) + .4 * q(u, .55, .08) + .5 * q(u, .97, .1) + .16 * q(u, .72, .08);
+      const t = Math.max(0, Math.min(1, (f - .42 + (.5 - v) * 1.1) * 4)) * .72 + Math.min(.28, f * .3); for (let z = 0; z < 3; z++) d[i * 4 + z] = A[z] + (B[z] - A[z]) * t; d[i * 4 + 3] = 246;
+    }
+    g.putImageData(im, 0, 0); tex = c;
   }
   function flake(any) {
-    const z = Math.random(); /* profondeur : 0 loin (petit, lent, pâle), 1 près */
-    return { x: Math.random() * W, y: any ? Math.random() * H : -8, z, r: 1.5 + z * 2, v: 20 + z * 34, a: .3 + z * .55, p: Math.random() * TAU, q: .5 + Math.random() * .7, t: Math.random() * TAU, s: Math.random() * 12 | 0 };
+    const z = Math.pow(Math.random(), 1.5); /* profondeur : 0 loin (petit, lent, pâle), 1 près */
+    return { x: Math.random() * W, y: any ? Math.random() * H : -8, z, r: 1.45 + z * 1.55, v: 23 + z * 36, a: .55 + z * .4, p: Math.random() * TAU, q: .5 + Math.random() * .7, t: Math.random() * TAU, s: Math.min(3, z * 4 | 0) * 3 + (Math.random() * 3 | 0) };
   }
   function size() {
     const nW = innerWidth, nH = innerHeight; if (nW === W && Math.abs(nH - H) < 1) return;
     const wasW = W; W = nW; H = nH; const d = Math.min(2, devicePixelRatio || 1);
     fall.width = Math.round(W * d); fall.height = Math.round(H * d); fx.setTransform(d, 0, 0, d, 0, 0);
     fall.style.width = W + 'px'; fall.style.height = H + 'px';
-    const n = W < 700 ? Math.round(35 + W / 70) : Math.round(Math.min(90, 60 + W / 64));
+    const n = Math.round(Math.max(40, Math.min(150, W * H / 4300))); /* même densité que la référence : environ 75 sur un téléphone */
     if (wasW !== W || flakes.length !== n) flakes = Array.from({ length: n }, () => flake(true));
   }
   /* Place la congère sur l’élément, en coordonnées de page (elle défile donc avec lui sans décalage) */
@@ -57,27 +68,29 @@ window.JG_NEIGE = function (o) {
     if (k === boxKey) return; boxKey = k; PL = pl; PR = pr;
     const old = h, ow = w; w = nw; h = new Float32Array(w + 1); top = new Float32Array(w + 1); base = new Float32Array(w + 1);
     rad = Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.height / 2, w / 2);
-    const s = Math.random() * 9;
+    const bo = (u, m, l) => Math.exp(-((u - m) / l) * ((u - m) / l));
     for (let x = 0; x <= w; x++) {
       const m = Math.min(x, w - x), c = m < rad ? rad - Math.sqrt(Math.max(0, rad * rad - (rad - m) * (rad - m))) : 0;
       base[x] = Math.min(c, rad * .5);
-      const u = x / w * 9; top[x] = hm * (.84 + .09 * Math.sin(u * .9 + s) + .05 * Math.sin(u * 2.1 + s * 2) + .02 * Math.sin(u * 4.7 + s));
+      const u = x / w; top[x] = hm * (.58 + .16 * bo(u, .08, .08) + .22 * bo(u, .43, .15) + .42 * bo(u, .79, .115) + .2 * bo(u, 1, .1));
       if (ow) h[x] = old[Math.round(x / w * ow)] || 0;
     }
     const cw = w + PL + PR, ch = PAD + PADB; pile.width = Math.round(cw * d); pile.height = Math.round(ch * d); pile.style.width = cw + 'px'; pile.style.height = ch + 'px';
-    px.setTransform(d, 0, 0, d, PL * d, PAD * d); if (o.still()) settle();
+    px.setTransform(d, 0, 0, d, PL * d, PAD * d); makeTex(); if (o.still()) settle();
   }
   function settle() { for (let x = 0; x <= w; x++) h[x] = top[x] * .75; }
-  function puff(x, y, vx, vy, n) {
-    for (let i = 0; i < n && bits.length < 90; i++) bits.push({ x: x + (Math.random() - .5) * 10, y: y - Math.random() * 6, vx: vx * (.4 + Math.random() * .8) + (Math.random() - .5) * 40, vy: vy * (.5 + Math.random()) - Math.random() * 30, r: 1 + Math.random() * 2.3, l: 1 });
+  function puff(x, y, vx, vy, n, sp) {
+    for (let i = 0; i < n && bits.length < 110; i++) bits.push({ x: x + (Math.random() - .5) * (sp || 9), y: y - Math.random() * 6, vx: vx * (.4 + Math.random() * .8) + (Math.random() - .5) * 90, vy: vy * (.5 + Math.random()) - Math.random() * 30, r: 1 + Math.random() * 2.1, e: .75 + Math.random() * .25, t: Math.random() * 3, l: 1 });
   }
+  /* Un flocon qui touche la congère s’y ajoute, à l’endroit exact */
+  function land(i, q) { for (let k = -14; k <= 14; k++) { const x = i + k; if (x >= 0 && x <= w) h[x] = Math.min(top[x] + .5, h[x] + q * .2 * Math.exp(-k * k / 40)); } }
   /* Balayage : la neige part sous le doigt ou la souris */
   function wipe(x0, x1, speed) {
-    const a = Math.min(x0, x1) - 14, b = Math.max(x0, x1) + 14; let sum = 0;
+    const a = Math.min(x0, x1) - 34, b = Math.max(x0, x1) + 34; let sum = 0;
     for (let x = Math.max(0, Math.ceil(a)); x <= Math.min(w, b); x++) {
-      const dd = Math.min(x - a, b - x) / 14, keep = dd >= 1 ? 0 : Math.pow(1 - dd, 2), was = h[x]; h[x] = Math.min(was, was * keep + .4); sum += was - h[x];
+      const dd = Math.min(1, Math.min(x - a, b - x) / 24), cap = .4 + top[x] * (1 - dd * dd * (3 - 2 * dd)), was = h[x]; h[x] = Math.min(was, cap); /* bords en pente douce : deux tas séparés */ sum += was - h[x];
     }
-    if (sum > 14) { const m = Math.max(0, Math.min(w, x1)); puff(m, base[Math.round(m)] - 6, Math.max(-160, Math.min(160, speed)), -45, Math.min(12, 2 + sum / 22)); }
+    if (sum > 10) { const m = Math.max(0, Math.min(w, x1)); puff(m, base[Math.round(m)] - 8, Math.max(-120, Math.min(120, speed)), -66, Math.min(9, 2 + sum / 34), 22); }
   }
   function move(cx, cy, down) {
     if (!w || pile.hidden || o.still() || o.busy()) { finger = null; return; }
@@ -100,47 +113,49 @@ window.JG_NEIGE = function (o) {
     const dx = Math.cos(b) * Math.sin(g), dy = Math.sin(b);
     tx = dx * Math.cos(a) + dy * Math.sin(a); ty = -dx * Math.sin(a) + dy * Math.cos(a);
   };
+  /* Secousse franche : la congère s’effondre d’un coup, avec des éclats */
+  let shakeT = 0;
+  const onShake = e => { const a = e.accelerationIncludingGravity; if (!a || off || !w || o.still()) return; const g = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = Date.now();
+    if (g > 24 && now - shakeT > 1500) { shakeT = now; for (let x = 8; x < w; x += 26) if (h[x] > 3) puff(x, base[x] - h[x] / 2, 0, -60, 3, 20); off = 1e-3; } };
   const D = window.DeviceOrientationEvent, needAsk = () => !!D && typeof D.requestPermission === 'function' && matchMedia('(pointer: coarse)').matches && !sensorOn;
   async function sensor(tap) {
     if (sensorOn) return true; if (!D || dead) return false;
     try {
       /* L’écoute démarre toujours : sans autorisation, l’iPhone n’envoie simplement rien (chute verticale) ; Android n’en demande pas. */
-      addEventListener('deviceorientation', onTilt, { passive: true });
+      addEventListener('deviceorientation', onTilt, { passive: true }); addEventListener('devicemotion', onShake, { passive: true });
       if (!tap || typeof D.requestPermission !== 'function') return false;
       if (await D.requestPermission() !== 'granted' || dead) return false; sensorOn = true; return true;
     } catch (x) { return false; }
   }
 
   function stepPile(dt) {
-    if (off) { off += dt; if (off >= OFF) { off = 0; h.fill(0); age = 0; } return; }
-    age += dt; const ang = Math.abs(gx) / Math.max(.2, gy); let sm = 0;
-    for (let x = 0; x <= w; x++) if (h[x] < top[x]) h[x] = Math.min(top[x], h[x] + top[x] / FILL * dt);
+    if (off) { off += dt; if (off >= OFF) { off = 0; h.fill(0); texX = 0; } return; }
+    const ang = Math.abs(gx) / Math.max(.2, gy); let sm = 0;
+    for (let x = 0; x <= w; x++) { const g = (pouring ? 1.4 : top[x]) - h[x]; if (g > 0 || !pouring) h[x] += g * (1 - Math.exp(-dt / TAUX)); }
     /* pentes adoucies : la neige tassée ne garde pas d’arête vive */
-    for (let k = 0; k < 2; k++) { sm = h[0]; for (let x = 1; x < w; x++) { const c = h[x]; if (Math.abs(sm + h[x + 1] - 2 * c) > .25) h[x] = c * .8 + (sm + h[x + 1]) * .1; sm = c; } }
+    for (let k = 0; k < 2; k++) { sm = h[0]; for (let x = 1; x < w; x++) { const c = h[x]; if (Math.abs(sm + h[x + 1] - 2 * c) > .02) h[x] = c * .6 + (sm + h[x + 1]) * .2; sm = c; } }
     /* inclinaison forte (≈ 30°) : tout glisse ; s’arrête sous ≈ 20° */
     if (!pouring && ang > .58) pouring = Math.sign(gx); else if (pouring && (ang < .36 || Math.sign(gx) !== pouring)) pouring = 0;
-    slide += ((pouring ? pouring * w * Math.min(1.3, .5 + ang * .4) : 0) - slide) * Math.min(1, dt * 4);
+    slide += ((pouring ? pouring * w * 2.3 : 0) - slide) * Math.min(1, dt * (pouring ? 1.1 : 6)); /* départ lent puis accélération : vidée en 1 s environ */
+    if (!pouring && !off) texX *= Math.exp(-dt / 3);
     if (Math.abs(slide) > 1) {
-      const n = new Float32Array(w + 1), v = slide * dt; let out = 0;
-      for (let x = 0; x <= w; x++) { const s = x - v, i = Math.floor(s), f = s - i, at = j => j < 0 || j > w ? 0 : Math.max(0, h[j] - 1.5); n[x] = Math.min(h[x], 1.5) + at(i) * (1 - f) + at(i + 1) * f; }
+      const n = new Float32Array(w + 1), v = slide * dt; let out = 0; texX = (texX + v * .8) % w;
+      for (let x = 0; x <= w; x++) { const s = x - v * (.5 + .5 * Math.min(1, h[x] / top[x])), i = Math.floor(s), f = s - i, at = j => j < 0 || j > w ? 0 : Math.max(0, h[j] - 1.5); n[x] = Math.min(h[x], 1.5) + at(i) * (1 - f) + at(i + 1) * f; }
       const end = v > 0 ? w : 0; for (let x = 0; x < Math.abs(v); x++) out += Math.max(0, h[Math.max(0, Math.min(w, end - Math.sign(v) * x))] - 1.8);
-      h = n; if (out > 12 && Math.random() < dt * 34) puff(end, base[end] - 5, Math.sign(v) * 60, 35, 2);
+      h = n; if (out > 12 && Math.random() < dt * 26) puff(end, base[end] - 3, Math.sign(v) * 16, 30, 2);
     }
   }
   function drawPile() {
     px.clearRect(-PAD, -PAD, w + PAD * 2, PAD + PADB); if (pile.hidden || !w) return;
     const k = off ? 1 - off / OFF : 1, ease = k * k * (3 - 2 * k), lean = Math.max(-.35, Math.min(.35, gx * .6));
-    const y = x => { const m = Math.min(x, w - x), e = Math.min(1, m / 15), t = Math.sqrt(1 - (1 - e) * (1 - e)); return base[x] - h[x] * t * ease * (1 + lean * (x / w * 2 - 1)); };
+    const y = x => { const m = Math.min(x, w - x), e = Math.min(1, m / Math.min(24, 8 + h[x])), t = Math.sqrt(1 - (1 - e) * (1 - e)); return base[x] - h[x] * t * ease * (1 + lean * (x / w * 2 - 1)); };
     px.globalAlpha = ease; px.beginPath(); px.moveTo(0, base[0] + 1);
     for (let x = 0; x <= w; x += 2) px.lineTo(x, y(x)); px.lineTo(w, base[w] + 1);
-    for (let x = w; x >= 0; x -= 3) { const c = Math.min(1, h[x] / 8); px.lineTo(x, base[x] + .6 + c * (1.6 + .9 * Math.sin(x / 31) + .5 * Math.sin(x / 13))); }
+    for (let x = w; x >= 0; x -= 3) { const c = Math.min(1, h[x] / 8); px.lineTo(x, base[x] + .6 + c * (3 + 1.2 * Math.sin(x / w * 11 + 2) + .6 * Math.sin(x / w * 23))); }
     px.closePath();
-    const g = px.createLinearGradient(0, -HMAX, 0, 5); g.addColorStop(0, light ? 'rgba(226,238,250,.92)' : 'rgba(240,247,255,.95)'); g.addColorStop(1, light ? 'rgba(203,222,243,.9)' : 'rgba(200,219,240,.92)'); px.fillStyle = g; px.fill();
-    const s = px.createLinearGradient(0, 0, w, 6); [[0, .3], [.2, 0], [.38, .22], [.5, 0], [.7, .12], [.85, .3], [1, .42]].forEach(q => s.addColorStop(q[0], 'rgba(172,203,236,' + q[1] + ')')); px.fillStyle = s; px.fill();
-    if (grain) { px.fillStyle = grain; px.fill(); }
-    if (light) { px.strokeStyle = 'rgba(150,180,214,.38)'; px.lineWidth = .7; px.beginPath(); for (let x = 1; x < w; x += 2) x === 1 ? px.moveTo(x, y(x)) : px.lineTo(x, y(x)); px.stroke(); }
+    px.save(); px.clip(); if (tex) { const o1 = texX, y0 = 14 - TH; px.drawImage(tex, o1, y0, w, TH); if (o1) { px.translate(o1 > 0 ? o1 : o1 + 2 * w, 0); px.scale(-1, 1); px.drawImage(tex, 0, y0, w, TH); } } px.restore();
     px.fillStyle = light ? '#C3DAF2' : '#DCEAF8';
-    for (const b of bits) { px.globalAlpha = Math.min(1, b.l * 1.6) * .9; px.beginPath(); px.arc(b.x, b.y, b.r, 0, TAU); px.fill(); }
+    for (const b of bits) { px.globalAlpha = Math.min(1, b.l * 1.6) * .9; px.beginPath(); px.ellipse(b.x, b.y, b.r, b.r * b.e, b.t, 0, TAU); px.fill(); }
     px.globalAlpha = 1;
   }
   function drawFall(dt) {
@@ -148,10 +163,10 @@ window.JG_NEIGE = function (o) {
     const sx = bx - scrollX, sy = by - scrollY;
     for (const f of flakes) {
       f.p += f.q * dt; f.t += dt * .4 * (f.q - .8); const oy = f.y;
-      f.x += (gx * f.v * 1.5 + Math.sin(f.p) * (5 + f.z * 7)) * dt; f.y += gy * f.v * dt;
+      f.x += (gx * f.v * 1.5 + Math.sin(f.p) * (3 + f.z * 4)) * dt; f.y += gy * f.v * dt;
       if (f.x < -10) f.x = W + 9; else if (f.x > W + 10) f.x = -9;
       const i = Math.round(f.x - sx), yy = i >= 0 && i <= w && !pile.hidden ? sy + base[i] - h[i] : 1e9;
-      if (f.y > H + 8 || (oy <= yy && f.y > yy)) { Object.assign(f, flake(false)); continue; }
+      if (f.y > H + 8 || (oy <= yy && f.y > yy)) { if (yy < 1e8 && f.y <= H + 8 && !off && !pouring) land(i, f.r); Object.assign(f, flake(false)); continue; }
       const d = f.r * 1.6 * 2; fx.globalAlpha = f.a; fx.save(); fx.translate(f.x, f.y); fx.rotate(f.t); fx.drawImage(sprites[f.s], -d / 2, -d / 2, d, d); fx.restore();
     }
     fx.globalAlpha = 1;
@@ -165,7 +180,7 @@ window.JG_NEIGE = function (o) {
     if (!hide) {
       const q = 1 - Math.exp(-dt * 5); gx += (tx - gx) * q; gy += (Math.max(.3, ty) - gy) * q;
       if (!o.still()) stepPile(dt);
-      for (let i = bits.length; i--;) { const b = bits[i]; b.vy += 190 * dt; b.vx += gx * 120 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.l -= dt * 1.1; if (b.l <= 0) bits.splice(i, 1); }
+      for (let i = bits.length; i--;) { const b = bits[i]; b.vy += 270 * dt; b.vx += gx * 120 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.l -= dt * 1.35; if (b.l <= 0) bits.splice(i, 1); }
       drawFall(dt); drawPile(); if (o.still()) return;
     }
     raf = requestAnimationFrame(tick);
@@ -178,7 +193,7 @@ window.JG_NEIGE = function (o) {
   let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => { place(); redraw(); }); const e = target(); if (e) ro.observe(e); ro.observe(document.body); }
   theme(); size(); place(); sensor(false); wake();
   return {
-    stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); fall.remove(); pile.remove(); },
+    stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); pile.remove(); },
     redraw, sensor, needAsk,
     state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, sensorOn, running: !!raf })
   };

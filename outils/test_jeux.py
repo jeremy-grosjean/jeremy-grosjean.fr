@@ -827,9 +827,13 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('.bootlog').click()")
     try: pg.wait_for_function("NT.state().max < 1", timeout=20000); fond = True
     except Exception: fond = False
+    pg.wait_for_function("NT.state().max > 4", timeout=60000)
+    pg.evaluate("window.dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))")
+    try: pg.wait_for_function("NT.state().max < 1", timeout=20000); secousse = True
+    except Exception: secousse = False
     pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile').length")
-    if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} restes={reste}')
-    else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic, puis se retire proprement')
+    if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
+    else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
     pg.evaluate("localStorage.removeItem('jg-a11y')")
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
