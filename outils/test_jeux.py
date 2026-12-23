@@ -3,7 +3,7 @@
 #   python3 outils/test_jeux.py --prod    teste la version en ligne (dist/, après outils/preparer.py),
 #                                         avec les en-têtes de sécurité du .htaccess (CSP, Trusted Types…)
 #   (nécessite : pip install playwright && python -m playwright install chromium)
-import functools, http.server, pathlib, re, sys, threading
+import time, functools, http.server, pathlib, re, sys, threading
 from pathlib import Path as _P
 POSTE = 'const POSTE = true;' in (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')  # lot 91 : mode « en poste »
 from playwright.sync_api import sync_playwright
@@ -815,21 +815,27 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('jg-a11y')")
     if neige != 'ok' and pg.evaluate("(()=>{const f=new Intl.DateTimeFormat('en-GB',{month:'2-digit',day:'2-digit',timeZone:'Europe/Paris'}).format(new Date()).split('/').reverse().join('-');return f>='12-01'||f<='01-03'})()"): erreurs.append(f'neige discrète : {neige}')
     # Lot 95 : congère sur la pastille, testée hors saison aussi (le module est lancé directement) : elle monte, se balaie, s'affaisse au clic, se vide par le côté incliné
+    # (attente faite côté Python : wait_for_function a besoin d'eval, interdit par la CSP de la version en ligne)
+    def attendre(cond, secondes):
+        fin = time.time() + secondes
+        while not pg.evaluate(cond):
+            if time.time() > fin: raise TimeoutError(cond)
+            pg.wait_for_timeout(100)
     pg.evaluate("localStorage.setItem('jg-a11y', JSON.stringify({season: false}))"); pg.goto(BASE + '/'); pg.wait_for_timeout(600)
     pg.evaluate("""(()=>{const l=document.createElement('div');l.id='neigeTest';l.className='season-fx winter';document.body.append(l);window.NT=JG_NEIGE({layer:l,target:()=>document.querySelector('.bootlog'),still:()=>false,busy:()=>false})})()""")
-    pg.wait_for_function("NT.state().max > 5", timeout=60000); n0 = pg.evaluate("NT.state()")
+    attendre("NT.state().max > 5", 60); n0 = pg.evaluate("NT.state()")
     bb = pg.evaluate("(()=>{const r=document.querySelector('.bootlog').getBoundingClientRect();return [r.x,r.y,r.width]})()")
     pg.mouse.move(bb[0] + bb[2] * .1, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .3, bb[1] - 4, steps=6); n1 = pg.evaluate("NT.state()"); pg.mouse.move(3, 3)
     pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:45,gamma:60}))")
-    try: pg.wait_for_function("NT.state().right < 3 && NT.state().gx > .4", timeout=30000); verse = True
+    try: attendre("NT.state().right < 3 && NT.state().gx > .4", 30); verse = True
     except Exception: verse = False
-    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:80,gamma:0}))"); pg.wait_for_function("NT.state().max > 4", timeout=60000)
+    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:80,gamma:0}))"); attendre("NT.state().max > 4", 60)
     pg.evaluate("document.querySelector('.bootlog').click()")
-    try: pg.wait_for_function("NT.state().max < 1", timeout=20000); fond = True
+    try: attendre("NT.state().max < 1", 20); fond = True
     except Exception: fond = False
-    pg.wait_for_function("NT.state().max > 4", timeout=60000)
+    attendre("NT.state().max > 4", 60)
     pg.evaluate("window.dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))")
-    try: pg.wait_for_function("NT.state().max < 1", timeout=20000); secousse = True
+    try: attendre("NT.state().max < 1", 20); secousse = True
     except Exception: secousse = False
     pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile').length")
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
