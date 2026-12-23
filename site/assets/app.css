@@ -1930,9 +1930,9 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 .neige-pile.off, .neige-pile[hidden] { display: none; }
 @media print { .neige-pile { display: none !important; } }
 /* un peu d'air au-dessus de la pastille pour la congère, quand l'écran est assez haut */
-@media (min-width: 561px) and (min-height: 740px) { .has-snow .stack .avail-wrap { margin-top: 1.55rem; } }
+@media (min-width: 561px) and (min-height: 740px) { .has-snow .stack .avail-wrap { margin-top: 1.9rem; } }
 /* téléphone : cette place est reprise sur les marges voisines, la page ne défile pas plus qu'avant */
-@media (max-width: 560px) and (min-height: 641px) { .has-snow .stack .avail-wrap { margin-top: 1.3rem; } .has-snow .stack .avail-wrap + .bootlog { margin-top: .4rem; } .has-snow .stack .cta { margin-top: .5rem; } .has-snow .stack .play-wrap { margin-top: 0; } .has-snow .stack .scores-m { margin-top: .2rem; } }
+@media (max-width: 560px) and (min-height: 641px) { .has-snow .stack .avail-wrap { margin-top: 1.65rem; } .has-snow .stack .typeline { line-height: 1.35; } .has-snow .stack .avail-wrap + .bootlog { margin-top: .4rem; } .has-snow .stack .cta { margin-top: .5rem; } .has-snow .stack .play-wrap { margin-top: 0; } .has-snow .stack .scores-m { margin-top: .2rem; } }
 .snow-bar { opacity: 0; }
 .snow-gap { stroke: var(--bg-1); stroke-width: 6; }
 .snow-btn[aria-pressed="false"] { color: var(--dim); }

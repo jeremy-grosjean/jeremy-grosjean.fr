@@ -7,9 +7,9 @@
    Aucune donnée ne quitte l’appareil. window.JG_NEIGE(options) renvoie { stop, redraw, sensor, needAsk }. */
 'use strict';
 window.JG_NEIGE = function (o) {
-  const COLS = { light: ['#A9BED6', '#A2BBD9', '#9BB8DC', '#94B4DD'], dark: ['#DCEAF8', '#C5D7E8', '#FFFFFF', '#B9D0E8'] };
+  const COLS = { light: ['#9DBBE0', '#9DBBE0', '#98B7DE', '#94B4DD'], dark: ['#DCEAF8', '#C5D7E8', '#FFFFFF', '#B9D0E8'] };
   /* Valeurs mesurées image par image sur la vidéo de référence (7 min 49) : montée rapide puis de plus en plus lente (constante 9 s) */
-  const HMAX = 22, TAUX = 9, PAD = 60, PADB = 90, OFF = .4, TH = 46;
+  const HMAX = 30, TAUX = 9, PAD = 60, PADB = 90, OFF = .4, TH = 54;
   const layer = o.layer, target = o.target, TAU = Math.PI * 2;
   const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); return c; };
   const fall = mk(), fx = fall.getContext('2d'), pile = mk(), px = pile.getContext('2d');
@@ -28,8 +28,8 @@ window.JG_NEIGE = function (o) {
   function makeSprites() {
     sprites = [];
     for (const c of COLS[light ? 'light' : 'dark']) for (let k = 0; k < 3; k++) {
-      const s = mk(), g = s.getContext('2d'), n = 7, r = []; s.width = s.height = 32; g.fillStyle = c; g.translate(16, 16);
-      for (let i = 0; i < n; i++) { const a = i / n * TAU, q = 10 * (.62 + Math.random() * .55); r.push([Math.cos(a) * q * 1.25, Math.sin(a) * q * .85]); }
+      const s = mk(), g = s.getContext('2d'), n = 8, bean = Math.random() * n | 0, r = []; s.width = s.height = 32; g.fillStyle = c; g.translate(16, 16);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU, q = 10.5 * (.8 + Math.random() * .4) * (i === bean ? .45 : 1); r.push([Math.cos(a) * q * 1.3, Math.sin(a) * q * .85]); } /* un creux : forme de haricot */
       g.beginPath(); for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!i) { const z = r[n - 1]; g.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); } g.quadraticCurveTo(a[0], a[1], m[0], m[1]); }
       g.fill(); sprites.push(s);
     }
@@ -39,17 +39,19 @@ window.JG_NEIGE = function (o) {
   function makeTex() {
     const c = mk(), k = 2, W2 = Math.max(2, w * k), H2 = TH * k; c.width = W2; c.height = H2; const g = c.getContext('2d'), im = g.createImageData(W2, H2), d = im.data;
     const n = new Float32Array(W2 * H2); for (let i = 0; i < n.length; i++) n[i] = Math.random();
-    const A = light ? [224, 235, 249] : [244, 249, 255], B = light ? [205, 222, 243] : [206, 222, 241], q = (u, m, l) => Math.exp(-((u - m) / l) * ((u - m) / l));
+    /* trois tons posés en points, jamais fondus, comme sur la référence */
+    const C = light ? [[244, 249, 255], [230, 240, 251], [208, 225, 246]] : [[250, 252, 255], [232, 241, 252], [206, 222, 241]], q = (u, m, l) => Math.exp(-((u - m) / l) * ((u - m) / l));
     for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
-      const i = y * W2 + x, r1 = x + 1 < W2 ? i + 1 : i, d1 = y + 1 < H2 ? i + W2 : i, v = (n[i] + n[r1] + n[d1] + n[Math.min(n.length - 1, d1 + 1)]) / 4;
-      const h01 = y / H2, u = x / W2 + (h01 - .6) * .16, f = .04 + .5 * Math.max(0, h01 - .35) + .34 * q(u, .24, .09) + .4 * q(u, .55, .08) + .5 * q(u, .97, .1) + .16 * q(u, .72, .08);
-      const t = Math.max(0, Math.min(1, (f - .42 + (.5 - v) * 1.1) * 4)) * .72 + Math.min(.28, f * .3); for (let z = 0; z < 3; z++) d[i * 4 + z] = A[z] + (B[z] - A[z]) * t; d[i * 4 + 3] = 246;
+      const i = y * W2 + x, r1 = x + 1 < W2 ? i + 1 : i, d1 = y + 1 < H2 ? i + W2 : i, L1 = x ? i - 1 : i, U1 = y ? i - W2 : i, v = (n[i] * 2 + n[r1] + n[d1] + n[L1] + n[U1]) / 6 - .5;
+      const h01 = Math.max(0, (y / H2 - .3) / .7), u = x / W2 + (h01 - .6) * .12;
+      const f = .12 + .5 * h01 + .34 * q(u, .27, .13) + .42 * q(u, .56, .09) + .6 * q(u, 1, .12) - .22 * q(u, .1, .07) - .12 * q(u, .42, .06) - .2 * q(u, .8, .06) + v * 1.05;
+      const c0 = C[f > .82 ? 2 : f > .36 ? 1 : 0]; for (let z = 0; z < 3; z++) d[i * 4 + z] = c0[z]; d[i * 4 + 3] = 255;
     }
     g.putImageData(im, 0, 0); tex = c;
   }
   function flake(any) {
     const z = Math.pow(Math.random(), 1.5); /* profondeur : 0 loin (petit, lent, pâle), 1 près */
-    return { x: Math.random() * W, y: any ? Math.random() * H : -8, z, r: 1.45 + z * 1.55, v: 23 + z * 36, a: .55 + z * .4, p: Math.random() * TAU, q: .5 + Math.random() * .7, t: Math.random() * TAU, s: Math.min(3, z * 4 | 0) * 3 + (Math.random() * 3 | 0) };
+    return { x: Math.random() * W, y: any ? Math.random() * H : -8, z, r: 1.45 + z * 1.55, v: 23 + z * 36, a: .82 + z * .18, p: Math.random() * TAU, q: .5 + Math.random() * .7, t: Math.random() * TAU, s: Math.min(3, z * 4 | 0) * 3 + (Math.random() * 3 | 0) };
   }
   function size() {
     const nW = innerWidth, nH = innerHeight; if (nW === W && Math.abs(nH - H) < 1) return;
@@ -151,13 +153,17 @@ window.JG_NEIGE = function (o) {
   function drawPile() {
     px.clearRect(-PAD, -PAD, w + PAD * 2, PAD + PADB); if (pile.hidden || !w) return;
     const k = off ? 1 - off / OFF : 1, ease = k * k * (3 - 2 * k), lean = Math.max(-.35, Math.min(.35, gx * .6));
-    const y = x => { const m = Math.min(x, w - x), e = Math.min(1, m / Math.min(24, 8 + h[x])), t = Math.sqrt(1 - (1 - e) * (1 - e)); return base[x] - h[x] * t * ease * (1 + lean * (x / w * 2 - 1)); };
+    /* bouts arrondis : la neige épaisse forme un dôme qui descend sur le côté ; la neige fine suit simplement le bord */
+    const y = x => { const m = Math.min(x, w - x), e = Math.min(1, m / Math.min(24, 8 + h[x])), t = Math.sqrt(1 - (1 - e) * (1 - e)), hh = h[x] * (1 + lean * (x / w * 2 - 1)) / (1 + Math.abs(lean)) * ease, c = Math.min(1, hh / 10);
+      return (base[x] - hh * t) * (1 - c) + (base[0] - (hh + base[0]) * t) * c; };
     px.globalAlpha = ease; px.beginPath(); px.moveTo(0, base[0] + 1);
     for (let x = 0; x <= w; x += 2) px.lineTo(x, y(x)); px.lineTo(w, base[w] + 1);
-    for (let x = w; x >= 0; x -= 3) { const c = Math.min(1, h[x] / 8); px.lineTo(x, base[x] + .6 + c * (3 + 1.2 * Math.sin(x / w * 11 + 2) + .6 * Math.sin(x / w * 23))); }
+    for (let x = w; x >= 0; x -= 3) { const c = Math.min(1, h[x] / 8); px.lineTo(x, base[x] + .6 + c * Math.min(1, rad / 21) * (5 + 1.5 * Math.sin(x / w * 11 + 2) + .6 * Math.sin(x / w * 23)) * Math.min(1, .4 + Math.min(x, w - x) / 30)); }
     px.closePath();
+    /* ombre très légère : elle détache la neige du fond bleuté du site (l’application de référence a un fond blanc) */
+    if (light) { px.lineJoin = 'round'; px.strokeStyle = '#5C80AC'; for (const [q, a] of [[9, .035], [6, .05], [3.5, .07], [1.6, .1]]) { px.globalAlpha = a * ease; px.lineWidth = q; px.stroke(); } px.globalAlpha = ease; }
     px.save(); px.clip(); if (tex) { const o1 = texX, y0 = 14 - TH; px.drawImage(tex, o1, y0, w, TH); if (o1) { px.translate(o1 > 0 ? o1 : o1 + 2 * w, 0); px.scale(-1, 1); px.drawImage(tex, 0, y0, w, TH); } } px.restore();
-    px.fillStyle = light ? '#C3DAF2' : '#DCEAF8';
+    px.fillStyle = light ? '#C6DBF3' : '#DCEAF8';
     for (const b of bits) { px.globalAlpha = Math.min(1, b.l * 1.6) * .9; px.beginPath(); px.ellipse(b.x, b.y, b.r, b.r * b.e, b.t, 0, TAU); px.fill(); }
     px.globalAlpha = 1;
   }

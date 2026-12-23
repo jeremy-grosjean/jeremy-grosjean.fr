@@ -3415,7 +3415,7 @@
   function snowFx(layer) {
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
-    snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 3 : 22; },
+    snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
       still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   function snowUI() {

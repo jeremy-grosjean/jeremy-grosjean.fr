@@ -58,5 +58,6 @@
   "neige recalée sur la vidéo de référence : montée mesurée, deux tas quand on balaie, vidage par le côté en une seconde, secousse, texture aquarelle et place réservée au-dessus de la pastille, dans la même page sans défilement": "Neige plus réaliste : elle s’accumule, se balaie en deux tas, glisse quand on incline le téléphone et tombe quand on le secoue",
   "test de la neige compatible avec la version en ligne : l’attente ne passe plus par eval, interdit par la politique de sécurité du site": "Correction interne d’un test automatique, sans changement visible",
   "accueil : la page ne s’élargit plus un court instant pendant que le nom se décode sur téléphone (défaut ancien, sans lien avec la neige), avec des tests qui provoquent le cas": "Téléphone : la page ne bouge plus de côté pendant l’animation du nom",
-  "neige : la congère ne se vide plus sans fin quand le téléphone est tenu presque à plat, et ne peut plus être coupée par Safari": "iPhone : la neige se pose bien sur la pastille de disponibilité"
+  "neige : la congère ne se vide plus sans fin quand le téléphone est tenu presque à plat, et ne peut plus être coupée par Safari": "iPhone : la neige se pose bien sur la pastille de disponibilité",
+  "neige : aspect refait d’après trois vidéos comparées au pixel : texture en points à trois tons, bouts arrondis, couche plus haute et plus lumineuse, flocons d’un bleu franc en forme de haricot": "Neige : texture poudreuse, couche plus haute et plus lumineuse, flocons mieux dessinés"
 }
