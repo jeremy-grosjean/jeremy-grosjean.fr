@@ -14,7 +14,9 @@ window.JG_NEIGE = function (o) {
   const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); return c; };
   const fall = mk(), fx = fall.getContext('2d'), pile = mk(), px = pile.getContext('2d');
   if (!fx || !px) return null;
-  pile.className = 'neige-pile'; layer.append(fall); document.body.append(pile);
+  /* la bande coupe tout ce qui dépasserait à droite, même un instant (police qui se charge, écran tourné) */
+  const zone = document.createElement('div'); zone.className = 'neige-zone'; zone.setAttribute('aria-hidden', 'true');
+  pile.className = 'neige-pile'; layer.append(fall); zone.append(pile); document.body.append(zone);
 
   let W = 0, H = 0, raf = 0, last = 0, dead = false, light = true, themeT = 0;
   let flakes = [], sprites = [], bits = [], tex = null, texX = 0;
@@ -193,7 +195,7 @@ window.JG_NEIGE = function (o) {
   let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => { place(); redraw(); }); const e = target(); if (e) ro.observe(e); ro.observe(document.body); }
   theme(); size(); place(); sensor(false); wake();
   return {
-    stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); pile.remove(); },
+    stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
     redraw, sensor, needAsk,
     state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, sensorOn, running: !!raf })
   };

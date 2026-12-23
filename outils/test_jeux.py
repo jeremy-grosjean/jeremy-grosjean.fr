@@ -837,7 +837,15 @@ with sync_playwright() as p:
     pg.evaluate("window.dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))")
     try: attendre("NT.state().max < 1", 20); secousse = True
     except Exception: secousse = False
-    pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile').length")
+    # toile mal placée exprès : la page ne doit jamais déborder à droite
+    large = pg.evaluate("(()=>{const c=[...document.querySelectorAll('.neige-pile')].pop();c.style.left=(innerWidth-40)+'px';return document.documentElement.scrollWidth-innerWidth})()")
+    if large > 0: erreurs.append(f'neige discrète : la page déborde de {large} px quand la toile est mal placée')
+    # Nom en cours de décodage avec les lettres les plus larges : la page ne déborde pas, même sur un petit téléphone
+    for lw in (320, 390):
+        pn = nav.new_page(viewport={'width': lw, 'height': 844}); suivre(pn, f'nom large {lw}'); pn.goto(BASE + '/'); pn.wait_for_timeout(2500)
+        large = pn.evaluate("(()=>{document.getElementById('nameFx').textContent='MWMWMWMWMWMWMWM';return document.documentElement.scrollWidth-innerWidth})()"); pn.close()
+        if large > 0: erreurs.append(f'{lw}px : la page déborde de {large} px pendant le décodage du nom')
+    pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile, .neige-zone').length")
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
     else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
     pg.evaluate("localStorage.removeItem('jg-a11y')")

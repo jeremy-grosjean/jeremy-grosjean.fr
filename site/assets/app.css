@@ -714,7 +714,8 @@ html:lang(ko) .gl-list, html:lang(ko) .gl-tip, html:lang(ko) .ph-mail, html:lang
 html, body { height: auto; min-height: 100%; }
 body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; }
 body.playing { overflow: hidden; touch-action: none; }
-main { flex: 1 0 auto; min-height: 0;
+/* Lot 97 : pendant que le nom se décode, des lettres larges ne peuvent plus élargir la page */
+main { flex: 1 0 auto; min-height: 0; grid-template-columns: minmax(0, 1fr); overflow-x: clip; overflow-y: visible;
   padding: calc(max(1rem, env(safe-area-inset-top)) + 4rem) max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left)); }
 body.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.2rem); }
 .clock, .topbar { position: absolute; }
@@ -1924,7 +1925,8 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 /* Lot 95 : neige discrète (toiles dessinées par neige.js) */
 .season-fx canvas { position: absolute; inset: 0; }
 #seasonFx.winter { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
-.neige-pile { position: absolute; z-index: 1; pointer-events: none; transition: opacity .2s ease; }
+.neige-zone { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 0; overflow-x: clip; overflow-y: visible; pointer-events: none; }
+.neige-pile { position: absolute; pointer-events: none; transition: opacity .2s ease; }
 .neige-pile.off, .neige-pile[hidden] { display: none; }
 @media print { .neige-pile { display: none !important; } }
 /* un peu d'air au-dessus de la pastille pour la congère, quand l'écran est assez haut */
