@@ -14,7 +14,8 @@ window.JG_NEIGE = function (o) {
   const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); return c; };
   const fall = mk(), fx = fall.getContext('2d'), pile = mk(), px = pile.getContext('2d');
   if (!fx || !px) return null;
-  /* la bande coupe tout ce qui dépasserait à droite, même un instant (police qui se charge, écran tourné) */
+  /* la bande, exactement à la hauteur de la congère, coupe tout ce qui dépasserait à droite, même un instant.
+     (« overflow-x: clip » est à éviter : Safari peut couper aussi en hauteur) */
   const zone = document.createElement('div'); zone.className = 'neige-zone'; zone.setAttribute('aria-hidden', 'true');
   pile.className = 'neige-pile'; layer.append(fall); zone.append(pile); document.body.append(zone);
 
@@ -66,7 +67,7 @@ window.JG_NEIGE = function (o) {
     /* la toile ne dépasse jamais de la page (pas de défilement horizontal) */
     const dw = document.documentElement.clientWidth, pl = Math.max(0, Math.min(PAD, Math.floor(nx))), pr = Math.max(0, Math.min(PAD, Math.floor(dw - nx - nw - 1)));
     const hm = Math.max(7, Math.min(HMAX, o.room ? o.room(r) : HMAX)), k = nw + '|' + Math.round(r.height) + '|' + d + '|' + Math.round(hm) + '|' + pl + '|' + pr;
-    if (nx !== bx || pl !== PL || ny !== by || !boxKey) { bx = nx; by = ny; pile.style.left = (bx - pl) + 'px'; pile.style.top = (by - PAD) + 'px'; }
+    if (nx !== bx || pl !== PL || ny !== by || !boxKey) { bx = nx; by = ny; pile.style.left = (bx - pl) + 'px'; zone.style.top = (by - PAD) + 'px'; zone.style.height = (PAD + PADB) + 'px'; }
     if (k === boxKey) return; boxKey = k; PL = pl; PR = pr;
     const old = h, ow = w; w = nw; h = new Float32Array(w + 1); top = new Float32Array(w + 1); base = new Float32Array(w + 1);
     rad = Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.height / 2, w / 2);
@@ -136,8 +137,8 @@ window.JG_NEIGE = function (o) {
     for (let x = 0; x <= w; x++) { const g = (pouring ? 1.4 : top[x]) - h[x]; if (g > 0 || !pouring) h[x] += g * (1 - Math.exp(-dt / TAUX)); }
     /* pentes adoucies : la neige tassée ne garde pas d’arête vive */
     for (let k = 0; k < 2; k++) { sm = h[0]; for (let x = 1; x < w; x++) { const c = h[x]; if (Math.abs(sm + h[x + 1] - 2 * c) > .02) h[x] = c * .6 + (sm + h[x + 1]) * .2; sm = c; } }
-    /* inclinaison forte (≈ 30°) : tout glisse ; s’arrête sous ≈ 20° */
-    if (!pouring && ang > .58) pouring = Math.sign(gx); else if (pouring && (ang < .36 || Math.sign(gx) !== pouring)) pouring = 0;
+    /* inclinaison forte (≈ 30°) : tout glisse ; s’arrête sous ≈ 20° ; téléphone posé presque à plat : rien ne glisse */
+    if (!pouring && ang > .58 && Math.abs(gx) > .44) pouring = Math.sign(gx); else if (pouring && (ang < .36 || Math.abs(gx) < .3 || Math.sign(gx) !== pouring)) pouring = 0;
     slide += ((pouring ? pouring * w * 2.3 : 0) - slide) * Math.min(1, dt * (pouring ? 1.1 : 6)); /* départ lent puis accélération : vidée en 1 s environ */
     if (!pouring && !off) texX *= Math.exp(-dt / 3);
     if (Math.abs(slide) > 1) {

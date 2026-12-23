@@ -892,6 +892,8 @@
     (function step() {
       const n = (s / 3) | 0;
       nameFx.textContent = full.split('').map((ch, i) => (i < n || ch === ' ') ? ch : CH[(Math.random() * CH.length) | 0]).join('');
+      /* lettres trop larges pour l'écran : on ne garde que des signes étroits pour cette image */
+      if (nameFx.getBoundingClientRect().right > document.documentElement.clientWidth - 6) nameFx.textContent = full.split('').map((ch, i) => (i < n || ch === ' ') ? ch : '!-/[]1'[(Math.random() * 6) | 0]).join('');
       if (s++ < steps) setTimeout(step, 28); else { nameFx.textContent = full; done(); }
     })();
   }

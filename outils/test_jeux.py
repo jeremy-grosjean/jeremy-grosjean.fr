@@ -840,11 +840,20 @@ with sync_playwright() as p:
     # toile mal placée exprès : la page ne doit jamais déborder à droite
     large = pg.evaluate("(()=>{const c=[...document.querySelectorAll('.neige-pile')].pop();c.style.left=(innerWidth-40)+'px';return document.documentElement.scrollWidth-innerWidth})()")
     if large > 0: erreurs.append(f'neige discrète : la page déborde de {large} px quand la toile est mal placée')
-    # Nom en cours de décodage avec les lettres les plus larges : la page ne déborde pas, même sur un petit téléphone
+    # Téléphone presque à plat, à peine penché : la congère reste (elle se vidait sans fin sur iPhone)
+    pg.evaluate("window.__plat=setInterval(()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:5,gamma:12})),50)")
+    try: attendre("NT.state().max > 9", 60)
+    except Exception: erreurs.append('neige discrète : la congère se vide quand le téléphone est posé à plat')
+    pg.evaluate("clearInterval(window.__plat)")
+    # Nom en cours de décodage avec la lettre la plus large : la page ne déborde pas, même sur un petit téléphone
     for lw in (320, 390):
-        pn = nav.new_page(viewport={'width': lw, 'height': 844}); suivre(pn, f'nom large {lw}'); pn.goto(BASE + '/'); pn.wait_for_timeout(2500)
-        large = pn.evaluate("(()=>{document.getElementById('nameFx').textContent='MWMWMWMWMWMWMWM';return document.documentElement.scrollWidth-innerWidth})()"); pn.close()
+        pn = nav.new_page(viewport={'width': lw, 'height': 844}); suivre(pn, f'nom large {lw}')
+        pn.add_init_script("{const a=Math.random;Math.random=()=>performance.now()<4000?.905:a();window.LG=0;const f=()=>{if(document.body)LG=Math.max(LG,document.documentElement.scrollWidth-innerWidth);requestAnimationFrame(f)};f()}")
+        pn.goto(BASE + '/'); pn.wait_for_timeout(3000); large = pn.evaluate('LG'); pn.close()
         if large > 0: erreurs.append(f'{lw}px : la page déborde de {large} px pendant le décodage du nom')
+    # Safari coupe aussi en hauteur avec « overflow-x: clip » : la bande doit donc contenir toute la congère
+    bande = pg.evaluate("(()=>{const p=[...document.querySelectorAll('.neige-pile')].pop(),a=p.getBoundingClientRect(),z=p.parentNode,b=z.getBoundingClientRect(),c=getComputedStyle(z);return b.top<=a.top+1&&b.bottom>=a.bottom-1&&b.height>100&&c.overflowX==='hidden'&&c.overflowY==='hidden'})()")
+    if not bande: erreurs.append('neige discrète : la bande coupe la congère (elle pourrait être invisible dans Safari)')
     pg.evaluate("NT.stop()"); reste = pg.evaluate("document.querySelectorAll('.neige-pile, .neige-zone').length")
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
     else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
