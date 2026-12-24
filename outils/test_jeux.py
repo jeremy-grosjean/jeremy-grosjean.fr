@@ -825,7 +825,11 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{const l=document.createElement('div');l.id='neigeTest';l.className='season-fx winter';document.body.append(l);window.NT=JG_NEIGE({layer:l,target:()=>document.querySelector('.bootlog'),still:()=>false,busy:()=>false})})()""")
     attendre("NT.state().max > 5", 60); n0 = pg.evaluate("NT.state()")
     bb = pg.evaluate("(()=>{const r=document.querySelector('.bootlog').getBoundingClientRect();return [r.x,r.y,r.width]})()")
-    pg.mouse.move(bb[0] + bb[2] * .1, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .3, bb[1] - 4, steps=6); n1 = pg.evaluate("NT.state()"); pg.mouse.move(3, 3)
+    pg.mouse.move(bb[0] + bb[2] * .1, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .3, bb[1] - 4, steps=6); n1 = pg.evaluate("NT.state()")
+    if not (n1['bits'] > 0 and n1['wind'] > 0): erreurs.append(f'neige discrète : balayée vers la droite, elle ne part pas à droite {n1}')
+    pg.mouse.move(3, 3); pg.wait_for_timeout(2200)
+    pg.mouse.move(bb[0] + bb[2] * .9, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .7, bb[1] - 4, steps=6); n2 = pg.evaluate("NT.state()"); pg.mouse.move(3, 3)
+    if not (n2['bits'] > 0 and n2['wind'] < 0): erreurs.append(f'neige discrète : balayée vers la gauche, elle ne part pas à gauche {n2}')
     pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:45,gamma:60}))")
     try: attendre("NT.state().right < 3 && NT.state().gx > .4", 30); verse = True
     except Exception: verse = False
