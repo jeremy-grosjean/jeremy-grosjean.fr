@@ -862,6 +862,28 @@ with sync_playwright() as p:
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
     else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
     pg.evaluate("localStorage.removeItem('jg-a11y')")
+    # Lot 105 : la neige chassée part entièrement, tombe en bas de la page, puis quelqu'un la dégage (à la pelle, ou au chasse-neige s'il y en a trop)
+    ch = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); ph = ch.new_page(); ph.on('pageerror', lambda e: erreurs.append(f'hiver : {e}'))
+    ph.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}})")
+    ph.goto(BASE + '/'); ph.wait_for_timeout(9000); etat = lambda: ph.evaluate("NT.state()"); e0 = etat()
+    incline = lambda a: ph.evaluate("a=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:50,gamma:a}))", a)
+    def attendre(cond, s):
+        fin = time.time() + s
+        while time.time() < fin:
+            if cond(): return True
+            ph.wait_for_timeout(40)
+        return False
+    if not e0['bas'] or e0['volume'] < 1000: erreurs.append(f'hiver : départ {e0}')
+    else:
+        incline(50); nue = attendre(lambda: etat()['volume'] == 0, 12); incline(0); sol1 = attendre(lambda: etat()['bas']['moyenne'] > e0['bas']['moyenne'] + 2, 8)
+        ph.mouse.click(200, 5); ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,70)"); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 12)
+        propre = pelle and attendre(lambda: not etat()['bas']['acteur'], 60) and etat()['bas']['moyenne'] < 4
+        ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,900)"); camion = attendre(lambda: etat()['bas']['acteur'] == 'chasse', 12); net = camion and attendre(lambda: not etat()['bas']['acteur'], 40) and etat()['bas']['moyenne'] < 4
+        revient = etat()['volume'] > 500; clic = ph.evaluate("getComputedStyle(document.querySelector('.hiver-avant')).pointerEvents") == 'none'
+        ph.evaluate("NT.stop()"); vide = ph.evaluate("document.querySelectorAll('.hiver-avant,.hiver-sol').length") == 0
+        if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
+        else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle et le chasse-neige la dégagent')
+    ch.close()
     # Lot 102 : recherche, atelier (chargé à la demande), favoris, thème en cercle, confettis, pétales, rangement
     pa = nav.new_page(viewport={'width': 390, 'height': 844}); attendu = []
     pa.on('pageerror', lambda e: erreurs.append(f'atelier : {e}'))

@@ -3,7 +3,8 @@
    - doigt ou souris dans la congère : la neige est poussée dans le sens du geste, s’amasse devant, puis retombe en gerbe du même côté ;
    - clic, toucher ou focus sur l’élément : toute la congère s’affaisse (400 ms), puis se reforme ;
    - téléphone secoué : la congère tombe d’un coup ;
-   - téléphone incliné : les flocons suivent la gravité ; fortement incliné, la congère glisse et se vide par le côté.
+   - téléphone incliné : les flocons suivent la gravité ; fortement incliné, la congère glisse d’un bloc et se vide entièrement par le côté, puis repart de zéro ;
+   - la neige chassée tombe jusqu’en bas de la page (voir hiver.js, chargé à la demande).
    Aucune donnée ne quitte l’appareil. window.JG_NEIGE(options) renvoie { stop, redraw, sensor, needAsk }. */
 'use strict';
 window.JG_NEIGE = function (o) {
@@ -23,6 +24,7 @@ window.JG_NEIGE = function (o) {
   let flakes = [], sprites = [], bits = [], tex = null, texX = 0;
   let w = 0, h = [], top = [], base = [], rad = 0, boxKey = '', bx = 0, by = 0, off = 0;
   let PL = PAD, PR = PAD, gx = 0, gy = 1, tx = 0, ty = 1, slide = 0, pouring = 0, sensorOn = false, finger = null, owed = 0;
+  let bas = null, bloc = null, dec = 0, vit = 0, vide = 0, flot = 0, vidange = 0; /* bas de page ; bloc qui glisse ; pause quand tout est parti */
 
   /* Flocons irréguliers dessinés une seule fois, puis recopiés (rapide sur téléphone) */
   function makeSprites() {
@@ -84,31 +86,38 @@ window.JG_NEIGE = function (o) {
     px.setTransform(d, 0, 0, d, PL * d, PAD * d); makeTex(); if (o.still()) settle();
   }
   function settle() { for (let x = 0; x <= w; x++) h[x] = top[x] * .75; }
-  function puff(x, y, vx, vy, n, sp) {
-    for (let i = 0; i < n && bits.length < 110; i++) bits.push({ x: x + (Math.random() - .5) * (sp || 9), y: y - Math.random() * 6, vx: vx * (.4 + Math.random() * .8) + (Math.random() - .5) * 90, vy: vy * (.5 + Math.random()) - Math.random() * 30, r: 1 + Math.random() * 2.1, e: .75 + Math.random() * .25, t: Math.random() * 3, l: 1 });
+  function puff(x, y, vx, vy, n, sp, vol) {
+    for (let i = 0; i < n && bits.length < 150; i++) bits.push({ vol: (vol || 0) / n, x: x + (Math.random() - .5) * (sp || 9), y: y - Math.random() * 6, vx: vx * (.4 + Math.random() * .8) + (Math.random() - .5) * 90, vy: vy * (.5 + Math.random()) - Math.random() * 30, r: 1 + Math.random() * 2.1, e: .75 + Math.random() * .25, t: Math.random() * 3, l: 1 });
   }
   /* Un flocon qui touche la congère s’y ajoute, à l’endroit exact */
   function land(i, q) { for (let k = -14; k <= 14; k++) { const x = i + k; if (x >= 0 && x <= w) h[x] = Math.min(top[x] + .5, h[x] + q * .2 * Math.exp(-k * k / 40)); } }
   /* Balayage : la neige part dans le sens du geste. Une partie s’amasse devant le doigt (comme devant une pelle), le reste
      s’envole du même côté puis retombe ; arrivée au bout, elle bascule dans le vide. */
   function wipe(x0, x1, speed) {
-    const s = Math.sign(x1 - x0), back = s ? 24 : 26, front = s ? 12 : 26, a = Math.min(x0, x1) - (s < 0 ? front : back), b = Math.max(x0, x1) + (s < 0 ? back : front); let sum = 0;
+    const s = Math.sign(x1 - x0), back = s ? 24 : 26, front = s ? 12 : 26, bord = 34; let a = Math.min(x0, x1) - (s < 0 ? front : back), b = Math.max(x0, x1) + (s < 0 ? back : front), sum = 0;
+    if (a < bord) a = -40; if (b > w - bord) b = w + 40; /* près d’un bout, tout part */
     for (let x = Math.max(0, Math.ceil(a)); x <= Math.min(w, b); x++) {
-      const dl = Math.min(1, (x - a) / (s < 0 ? 10 : 22)), dr = Math.min(1, (b - x) / (s > 0 ? 10 : 22)), dd = Math.min(dl, dr), cap = .4 + top[x] * (1 - dd * dd * (3 - 2 * dd)), was = h[x];
+      const dl = Math.min(1, (x - a) / (s < 0 ? 10 : 22)), dr = Math.min(1, (b - x) / (s > 0 ? 10 : 22)), dd = Math.min(dl, dr), cap = top[x] * (1 - dd * dd * (3 - 2 * dd)), was = h[x];
       h[x] = Math.min(was, cap); sum += was - h[x];
     }
-    if (!s) { if (sum > 40) spray(x1, 0, 0, 3); return; }
+    if (bas) bas.frotte(x1 + bx, Math.min(1, .25 + Math.abs(speed) / 1100) * Math.min(1, .25 + sum / 160), false);
+    if (!s) { flot += sum; if (sum > 40) { spray(x1, 0, 0, 3, null, flot); flot = 0; } return; }
     /* bourrelet poussé devant le doigt : la hauteur est limitée, le surplus s’envole */
     let give = sum * .62, over = sum - give; const c = x1 + s * 26, G = 14, n = G * Math.sqrt(TAU);
     for (let k = -34; k <= 34; k++) { const x = Math.round(c + k), q = give / n * Math.exp(-k * k / (2 * G * G)); if (x < 0 || x > w) { over += q; continue; } const m = Math.max(h[x], top[x] * 1.1), v = Math.min(m, h[x] + q); over += h[x] + q - v; h[x] = v; }
-    owed = Math.min(400, owed + over); const k = Math.min(14, owed / 26 | 0); if (k) { owed -= k * 26; spray(x1, s, Math.min(900, Math.abs(speed)), k, x0); }
+    flot += over; owed = Math.min(400, owed + over); const k = Math.min(14, owed / 26 | 0); if (k) { owed -= k * 26; spray(x1, s, Math.min(900, Math.abs(speed)), k, x0, flot); flot = 0; }
+    /* presque tout est parti : les derniers restes tombent aussi */
+    let reste = 0, plein = 0; for (let x = 0; x <= w; x++) { reste += h[x]; plein += top[x]; } if (reste < plein * .07 && sum > 3) vidange = s;
   }
+  const volume = () => { let v = 0; for (let x = 0; x <= w; x++) v += h[x]; return v; };
+  /* Tout tombe d’un coup, sur toute la largeur */
+  function lache(n, vy) { const v = volume() + flot; flot = 0; if (v < 4) return; for (let i = 0; i < n; i++) { const x = (i + Math.random()) / n * w, q = Math.round(x); puff(x, base[q] - h[q] / 2, 0, vy || 20, 1, 6, v / n); } }
   /* Gerbe : chaque éclat garde l’élan du geste, freiné par l’air, puis tombe */
-  function spray(x1, s, sp, n, x0) {
+  function spray(x1, s, sp, n, x0, vol) {
     const f = 80 + sp * .42;
-    for (let i = 0; i < n && bits.length < 130; i++) {
+    for (let i = 0; i < n && bits.length < 150; i++) {
       const u = Math.random(), x = Math.max(0, Math.min(w, (x0 == null ? x1 : x1 + (x0 - x1) * u * .8) + s * (6 + Math.random() * 14))), q = Math.round(x), p = Math.pow(Math.random(), 1.6);
-      bits.push({ x, y: base[q] - 3 - Math.random() * Math.max(6, h[q]), vx: s * f * (.35 + Math.random() * .85) + (s ? 0 : (Math.random() - .5) * 60), vy: -(18 + Math.random() * (40 + sp * .09)), r: .9 + p * 2.4, e: .7 + Math.random() * .3, t: Math.random() * 3, w: (s || 1) * (2 + Math.random() * 5), d: .7 + (1 - p) * .9, l: 1.35 });
+      bits.push({ vol: (vol || 0) / n, x, y: base[q] - 3 - Math.random() * Math.max(6, h[q]), vx: s * f * (.35 + Math.random() * .85) + (s ? 0 : (Math.random() - .5) * 60), vy: -(18 + Math.random() * (40 + sp * .09)), r: .9 + p * 2.4, e: .7 + Math.random() * .3, t: Math.random() * 3, w: (s || 1) * (2 + Math.random() * 5), d: .7 + (1 - p) * .9, l: 1.35 });
     }
   }
   
@@ -138,7 +147,7 @@ window.JG_NEIGE = function (o) {
   /* Secousse franche : la congère s’effondre d’un coup, avec des éclats */
   let shakeT = 0;
   const onShake = e => { const a = e.accelerationIncludingGravity; if (!a || off || !w || o.still()) return; const g = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = Date.now();
-    if (g > 24 && now - shakeT > 1500) { shakeT = now; for (let x = 8; x < w; x += 26) if (h[x] > 3) puff(x, base[x] - h[x] / 2, 0, -60, 3, 20); off = 1e-3; } };
+    if (g > 24 && now - shakeT > 1500) { shakeT = now; for (let x = 8; x < w; x += 26) if (h[x] > 3) puff(x, base[x] - h[x] / 2, 0, -60, 3, 20); if (bas) bas.frotte(bx + w / 2, 1, true); off = 1e-3; } };
   const D = window.DeviceOrientationEvent, needAsk = () => !!D && typeof D.requestPermission === 'function' && matchMedia('(pointer: coarse)').matches && !sensorOn;
   async function sensor(tap) {
     if (sensorOn) return true; if (!D || dead) return false;
@@ -151,21 +160,28 @@ window.JG_NEIGE = function (o) {
   }
 
   function stepPile(dt) {
-    if (off) { off += dt; if (off >= OFF) { off = 0; h.fill(0); texX = 0; } return; }
-    const ang = Math.abs(gx) / Math.max(.2, gy); let sm = 0;
-    for (let x = 0; x <= w; x++) { const g = (pouring ? 1.4 : top[x]) - h[x]; if (g > 0 || !pouring) h[x] += g * (1 - Math.exp(-dt / TAUX)); }
+    if (off) { if (off < .002) lache(34); off += dt; if (off >= OFF) { off = 0; h.fill(0); texX = 0; vide = .5; } return; }
+    const ang = Math.abs(gx) / Math.max(.2, gy);
+    if (vidange) { let v = 0; for (let x = 0; x <= w; x++) { const q = h[x] * (1 - Math.exp(-dt * 16)); h[x] -= q; v += q; if (h[x] < .12) h[x] = 0; } flot += v; if (volume() < 6) { h.fill(0); spray(w / 2, vidange, 120, 3, vidange > 0 ? 0 : w, flot); flot = 0; vidange = 0; vide = .7; } return; }
+    /* inclinaison forte (≈ 30°) : la congère part d’un bloc ; s’arrête sous ≈ 20° ; téléphone posé presque à plat : rien ne glisse */
+    if (!bloc && ang > .58 && Math.abs(gx) > .44 && volume() > w * 3) { bloc = Float32Array.from(h); dec = vit = 0; pouring = Math.sign(gx); }
+    if (bloc) { glisse(dt, ang); return; }
+    if (vide > 0) { vide -= dt; return; }
+    let sm = 0;
+    for (let x = 0; x <= w; x++) { const g = top[x] - h[x]; h[x] += g * (1 - Math.exp(-dt / TAUX)); }
     /* pentes adoucies : la neige tassée ne garde pas d’arête vive */
     for (let k = 0; k < 2; k++) { sm = h[0]; for (let x = 1; x < w; x++) { const c = h[x]; if (Math.abs(sm + h[x + 1] - 2 * c) > .02) h[x] = c * .6 + (sm + h[x + 1]) * .2; sm = c; } }
-    /* inclinaison forte (≈ 30°) : tout glisse ; s’arrête sous ≈ 20° ; téléphone posé presque à plat : rien ne glisse */
-    if (!pouring && ang > .58 && Math.abs(gx) > .44) pouring = Math.sign(gx); else if (pouring && (ang < .36 || Math.abs(gx) < .3 || Math.sign(gx) !== pouring)) pouring = 0;
-    slide += ((pouring ? pouring * w * 2.3 : 0) - slide) * Math.min(1, dt * (pouring ? 1.1 : 6)); /* départ lent puis accélération : vidée en 1 s environ */
-    if (!pouring && !off) texX *= Math.exp(-dt / 3);
-    if (Math.abs(slide) > 1) {
-      const n = new Float32Array(w + 1), v = slide * dt; let out = 0; texX = (texX + v * .8) % w;
-      for (let x = 0; x <= w; x++) { const s = x - v * (.5 + .5 * Math.min(1, h[x] / top[x])), i = Math.floor(s), f = s - i, at = j => j < 0 || j > w ? 0 : Math.max(0, h[j] - 1.5); n[x] = Math.min(h[x], 1.5) + at(i) * (1 - f) + at(i + 1) * f; }
-      const end = v > 0 ? w : 0; for (let x = 0; x < Math.abs(v); x++) out += Math.max(0, h[Math.max(0, Math.min(w, end - Math.sign(v) * x))] - 1.8);
-      h = n; if (out > 12 && Math.random() < dt * 26) puff(end, base[end] - 3, Math.sign(v) * 16, 30, 2);
-    }
+    texX *= Math.exp(-dt / 3);
+  }
+  /* Le bloc garde sa forme, son bout arrière est arrondi, et la pastille est nue derrière lui (mesuré sur la référence : parti en 1 s) */
+  function glisse(dt, ang) {
+    const lache1 = dec < w * .3 && (ang < .36 || Math.abs(gx) < .3 || Math.sign(gx) !== pouring); vit += ((lache1 ? 0 : w * 1.9) - vit) * Math.min(1, dt * (lache1 ? 9 : 2.6)); const av = dec; dec += vit * dt; texX = pouring * Math.min(dec, w) * .999;
+    if (lache1 && vit < 6) { bloc = null; pouring = 0; return; }
+    for (let i = Math.floor(av); i < Math.min(w + 1, Math.floor(dec)); i++) flot += bloc[pouring > 0 ? w - i : i];
+    for (let x = 0; x <= w; x++) { const q = pouring > 0 ? x - dec : x + dec, i = Math.floor(q), f = q - i, m = pouring > 0 ? q : w - q; if (m < 0 || i < 0 || i >= w) { h[x] = 0; continue; } const e = Math.min(1, m / 24); h[x] = (bloc[i] * (1 - f) + bloc[i + 1] * f) * (dec > 2 ? Math.sqrt(1 - (1 - e) * (1 - e)) : 1); }
+    const end = pouring > 0 ? w : 0; if (bas) bas.frotte(bx + end, Math.min(1, vit / (w * 1.5)), true);
+    if (flot > 60) { const n = Math.min(4, 1 + flot / 110 | 0); puff(end + pouring * 3, base[end] - 3, pouring * (22 + vit * .09), 34, n, 9, flot); flot = 0; }
+    if (dec >= w) { if (flot) puff(end, base[end], pouring * 40, 30, 2, 8, flot); flot = 0; h.fill(0); bloc = null; pouring = 0; vide = .5; texX = 0; }
   }
   function drawPile() {
     px.clearRect(-PL, -PAD, w + PL + PR, PAD + PADB); if (pile.hidden || !w) return;
@@ -173,15 +189,17 @@ window.JG_NEIGE = function (o) {
     /* bouts arrondis : la neige épaisse forme un dôme qui descend sur le côté ; la neige fine suit simplement le bord */
     const y = x => { const m = Math.min(x, w - x), e = Math.min(1, m / Math.min(24, 8 + h[x])), t = Math.sqrt(1 - (1 - e) * (1 - e)), hh = h[x] * (1 + lean * (x / w * 2 - 1)) / (1 + Math.abs(lean)) * ease, c = Math.min(1, hh / 10);
       return (base[x] - hh * t) * (1 - c) + (base[0] - (hh + base[0]) * t) * c; };
-    px.globalAlpha = ease; px.beginPath(); px.moveTo(0, base[0] + 1);
-    for (let x = 0; x <= w; x += 2) px.lineTo(x, y(x)); px.lineTo(w, base[w] + 1);
-    for (let x = w; x >= 0; x -= 3) { const c = Math.min(1, h[x] / 8); px.lineTo(x, base[x] + .6 + c * Math.min(1, rad / 21) * (5 + 1.5 * Math.sin(x / w * 11 + 2) + .6 * Math.sin(x / w * 23)) * Math.min(1, .4 + Math.min(x, w - x) / 30)); }
-    px.closePath();
+    px.beginPath(); let vu = false;
+    for (let x = 0; x <= w; x++) { if (h[x] < .3) continue; let b = x; while (b < w && h[b + 1] >= .3) b++; vu = true;
+      px.moveTo(x, base[x]); for (let i = x; i < b; i += 2) px.lineTo(i, y(i)); px.lineTo(b, y(b)); px.lineTo(b, base[b]);
+      for (let i = b; i >= x; i -= 3) { const c = Math.min(1, h[i] / 8); px.lineTo(i, base[i] + c * (.6 + Math.min(1, rad / 21) * (5 + 1.5 * Math.sin(i / w * 11 + 2) + .6 * Math.sin(i / w * 23)) * Math.min(1, .4 + Math.min(i, w - i) / 30))); }
+      px.closePath(); x = b; }
+    if (vu) { px.globalAlpha = ease;
     /* ombre très légère : elle détache la neige du fond bleuté du site (l’application de référence a un fond blanc) */
     if (light) { px.lineJoin = 'round'; px.strokeStyle = '#5C80AC'; for (const [q, a] of [[9, .035], [6, .05], [3.5, .07], [1.6, .1]]) { px.globalAlpha = a * ease; px.lineWidth = q; px.stroke(); } px.globalAlpha = ease; }
-    px.save(); px.clip(); if (tex) { const o1 = texX, y0 = 14 - TH; px.drawImage(tex, o1, y0, w, TH); if (o1) { px.translate(o1 > 0 ? o1 : o1 + 2 * w, 0); px.scale(-1, 1); px.drawImage(tex, 0, y0, w, TH); } } px.restore();
+    px.save(); px.clip(); if (tex) { const o1 = texX, y0 = 14 - TH; px.drawImage(tex, o1, y0, w, TH); if (o1) { px.translate(o1 > 0 ? o1 : o1 + 2 * w, 0); px.scale(-1, 1); px.drawImage(tex, 0, y0, w, TH); } } px.restore(); }
     px.fillStyle = light ? '#B9D2EF' : '#DCEAF8';
-    for (const b of bits) { px.globalAlpha = Math.min(1, b.l * 1.6) * .9 * Math.max(0, Math.min(1, (PADB - 4 - b.y) / 30, (b.x + PL) / 14, (w + PR - b.x) / 14)); px.beginPath(); px.ellipse(b.x, b.y, b.r, b.r * b.e, b.t, 0, TAU); px.fill(); }
+    for (const b of bits) { px.globalAlpha = Math.min(1, b.l * 1.6) * .9 * (bas ? 1 : Math.max(0, Math.min(1, (PADB - 4 - b.y) / 30, (b.x + PL) / 14, (w + PR - b.x) / 14))); px.beginPath(); px.ellipse(b.x, b.y, b.r, b.r * b.e, b.t, 0, TAU); px.fill(); }
     px.globalAlpha = 1;
   }
   function drawFall(dt) {
@@ -193,6 +211,7 @@ window.JG_NEIGE = function (o) {
       f.x += (gx * f.v * 1.5 + (f.w || 0) + Math.sin(f.p) * (3 + f.z * 4)) * dt; f.y += gy * f.v * dt;
       if (f.x < -10) f.x = W + 9; else if (f.x > W + 10) f.x = -9;
       const i = Math.round(f.x - sx), yy = i >= 0 && i <= w && !pile.hidden ? sy + base[i] - h[i] : 1e9;
+      if (bas && f.y > H - bas.hauteur(f.x) && f.x > 0 && f.x < W) { bas.pose(f.x, f.r * 5); Object.assign(f, flake(false)); continue; }
       if (f.y > H + 8 || (oy <= yy && f.y > yy)) { if (yy < 1e8 && f.y <= H + 8 && !off && !pouring) land(i, f.r); Object.assign(f, flake(false)); continue; }
       const d = f.r * 1.6 * 2; fx.globalAlpha = f.a; fx.save(); fx.translate(f.x, f.y); fx.rotate(f.t); fx.drawImage(sprites[f.s], -d / 2, -d / 2, d, d); fx.restore();
     }
@@ -203,14 +222,15 @@ window.JG_NEIGE = function (o) {
     raf = 0; if (dead || document.hidden) return;
     const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
     if (now - themeT > 600) { themeT = now; theme(); place(); }
-    const hide = o.busy(); pile.classList.toggle('off', hide);
+    const hide = o.busy(); pile.classList.toggle('off', hide); if (bas && hide) bas.cache(true);
     if (!hide) {
       const q = 1 - Math.exp(-dt * 5); gx += (tx - gx) * q; gy += (Math.max(.3, ty) - gy) * q;
       if (!o.still()) stepPile(dt);
-      for (let i = bits.length; i--;) { const b = bits[i]; const oy = b.y, k = b.d || 1; b.vy += (430 - b.vy * 1.5 * k) * dt; b.vx += (gx * 200 - b.vx * k) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t += (b.w || 0) * dt; b.l -= dt * 1.1;
-        const i0 = Math.round(b.x); if (b.w && b.vy > 0 && i0 > 0 && i0 < w && !off && !pouring && h[i0] > 3 && oy <= base[i0] - h[i0] && b.y > base[i0] - h[i0]) { land(i0, b.r * 1.6); b.l = 0; } /* retombe sur la congère : elle s’y ajoute */
+      for (let i = bits.length; i--;) { const b = bits[i]; const oy = b.y, k = b.d || 1; b.vy += (430 - b.vy * 1.5 * k) * dt; b.vx += (gx * 200 - b.vx * k) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t += (b.w || 0) * dt; if (!bas) b.l -= dt * 1.1;
+        if (bas && (b.y > PADB - 40 || b.x < 8 - PL || b.x > w + PR - 8)) { bas.tombe(b.x + bx - scrollX, b.y + by - scrollY, b.vx, b.vy, b.r, b.vol || 4); bits.splice(i, 1); continue; }
+        const i0 = Math.round(b.x); if (b.w && b.vy > 0 && i0 > 0 && i0 < w && !off && !pouring && h[i0] > 3 && oy <= base[i0] - h[i0] && b.y > base[i0] - h[i0] && !vidange) { land(i0, b.r * 1.6); b.l = 0; } /* retombe sur la congère : elle s’y ajoute */
         if (b.l <= 0) bits.splice(i, 1); }
-      drawFall(dt); drawPile(); if (o.still()) return;
+      drawFall(dt); drawPile(); if (bas) bas.cache(o.still()); if (o.still()) return; if (bas) bas.image(dt, light, gx);
     }
     raf = requestAnimationFrame(tick);
   }
@@ -221,22 +241,23 @@ window.JG_NEIGE = function (o) {
   for (const [t, n, f] of L) t.addEventListener(n, f, { passive: true });
   let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => { place(); redraw(); }); const e = target(); if (e) ro.observe(e); ro.observe(document.body); }
   theme(); size(); place(); sensor(false); wake();
+  if (o.bas && !o.still()) o.bas(layer).then(b => { if (dead) { if (b) b.stop(); } else bas = b; }).catch(() => {});
   return {
-    stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
+    stop() { dead = true; if (bas) bas.stop(); cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
     redraw, sensor, needAsk,
-    state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, bits: bits.length, wind: bits.length ? bits.reduce((a, b) => a + b.vx, 0) / bits.length : 0, sensorOn, running: !!raf })
+    state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, bits: bits.length, wind: bits.length ? bits.reduce((a, b) => a + b.vx, 0) / bits.length : 0, sensorOn, running: !!raf, volume: w ? volume() : 0, bas: bas && bas.etat() }), bas: () => bas
   };
 };
 
 /* Lot 95 : textes du bouton flocon (6 langues) */
 (function (L) {
   const D = {
-    'fr': { snowBtn: 'Neige', snowOff: 'Arrêter la neige', snowOn: 'Faire tomber la neige', snowIsOff: 'Neige arrêtée', snowIsOn: 'Il neige', snowTilt: 'Inclinez le téléphone : la neige suit' },
-    'en': { snowBtn: 'Snow', snowOff: 'Stop the snow', snowOn: 'Let it snow', snowIsOff: 'Snow stopped', snowIsOn: 'It’s snowing', snowTilt: 'Tilt your phone: the snow follows' },
-    'zh-Hans': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '开始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '倾斜手机，雪花会跟着飘' },
-    'zh-Hant': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '開始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '傾斜手機，雪花會跟著飄' },
-    'yue': { snowBtn: '落雪', snowOff: '停雪', snowOn: '開始落雪', snowIsOff: '雪停咗', snowIsOn: '落雪喇', snowTilt: '側一側部電話，雪會跟住飄' },
-    'ko': { snowBtn: '눈', snowOff: '눈 멈추기', snowOn: '눈 내리기', snowIsOff: '눈이 멈췄습니다', snowIsOn: '눈이 내립니다', snowTilt: '휴대폰을 기울이면 눈이 따라 움직입니다' }
+    'fr': { snowBtn: 'Neige', snowOff: 'Arrêter la neige', snowOn: 'Faire tomber la neige', snowIsOff: 'Neige arrêtée', snowIsOn: 'Il neige', snowTilt: 'Inclinez le téléphone : la neige suit', snowSon: 'Activez le son : vous entendrez la neige' },
+    'en': { snowBtn: 'Snow', snowOff: 'Stop the snow', snowOn: 'Let it snow', snowIsOff: 'Snow stopped', snowIsOn: 'It’s snowing', snowTilt: 'Tilt your phone: the snow follows', snowSon: 'Turn the sound on to hear the snow' },
+    'zh-Hans': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '开始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '倾斜手机，雪花会跟着飘', snowSon: '打开声音，就能听到雪声' },
+    'zh-Hant': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '開始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '傾斜手機，雪花會跟著飄', snowSon: '打開聲音，就能聽到雪聲' },
+    'yue': { snowBtn: '落雪', snowOff: '停雪', snowOn: '開始落雪', snowIsOff: '雪停咗', snowIsOn: '落雪喇', snowTilt: '側一側部電話，雪會跟住飄', snowSon: '開咗聲，就聽到雪聲' },
+    'ko': { snowBtn: '눈', snowOff: '눈 멈추기', snowOn: '눈 내리기', snowIsOff: '눈이 멈췄습니다', snowIsOn: '눈이 내립니다', snowTilt: '휴대폰을 기울이면 눈이 따라 움직입니다', snowSon: '소리를 켜면 눈 소리가 들립니다' }
   };
   for (const k of Object.keys(D)) if (L[k]) Object.assign(L[k], D[k]);
 })(window.JG_I18N || {});

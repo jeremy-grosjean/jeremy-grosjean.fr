@@ -1925,6 +1925,11 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 /* Lot 95 : neige discrète (toiles dessinées par neige.js) */
 .season-fx canvas { position: absolute; inset: 0; }
 #seasonFx.winter, #seasonFx.spring, #seasonFx.autumn, #seasonFx.halloween, #seasonFx.lunar { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
+/* Lot 105 : neige au sol (derrière les textes), puis personne à la pelle et chasse-neige (devant, jamais cliquables) */
+.season-fx .hiver-sol { top: auto; bottom: 0; }
+.hiver-avant { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.hiver-avant[hidden], .hiver-sol[hidden] { display: none; }
+@media print { .hiver-avant { display: none !important; } }
 .neige-zone { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 0; overflow: hidden; pointer-events: none; }
 .neige-pile { position: absolute; top: 0; pointer-events: none; transition: opacity .2s ease; }
 .neige-pile.off, .neige-pile[hidden] { display: none; }

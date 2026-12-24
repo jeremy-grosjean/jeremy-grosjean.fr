@@ -31,6 +31,8 @@ window.JG_PLUS = function (A) {
   let atelier = null, fetes = null;
   const ctxFetes = { calme, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)) };
   const lesFetes = () => charger('snowBtn', 'JG_FETES').then(F => fetes || (fetes = F(ctxFetes)));
+  /* Lot 105 : la neige du bas de page, la pelle et le chasse-neige (hiver.js). Le son est proposé une seule fois par appareil. */
+  const hiver = layer => charger('sound', 'JG_HIVER').then(F => { let dit = !!store.get('jg-son-neige'); return F({ layer, audio: geste => { if (geste && !dit && A.muet()) { dit = true; store.set('jg-son-neige', '1'); toast(t('snowSon'), 4000); } return A.son(); } }); });
   function ouvrir(id, cat) {
     A.closeTerm();
     return charger('findBtn', 'JG_ATELIER').then(F => { atelier = atelier || F(Object.assign({ calme }, A)); atelier.open(id, cat); }).catch(e => { toast(t('atLoad'), 4000); if (window.console) console.warn('[jeremy-grosjean.fr] atelier :', e.message); });
@@ -104,5 +106,5 @@ window.JG_PLUS = function (A) {
   const apercu = () => { const h = location.hash; if (!['#voeux', '#rangement', '#petales', '#automne', '#lanternes', '#chercher'].includes(h)) return; history.replaceState(null, '', location.pathname + location.search);
     if (h === '#voeux') { const p = paris(); fete(p.month > 6 ? p.year + 1 : p.year); } else if (h === '#rangement') ranger(); else if (h === '#chercher') ouvrir(); else { if (h === '#lanternes') toast(t('lune'), 6000); lesFetes().then(f => { const s = f[{ '#petales': 'petales', '#automne': 'feuilles', '#lanternes': 'lanternes' }[h]](); setTimeout(() => s.stop(), 20000); }).catch(() => {}); } };
   setTimeout(apercu, 900); addEventListener('hashchange', apercu);
-  return { cercle, ouvrir, decor: (nomF, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f[nomF](hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, langue: () => { if (atelier) atelier.langue(); } };
+  return { cercle, ouvrir, decor: (nomF, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f[nomF](hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, hiver, langue: () => { if (atelier) atelier.langue(); } };
 };
