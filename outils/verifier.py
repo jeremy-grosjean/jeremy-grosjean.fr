@@ -218,8 +218,8 @@ print(f'  {nb} commits vérifiés : un seul auteur autorisé, {AUTEUR[0]}')
 etape('Poids')
 total = sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file())
 print(f'  site complet : {total // 1024} Ko')
-if total > 1850 * 1024:  # 1 850 Ko depuis le lot 102 (atelier chargé seulement à la demande) ; 1 650 Ko depuis le lot 94 (265 commandes de la boîte à outils dans les 6 langues ; 1 500 Ko depuis le lot 92, 1 350 Ko depuis le lot 84) ; environ 2,5 fois moins une fois compacté
-    erreur(f'le site dépasse 1 850 Ko ({total // 1024} Ko)')
+if total > 1950 * 1024:  # 1 950 Ko depuis le lot 110 (traîneau du Père Noël, chargé seulement pendant les fêtes) ; 1 850 Ko depuis le lot 102 (atelier chargé seulement à la demande) ; 1 650 Ko depuis le lot 94 (265 commandes de la boîte à outils dans les 6 langues ; 1 500 Ko depuis le lot 92, 1 350 Ko depuis le lot 84) ; environ 2,5 fois moins une fois compacté
+    erreur(f'le site dépasse 1 950 Ko ({total // 1024} Ko)')
 # Fichiers source (commentés) : 300 Ko au plus chacun ; la version en ligne est minifiée par esbuild (environ 2,5 fois plus légère)
 for f in (SITE / 'assets').glob('*'):
     if f.is_file() and f.stat().st_size > 300 * 1024:

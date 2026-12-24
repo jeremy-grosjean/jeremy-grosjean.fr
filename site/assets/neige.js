@@ -245,7 +245,7 @@ window.JG_NEIGE = function (o) {
   if (o.bas && !o.still()) o.bas(layer).then(b => { if (dead) { if (b) b.stop(); } else bas = b; }).catch(() => {});
   return {
     stop() { dead = true; if (bas) bas.stop(); cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
-    redraw, sensor, needAsk,
+    redraw, sensor, needAsk, secoue() { if (!off && w && !o.still()) { if (bas) bas.frotte(bx + w / 2, 1, true); off = 1e-3; } },
     state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, bits: bits.length, wind: bits.length ? bits.reduce((a, b) => a + b.vx, 0) / bits.length : 0, sensorOn, running: !!raf, volume: w ? volume() : 0, bas: bas && bas.etat() }), bas: () => bas
   };
 };

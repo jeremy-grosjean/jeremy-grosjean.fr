@@ -1928,6 +1928,12 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 /* Lot 105 : neige au sol (derrière les textes), puis personne à la pelle et chasse-neige (devant, jamais cliquables) */
 .season-fx .hiver-sol { top: auto; bottom: 0; }
 .hiver-avant { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.traineau { position: fixed; inset: 0; z-index: 3; pointer-events: none; transition: opacity .6s ease; }
+.traineau.fin { opacity: 0; }
+.traineau-voile { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .7s ease; background: linear-gradient(var(--bg-1), var(--bg-2)); }
+.traineau-voile.nuit { background: linear-gradient(#070d2b, #1b2860); }
+.traineau-voile.vu { opacity: var(--v, .8); }
+@media print { .traineau, .traineau-voile { display: none !important; } }
 .hiver-avant[hidden], .hiver-sol[hidden] { display: none; }
 @media print { .hiver-avant { display: none !important; } }
 /* Lot 106 : décor des fêtes (noel.js), du 1er décembre à la reprise de janvier */

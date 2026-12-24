@@ -236,7 +236,7 @@
   }
 
   /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, atelier et fêtes chargés à la demande) */
-  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes|hiver|noel)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
+  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes|hiver|noel|traineau)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
   let polJG = null; try { if (window.trustedTypes && trustedTypes.createPolicy) polJG = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
   const scriptSur = u => polJG ? polJG.createScriptURL(u) : scriptOk(u);
   let PLUS = null; /* plus.js : recherche, atelier, thème en cercle, moments de l'année */
@@ -3430,7 +3430,7 @@
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
@@ -3446,7 +3446,9 @@
     if (!was && snow && snow.needAsk() && !A11Y.still) snow.sensor(true);
   });
   /* Le décor d'hiver est affiché par défaut ; les autres saisons seulement si le visiteur l'a demandé. Un choix du visiteur prime toujours. */
-  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && !reduce && !!SAISON[seasonNow()]); }
+  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && (!reduce || seasonNow() === 'winter') && !!SAISON[seasonNow()]); }
+  /* Appareil réglé sur « réduire les animations » : le décor d'hiver est là, mais immobile, sauf si le visiteur a lui-même allumé la neige */
+  function decorFige() { return !!A11Y.still || (reduce && A11Y.season !== true); }
   function seasonDraw() {
     let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null;
     if (layer && layer.dataset.s === s) return; if (snow) { snow.stop(); snow = null; }
@@ -3462,7 +3464,7 @@
   /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
   if (typeof window.JG_PLUS === 'function') try {
     const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
-    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
+    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
       pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
   } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
   seasonDraw(); setInterval(() => { seasonDraw(); snowUI(); }, 3600000);

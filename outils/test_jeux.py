@@ -3,7 +3,7 @@
 #   python3 outils/test_jeux.py --prod    teste la version en ligne (dist/, après outils/preparer.py),
 #                                         avec les en-têtes de sécurité du .htaccess (CSP, Trusted Types…)
 #   (nécessite : pip install playwright && python -m playwright install chromium)
-import time, functools, http.server, pathlib, re, sys, threading
+import json, time, functools, http.server, pathlib, re, sys, threading
 from pathlib import Path as _P
 POSTE = 'const POSTE = true;' in (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')  # lot 91 : mode « en poste »
 from playwright.sync_api import sync_playwright
@@ -864,7 +864,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('jg-a11y')")
     # Lot 105 : la neige chassée part entièrement, tombe en bas de la page, puis quelqu'un la dégage (à la pelle, ou au chasse-neige s'il y en a trop)
     ch = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); ph = ch.new_page(); ph.on('pageerror', lambda e: erreurs.append(f'hiver : {e}'))
-    ph.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}})")
+    ph.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}});window.JG_TRAINEAU=()=>({ronde:()=>({stop(){}}),passe(){}})")  # sans le traîneau, qui ferait tomber sa propre neige
     ph.goto(BASE + '/'); ph.wait_for_timeout(9000); etat = lambda: ph.evaluate("NT.state()"); e0 = etat()
     incline = lambda a: ph.evaluate("a=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:50,gamma:a}))", a)
     def attendre(cond, s):
@@ -883,6 +883,12 @@ with sync_playwright() as p:
         if not nue2: erreurs.append(f'hiver : secouée pendant la glissade, la neige réapparaît {etat()}')
         ph.mouse.click(200, 5); attendre(lambda: etat()['bas']['acteur'], 12); attendre(lambda: not etat()['bas']['acteur'], 120)
         poser(7); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 40)
+        # il s'étonne en arrivant, puis de plus en plus si la neige lui retombe dessus
+        etonne = pelle and attendre(lambda: etat()['bas']['choc'] == 1, 30) and attendre(lambda: etat()['bas']['choc'] == 0, 30)
+        for niveau in (2, 3):
+            if not etonne: break
+            ph.wait_for_timeout(900); ph.evaluate("()=>{const b=NT.bas(),x=b.etat().x;for(let i=0;i<16;i++)b.tombe(x+i*4-32,400,0,60,4,30)}"); etonne = attendre(lambda: etat()['bas']['choc'] == niveau, 30) and attendre(lambda: etat()['bas']['choc'] == 0, 30)
+        if not etonne: erreurs.append(f"hiver : le personnage ne s'étonne pas comme prévu {etat()['bas']}")
         propre = pelle and attendre(lambda: not etat()['bas']['acteur'], 120) and etat()['bas']['moyenne'] < 4
         poser(16); souf = attendre(lambda: etat()['bas']['acteur'] == 'souffleuse', 40); souf = souf and attendre(lambda: not etat()['bas']['acteur'], 90) and etat()['bas']['moyenne'] < 4
         # terminal ouvert : la neige posée sur l'accueil se cache avec lui
@@ -894,6 +900,12 @@ with sync_playwright() as p:
         if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
         else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle, la souffleuse et le chasse-neige la dégagent ; cachée avec le terminal')
     ch.close()
+    # Lot 109 : décor d'hiver affiché par défaut, immobile quand l'appareil demande moins d'animations, animé si le visiteur l'allume lui-même
+    for choix, fige in ((None, True), ('true', False)):
+        cr = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', reduced_motion='reduce'); pr = cr.new_page(); pr.on('pageerror', lambda e: erreurs.append(f'décor par défaut : {e}'))
+        pr.add_init_script("localStorage.setItem('jg-tour','1');" + (f"localStorage.setItem('jg-a11y','{{\"season\":{choix}}}');" if choix else '') + "{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}")
+        pr.goto(BASE + '/'); pr.wait_for_timeout(5000); d = pr.evaluate("['#seasonFx','.neige-pile','.noel-glace','.sucre','.hiver-sol'].map(q=>!!document.querySelector(q))"); cr.close()
+        if d != [True, True, True, True, not fige]: erreurs.append(f'décor par défaut, réglage={choix} : {d}')
     # Lot 106 : nouveautés des fêtes, présentes en décembre et à la reprise près, absentes le reste de l'année
     for jour, la in (('2026-12-24T17:00:00Z', True), ('2027-01-01T11:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
         cn = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pf = cn.new_page(); pf.on('pageerror', lambda e: erreurs.append(f'fêtes : {e}'))
@@ -903,7 +915,7 @@ with sync_playwright() as p:
         pf.evaluate("document.getElementById('findBtn').click()"); pf.wait_for_selector('.at-l', timeout=15000); f = pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].some(b=>b.textContent==='Fêtes')")
         if f != la: erreurs.append(f'fêtes : rayon « Fêtes » visible={f} le {jour}')
         if la:
-            for i in range(9):
+            for i in range(10):
                 pf.evaluate("i=>document.querySelectorAll('.at-l .at-j')[i].click()", i); pf.wait_for_timeout(350); z = pf.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
                 if not z[0] or z[1] > 0: erreurs.append(f'fêtes : exercice {i} vide ou trop large {z}')
                 pf.evaluate("document.getElementById('atBack').click()")
@@ -918,6 +930,29 @@ with sync_playwright() as p:
             if pf.evaluate("document.querySelectorAll('.sucre,.noel-glace,.hiver-avant').length"): erreurs.append('fêtes : le bouton flocon ne retire pas tout le décor')
         cn.close()
     ok('fêtes : décor, rayon « Fêtes » et feu d’artifice aux bonnes dates seulement ; le bouton flocon retire tout')
+    # Lot 110 : le traîneau passe tout seul pendant les fêtes, jamais deux fois le même d'affilée, et s'efface devant le visiteur
+    for jour, la in (('2026-12-12T17:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
+        ct = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pt = ct.new_page(); pt.on('pageerror', lambda e: erreurs.append(f'traîneau : {e}')); pt.on('console', lambda m: erreurs.append(f'traîneau : {m.text}') if 'traîneau' in m.text else None)
+        pt.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
+        pt.goto(BASE + '/'); passe = lambda: pt.evaluate("!!document.querySelector('.traineau:not(.fin)')")
+        def bientot(cond, s):
+            fin = time.time() + s
+            while time.time() < fin:
+                if cond(): return True
+                pt.wait_for_timeout(150)
+            return False
+        reste = lambda: json.loads(pt.evaluate("localStorage['jg-traineau']||'[]'"))
+        if la:
+            seul = bientot(passe, 45); r1 = reste(); large = pt.evaluate("document.documentElement.scrollWidth-innerWidth")
+            pt.evaluate("document.getElementById('contactBtn').click()"); efface = bientot(lambda: not passe(), 8); pt.keyboard.press('Escape'); pt.wait_for_timeout(1500)
+            pt.evaluate("location.hash='#traineau'"); autre = bientot(passe, 15); r2 = reste(); pt.wait_for_timeout(2500)
+            pt.evaluate("document.getElementById('snowBtn').click()"); coupe = bientot(lambda: pt.evaluate("!document.querySelector('.traineau')"), 8)
+            if not (seul and efface and autre and coupe) or len(r1) != 43 or len(r2) != 42 or not set(r2) < set(r1) or large > 0: erreurs.append(f'traîneau : seul={seul} effacé par une fenêtre={efface} autre={autre} coupé avec la neige={coupe} restants={len(r1)},{len(r2)} largeur={large}')
+        else:
+            pt.wait_for_timeout(6000); absent = pt.evaluate("typeof JG_TRAINEAU") == 'undefined'; pt.evaluate("location.hash='#traineau-5'"); vu = bientot(lambda: pt.evaluate("!!document.querySelector('.traineau-voile.vu')"), 15); pt.wait_for_timeout(1200); pt.mouse.click(395, 560); lisible = bientot(lambda: pt.evaluate("!document.querySelector('.traineau')"), 8)
+            if not (absent and vu and lisible): erreurs.append(f'traîneau : absent hors fêtes={absent} aperçu={vu} page lisible au toucher={lisible}')
+        ct.close()
+    ok('traîneau du Père Noël : un passage au hasard, sans répétition, effacé par une fenêtre, un toucher ou le bouton flocon ; absent hors des fêtes')
     # Lot 102 : recherche, atelier (chargé à la demande), favoris, thème en cercle, confettis, pétales, rangement
     pa = nav.new_page(viewport={'width': 390, 'height': 844}); attendu = []
     pa.on('pageerror', lambda e: erreurs.append(f'atelier : {e}'))
