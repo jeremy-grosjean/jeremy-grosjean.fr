@@ -871,7 +871,7 @@ with sync_playwright() as p:
     pa.keyboard.press('/'); pa.wait_for_selector('.at-l', timeout=15000)
     n = pa.evaluate("document.querySelectorAll('.at-l').length")
     langues = pa.evaluate("(()=>{const r=[];const f=x=>r.push(x);const A=JG_ATELIER.toString();for(const m of A.matchAll(/^    \\[['\"]([a-z0-9]+)['\"], ['\"][mosj]['\"], ['\"]([^\\n]*?\\|[^\\n]*?)['\"],/gm))if(m[2].split('|').length!==6)f(m[1]);return r})()")
-    if n < 90 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
+    if n < 94 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
     pa.fill('#atQ', 'dns'); pa.wait_for_timeout(200)
     if pa.evaluate("document.querySelectorAll('.at-liste h3').length") < 4: erreurs.append('recherche « dns » : il manque des rayons (exercices, commandes, jargon)')
     pa.fill('#atQ', ''); pa.wait_for_timeout(100)
@@ -882,6 +882,16 @@ with sync_playwright() as p:
         pa.evaluate("document.getElementById('atBack').click()")
     pa.evaluate("document.querySelectorAll('.at-et')[5].click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
     if pa.evaluate("document.querySelectorAll('.at-l').length") != 1 or 'windows' not in (pa.evaluate("localStorage['jg-favoris']") or ''): erreurs.append('atelier : le favori n’est pas gardé')
+    # Lot 104 : les quatre exercices du support, joués jusqu'au bout
+    def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();document.querySelectorAll('.at .g-tabs button')[0].click();[...document.querySelectorAll('.at-l .at-j')].find(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent)).click()}", nom); pa.wait_for_timeout(80)
+    for nom, nq in (('Premier réflexe|First response', 7), ('Piège ou pas ?|Trap or not?', 6)):
+        exo(nom); fini = pa.evaluate("async n=>{const z=document.querySelector('.at-zone'),vus=new Set();for(let i=0;i<n;i++){vus.add(z.querySelector('.pan p').textContent.replace(/^\\d+\\/\\d+\\. /,''));z.querySelector('button[data-b]').click();z.querySelector('.suite').click();await new Promise(r=>setTimeout(r,20))}return [vus.size,z.textContent]}", nq)
+        if fini[0] != nq or f'{nq} sur {nq}' not in fini[1]: erreurs.append(f'exercice « {nom} » : {fini}')
+    exo('Dans le bon ordre|In the right order'); vues = pa.evaluate("async()=>{const z=document.querySelector('.at-zone'),T=[];for(let i=0;i<8;i++){T.push(z.querySelector('h3').textContent);for(let g=0;g<60&&!z.querySelector('.res');g++){const b=[...z.querySelectorAll('.pan button')].filter(x=>x.className!=='bon');for(const x of b){x.click();if(x.className==='bon')break}}if(!z.querySelector('.res'))return 'bloqué '+T;z.querySelector('.suite').click();await new Promise(r=>setTimeout(r,20))}return new Set(T).size}")
+    if vues != 8: erreurs.append(f'exercice « Dans le bon ordre » : {vues}')
+    exo('Chiffres du support|Support figures'); ch = pa.evaluate("(async()=>{const r=[];for(const i of [0,1,2]){document.querySelectorAll('.at-zone .g-tabs button')[i].click();await new Promise(f=>setTimeout(f,60));r.push(document.querySelector('.at-zone .res b').textContent.replace(/\\s/g,''))}return r.join('|')})()")
+    if ch != '95%|2100€|1496Go': erreurs.append(f'exercice « Chiffres du support » : {ch}')
+    pa.evaluate("document.getElementById('atBack').click()")
     if '--prod' in sys.argv:
         pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200); pa.evaluate("document.getElementById('secSee').click()"); pa.wait_for_timeout(400)
         for i in range(3):
@@ -912,7 +922,7 @@ with sync_playwright() as p:
         vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else ('petales' if e[5] == 'spring' else e[5]) if e[2] or e[5] == 'winter' else ''
         if vu != attendu or (vu == 'voeux' and '2027' not in e[0]): erreurs.append(f'moments de l’année : {jour} {e} (attendu : {attendu or "rien"})')
         cd.close()
-    ok('recherche et atelier : 90 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
+    ok('recherche et atelier : 94 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
