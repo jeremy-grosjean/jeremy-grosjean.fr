@@ -1,7 +1,7 @@
 /* jeremy-grosjean.fr — textes en 6 langues */
 window.JG_I18N = {
   fr: {
-    htmlLang: 'fr', locale: 'fr-FR', city: 'Paris', sep: ', ', langLabel: 'Langue',
+    htmlLang: 'fr', locale: 'fr-FR', city: 'Paris', sep: ', ', langLabel: 'Langue', langKo: 'Textes de cette langue indisponibles sans connexion : réessayez une fois en ligne.',
     title: 'Site en construction · jeremy-grosjean.fr', status: 'Site en construction', note: 'Le réseau se met en place. Revenez bientôt.',
     play: 'Jouer : protéger le serveur', keysHint: 'Terminal :',
     level: 'Niveau', score: 'Score', breaches: 'Intrusions', time: 'Temps', quit: 'Quitter',
@@ -51,7 +51,7 @@ window.JG_I18N = {
   },
 
   en: {
-    htmlLang: 'en', locale: 'en-GB', city: 'Paris', sep: ', ', langLabel: 'Language',
+    htmlLang: 'en', locale: 'en-GB', city: 'Paris', sep: ', ', langLabel: 'Language', langKo: 'This language is not available offline yet: try again once you are online.',
     title: 'Under construction · jeremy-grosjean.fr', status: 'Under construction', note: 'The network is coming online. Check back soon.',
     play: 'Play: protect the server', keysHint: 'Terminal:',
     level: 'Level', score: 'Score', breaches: 'Breaches', time: 'Time', quit: 'Quit',
@@ -101,7 +101,7 @@ window.JG_I18N = {
   },
 
   'zh-Hans': {
-    htmlLang: 'zh-Hans', locale: 'zh-CN', city: '巴黎', sep: '，', langLabel: '语言',
+    htmlLang: 'zh-Hans', locale: 'zh-CN', city: '巴黎', sep: '，', langLabel: '语言', langKo: '离线时无法加载此语言，请联网后重试。',
     title: '网站建设中 · jeremy-grosjean.fr', status: '网站建设中', note: '网络正在部署中，敬请期待。',
     play: '开始游戏：保护服务器', keysHint: '终端：',
     level: '关卡', score: '得分', breaches: '入侵', time: '时间', quit: '退出',
@@ -151,7 +151,7 @@ window.JG_I18N = {
   },
 
   'zh-Hant': {
-    htmlLang: 'zh-Hant', locale: 'zh-TW', city: '巴黎', sep: '，', langLabel: '語言',
+    htmlLang: 'zh-Hant', locale: 'zh-TW', city: '巴黎', sep: '，', langLabel: '語言', langKo: '離線時無法載入此語言，請連線後再試。',
     title: '網站建置中 · jeremy-grosjean.fr', status: '網站建置中', note: '網路正在部署中，敬請期待。',
     play: '開始遊戲：保護伺服器', keysHint: '終端機：',
     level: '關卡', score: '分數', breaches: '入侵', time: '時間', quit: '離開',
@@ -201,7 +201,7 @@ window.JG_I18N = {
   },
 
   yue: {
-    htmlLang: 'yue-Hant-HK', locale: 'zh-HK', city: '巴黎', sep: '，', langLabel: '語言',
+    htmlLang: 'yue-Hant-HK', locale: 'zh-HK', city: '巴黎', sep: '，', langLabel: '語言', langKo: '離線時載入唔到呢個語言，請連線後再試。',
     title: '網站建設緊 · jeremy-grosjean.fr', status: '網站建設緊', note: '網絡準備緊，遲啲再嚟睇吓啦。',
     play: '玩遊戲：保護伺服器', keysHint: '終端機：',
     level: '關卡', score: '分數', breaches: '入侵', time: '時間', quit: '離開',
@@ -251,7 +251,7 @@ window.JG_I18N = {
   },
 
   ko: {
-    htmlLang: 'ko', locale: 'ko-KR', city: '파리', sep: ', ', langLabel: '언어',
+    htmlLang: 'ko', locale: 'ko-KR', city: '파리', sep: ', ', langLabel: '언어', langKo: '오프라인에서는 이 언어를 불러올 수 없습니다. 온라인 상태에서 다시 시도하세요.',
     title: '사이트 준비 중 · jeremy-grosjean.fr', status: '사이트 준비 중', note: '네트워크를 구축하고 있습니다. 곧 다시 방문해 주세요.',
     play: '게임하기: 서버 지키기', keysHint: '터미널:',
     level: '단계', score: '점수', breaches: '침입', time: '시간', quit: '나가기',

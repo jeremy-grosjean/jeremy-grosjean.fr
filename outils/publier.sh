@@ -222,6 +222,8 @@ if command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1; 
     printf '%s! %s fichier(s) modifié(s) pas encore enregistré(s) sur GitHub :%s ouvrez GitHub Desktop, puis Commit et Push.\n' "$JAUNE" "$MODIFS" "$FIN"
   elif [ "$EN_AVANCE" != 0 ]; then
     printf '%s! %s commit(s) pas encore envoyé(s) sur GitHub :%s ouvrez GitHub Desktop, puis Push origin.\n' "$JAUNE" "$EN_AVANCE" "$FIN"
+  elif [ "$RESULTAT" != 0 ]; then
+    printf '%s! Le code est sur GitHub, mais cette version n'"'"'est PAS en ligne.%s Relance : bash outils/publier.sh\n' "$JAUNE" "$FIN"
   else
     printf '%s✓%s GitHub est à jour : le code publié correspond au site en ligne\n' "$VERT" "$FIN"
   fi

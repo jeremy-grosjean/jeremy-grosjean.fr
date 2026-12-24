@@ -38,3 +38,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(save).catch(() => caches.match(req, { ignoreSearch: true })));
   }
 });
+/* Textes de la langue affichée (un fichier par langue) : gardés à la demande de la page, pour l'usage hors connexion */
+self.addEventListener('message', e => {
+  const u = e.data && e.data.garde;
+  if (typeof u === 'string' && /^\/assets\/l\/[\w-]{2,7}\.js\?v=[0-9a-f]{10}$/.test(u)) e.waitUntil(caches.open(CACHE).then(c => c.match(u).then(h => h || c.add(u))).catch(() => {}));
+});

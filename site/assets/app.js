@@ -1,6 +1,9 @@
 /* jeremy-grosjean.fr — animation réseau, jeu, terminal (compatible CSP : aucun eval, aucun script en ligne) */
 (() => {
-  'use strict';
+'use strict';
+/* depart.js (déjà passé, avant le premier affichage) prête ses outils : langue du visiteur, textes à télécharger, adresses autorisées */
+const DEPART = window.JG_DEPART || {}; try { delete window.JG_DEPART; } catch (e) {}
+const lance = () => {
   /* Robustesse : si un élément manque (page en cache d'une ancienne version, extension…), on utilise
      un élément fantôme au lieu de planter : le reste du site continue de fonctionner. */
   const ghost = {};
@@ -11,7 +14,7 @@
   document.documentElement.classList.toggle('app-mode', appMode());
   /* Typographie française : espace insécable avant « : » et « ; ? ! », et à l'intérieur des guillemets,
      pour qu'aucun de ces signes ne commence une ligne. Appliqué une fois à tous les textes français, fonctions comprises. */
-  (function espacesFr(o) {
+  function espacesFr(o) {
     const fix = s => s.replace(/ ([:;?!»])/g, (m, c) => (c === ':' || c === '»' ? '\u00a0' : '\u202f') + c).replace(/« /g, '«\u00a0');
     const walk = v => {
       if (typeof v === 'string') return fix(v);
@@ -21,9 +24,10 @@
       return v;
     };
     if (o && o.fr) walk(o.fr);
-  })(T);
+  }
+  espacesFr(T);
   if (!T) return; /* textes indisponibles : la page reste en français, sans animation */
-  const LANGS = Object.keys(T);
+  const LANGS = DEPART.langues || Object.keys(T);
   const NATIVE = { fr: 'Français', en: 'English', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', yue: '粵語', ko: '한국어' };
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -32,18 +36,6 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= Langues ================= */
-  function detectLang() {
-    const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'fr']).map(l => l.toLowerCase());
-    for (const l of list) {
-      if (l.startsWith('fr')) return 'fr';
-      if (l.startsWith('yue') || l === 'zh-hk' || l === 'zh-mo' || /^zh-hant-(hk|mo)$/.test(l)) return 'yue';
-      if (l.startsWith('zh-hant') || l === 'zh-tw') return 'zh-Hant';
-      if (l.startsWith('zh')) return 'zh-Hans';
-      if (l.startsWith('ko')) return 'ko';
-      if (l.startsWith('en')) return 'en';
-    }
-    return 'en';
-  }
   const MATCH = {
     fr: l => l.startsWith('fr'),
     en: l => l.startsWith('en'),
@@ -67,7 +59,7 @@
     }
     return T[code].locale;
   }
-  let lang = LANGS.includes(store.get('jg-lang')) ? store.get('jg-lang') : detectLang();
+  let lang = T[DEPART.lang] ? DEPART.lang : T.fr ? 'fr' : Object.keys(T)[0];
   const t = k => T[lang][k];
   /* Paroles d'un utilisateur dans les jeux : guillemets de la langue affichée (avant : « » français partout),
      guillemets intérieurs adaptés ; « De : » sans espace après un deux-points chinois */
@@ -102,6 +94,7 @@
   /* Lien d'évitement (clavier) : la première touche Tab propose d'aller directement à « Me contacter » */
   { const sk = document.getElementById('skipLink'); if (sk) sk.addEventListener('click', e => { e.preventDefault(); const c = document.getElementById('domain'); if (c) c.focus({ preventScroll: true }); }); }
   let NB_JEUX = 0, BASE_TITLE = '';
+  function sslNote() { return window.JG_STATUS && window.JG_STATUS.tls13 === true ? 'A+' : 'A-'; }
   function verDate() { const V = window.JG_VERSION, m = V && /^v(\d{4})\.(\d{2})\.(\d{2})/.exec(V.v || ''); if (!m) return ''; try { return DTF(regionLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12))); } catch (e) { return m[3] + '/' + m[2] + '/' + m[1]; } }
   /* Liens qui ouvrent un nouvel onglet, y compris ceux créés par le code : annonce « (nouvel onglet) » aux lecteurs d'écran */
   function markNT(root) { (root || document).querySelectorAll('a[target="_blank"]').forEach(a => { let n = a.querySelector(':scope > .nt'); if (!n) { n = document.createElement('span'); n.className = 'sr nt'; a.append(n); } n.textContent = ' ' + t('newTab'); }); }
@@ -117,7 +110,7 @@
     $('termClose').setAttribute('aria-label', t('close'));
     /* Textes d'assistance traduits (QR codes, champ du terminal, fermeture de htop) */
     $('heroPhoto').alt = t('photoAlt') || '';
-    if (t('scoresMAria')) $('scoresM').setAttribute('aria-label', t('scoresMAria'));
+    if (t('scoresMAria')) $('scoresM').setAttribute('aria-label', sslNote() + ' SSL Labs · A+ Mozilla · 100 PageSpeed. ' + t('scoresMAria'));
     $('qrImg').alt = t('qrAlt');
     $('termInput').setAttribute('aria-label', t('termCmd')); $('htopClose').setAttribute('aria-label', t('close'));
     /* Noms lus par les lecteurs d'écran, aussi après un changement de langue (avant : restés en français ou absents) */
@@ -150,7 +143,21 @@
     try { fxUI(); } catch (e) {}
     try { if (X92) X92.lang(); } catch (e) {}
   }
-  function setLang(l) { if (!LANGS.includes(l)) return false; lang = l; store.set('jg-lang', l); applyLang(); return true; }
+  /* En ligne, chaque langue est un fichier à part : il est téléchargé au premier choix, puis gardé pour l'usage hors connexion.
+     « suite » est appelée quand la langue est affichée (vrai) ou introuvable sans connexion (faux). */
+  let voulue = '';
+  function setLang(l, suite) {
+    if (!LANGS.includes(l)) return false;
+    const pose = () => { lang = l; store.set('jg-lang', l); applyLang(); gardeTextes(); if (suite) suite(true); };
+    voulue = l;
+    if (T[l]) { pose(); return true; }
+    const b = $('langBtn'); b.classList.add('charge'); b.setAttribute('aria-busy', 'true');
+    DEPART.charge(l).then(() => { if (l === 'fr') espacesFr(T); if (voulue === l) pose(); }, () => { toast(t('langKo')); if (suite) suite(false); })
+      .then(() => { b.classList.remove('charge'); b.removeAttribute('aria-busy'); });
+    return true;
+  }
+  /* Hors connexion : le service worker garde aussi les textes de la langue affichée */
+  function gardeTextes() { try { const u = (DEPART.textes || {})[lang], c = navigator.serviceWorker && navigator.serviceWorker.controller; if (u && c) c.postMessage({ garde: u }); } catch (e) {} }
 
   /* ================= Menu des langues (liste personnalisée, accessible au clavier) ================= */
   const langBtn = $('langBtn'), langPop = $('langPop'), langList = $('langList'), langHl = $('langHl');
@@ -229,16 +236,13 @@
       vis = new Intl.DateTimeFormat(regionLocale(lang), Object.assign({ timeZone: visTz }, o)).format(d);
       par = fTime.format(d);
     } catch (e) { el.hidden = true; return; }
-    if (vis === par) { el.hidden = true; document.body.classList.remove('has-local'); return; }
+    if (vis === par) { el.hidden = true; document.documentElement.classList.remove('has-local'); return; }
     const CITY = { Reunion: 'La Réunion', Noumea: 'Nouméa', Montreal: 'Montréal', Sao_Paulo: 'São Paulo', Mexico_City: 'Mexico', Bogota: 'Bogotá' };
     const raw = visTz.split('/').pop() || '', city = CITY[raw] || raw.replace(/_/g, ' ');
-    el.textContent = t('localTime')(vis, city); el.hidden = false; document.body.classList.add('has-local');
+    el.textContent = t('localTime')(vis, city); el.hidden = false; document.documentElement.classList.add('has-local');
   }
 
-  /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, atelier et fêtes chargés à la demande) */
-  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes|hiver|noel|traineau)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
-  let polJG = null; try { if (window.trustedTypes && trustedTypes.createPolicy) polJG = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
-  const scriptSur = u => polJG ? polJG.createScriptURL(u) : scriptOk(u);
+  const scriptSur = DEPART.scriptSur || (u => u); /* adresses de script autorisées (Trusted Types) : voir depart.js */
   let PLUS = null; /* plus.js : recherche, atelier, thème en cercle, moments de l'année */
 
   /* ================= Thème clair / sombre ================= */
@@ -712,7 +716,7 @@
   /* Qualité adaptative : si l'appareil n'arrive pas à suivre (moins de 30 images/s pendant 3 s), le réseau de fond est allégé */
   let TH = 1;
   const PHONE_CALM = matchMedia('(max-width: 560px), (hover: none) and (max-height: 500px)');
-  let slowMs = 0, avgMs = 16.7, stillDone = false;
+  let slowMs = 0, avgMs = 16.7, stillDone = false, leger = false; /* leger : appareil modeste, moins de 30 images par seconde pendant 3 s, décor allégé */
   const stillRedraw = () => { stillDone = false; };
   window.addEventListener('resize', stillRedraw, { passive: true });
   function frame(now) {
@@ -721,7 +725,7 @@
     if (PHONE_CALM.matches && !G.on && !morph.on) FR *= .15; /* téléphone : fond animé 6 à 7 fois plus calme (jeux et transitions inchangés) */
     TH = PHONE_CALM.matches ? .28 : 1; /* téléphone : points, lignes et halos plus fins */
     if (dt < 1000) avgMs += (dt - avgMs) * .05;
-    if (avgMs > 34 && !G.on && !morph.on && !document.hidden) { slowMs += dt; if (slowMs > 3000 && nodes.length > 28) { nodes.splice(Math.round(nodes.length * .8)); baseCount = nodes.length; slowMs = 0; avgMs = 22; } } else slowMs = 0;
+    if (avgMs > 34 && !G.on && !morph.on && !document.hidden) { slowMs += dt; if (slowMs > 3000) { leger = true; if (nodes.length > 28) { nodes.splice(Math.round(nodes.length * .8)); baseCount = nodes.length; slowMs = 0; avgMs = 22; } } } else slowMs = 0;
     /* Vue recruteur ouverte (elle couvre tout l'écran) : rien à dessiner, on économise le processeur et la batterie */
     if (document.body.classList.contains('rec-on') || document.body.classList.contains('forum-on') || (!G.on && !morph.on && document.querySelector('.panel.open'))) { requestAnimationFrame(frame); return; } /* carte de visite ou fenêtre ouverte : idem (batterie des portables) */
     /* Option « Arrêter l'animation du fond » : une image fixe, redessinée seulement si la taille ou le thème change (le jeu reste animé) */
@@ -896,18 +900,6 @@
   }
   { let tm = 0; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { fitLines(); if (bootCourt() !== (bootUl.dataset.court === '1')) buildBoot(); }, 150); }, { passive: true }); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLines, () => {});
-  function scrambleName(done) {
-    const full = nameFx.textContent, CH = '!<>-_\\/[]{}=+*^?#01ABCDEFX';
-    if (!full) { done(); return; }
-    let s = 0; const steps = full.length * 3;
-    (function step() {
-      const n = (s / 3) | 0;
-      nameFx.textContent = full.split('').map((ch, i) => (i < n || ch === ' ') ? ch : CH[(Math.random() * CH.length) | 0]).join('');
-      /* lettres trop larges pour l'écran : on ne garde que des signes étroits pour cette image */
-      if (nameFx.getBoundingClientRect().right > document.documentElement.clientWidth - 6) nameFx.textContent = full.split('').map((ch, i) => (i < n || ch === ' ') ? ch : '!-/[]1'[(Math.random() * 6) | 0]).join('');
-      if (s++ < steps) setTimeout(step, 28); else { nameFx.textContent = full; done(); }
-    })();
-  }
   /* Les domaines s'écrivent puis s'effacent, en boucle. Effets de texte sans grand mouvement : actifs même avec « Réduire les animations » */
   function startRotate(delay) {
     const gen = ++rotGen; let i = 0;
@@ -937,11 +929,12 @@
       if (k++ < full.length) setTimeout(step, 50); else { whoDone = true; whoCur.classList.add('off'); }
     })();
   }
-  function startHero() {
+  function startHero(dejaVu) {
     heroStarted = true;
+    /* Réseau lent : la page est déjà affichée et lue, on n'efface rien pour le réécrire */
+    if (dejaVu) { whoDone = true; whoCur.classList.add('off'); bootUl.classList.add('static'); startRotate(1500); return; }
     whoEl.textContent = '';
     rotLine.classList.add('idle');
-    scrambleName(() => {});
     setTimeout(typeWho, 1450);
     setTimeout(() => rotLine.classList.remove('idle'), 3300);
     startRotate(3400);
@@ -1076,7 +1069,9 @@
     } catch (e) {}
     return { kb: total / 1024, n, ext };
   }
-  const EXT = [['SSL Labs', 'A+', 'https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr'], ['Mozilla Observatory', 'A+ · 150/100', 'https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr'], ['securityheaders.com', 'A+', 'https://securityheaders.com/?q=jeremy-grosjean.fr&followRedirects=on'], ['PageSpeed Insights', '100 · 100 · 100', 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fjeremy-grosjean.fr']];
+  /* Note SSL Labs : A- tant qu'OVH laisse TLS 1.3 coupé sur ses hébergements web (incident ouvert le 19/11/2026), A+ dès que le relevé fait à la mise en ligne voit TLS 1.3 revenu */
+  const EXT = [['SSL Labs', sslNote(), 'https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr'], ['Mozilla Observatory', 'A+ · 150/100', 'https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr'], ['securityheaders.com', 'A+', 'https://securityheaders.com/?q=jeremy-grosjean.fr&followRedirects=on'], ['PageSpeed Insights', '100 · 100 · 100', 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fjeremy-grosjean.fr']];
+  document.querySelectorAll('.ssl-n').forEach(e => { e.textContent = sslNote(); });
   function buildExt() {
     const ul = $('extList'); ul.textContent = '';
     for (const [name, grade, url] of EXT) {
@@ -1244,7 +1239,7 @@
       case 'date': { fmt(); const d = new Date(); line(`${fTime.format(d)}  ${t('city')}${t('sep')}${fDate.format(d)}`); break; }
       case 'lang': {
         const code = { fr: 'fr', en: 'en', 'zh-hans': 'zh-Hans', 'zh-hant': 'zh-Hant', yue: 'yue', ko: 'ko' }[a];
-        if (setLang(code)) line(t('tLangSet')(NATIVE[code]), 'g'); else line(t('tUsageLang'), 'r');
+        if (!setLang(code, ok => line(ok ? t('tLangSet')(NATIVE[code]) : t('langKo'), ok ? 'g' : 'r'))) line(t('tUsageLang'), 'r');
         break;
       }
       case 'theme': {
@@ -1908,7 +1903,7 @@
     pats.sort((a, b) => b.p.length - a.p.length);
     return pats.map(({ p, i }) => {
       const latin = /^[\x20-\x7E\u00C0-\u017F\u2019]+$/.test(p), caps = /^[A-Z0-9-]+$/.test(p);
-      return { re: new RegExp((latin ? '(?<![A-Za-z0-9\u00C0-\u017F])' : '') + '(' + p + ')' + (latin ? '(?![A-Za-z0-9\u00C0-\u017F])' : ''), caps ? 'u' : 'iu'), i };
+      return { re: new RegExp('(' + p + ')' + (latin ? '(?![A-Za-z0-9\u00C0-\u017F])' : ''), caps ? 'gu' : 'giu'), i, latin };
     });
   }
   var glossCache = null;
@@ -1922,7 +1917,7 @@
         let guard = 0;
         while (node && guard++ < 12) {
           let best = null;
-          for (const g of glossCache.list) { if (done.has(g.i)) continue; const m = g.re.exec(node.data); if (m && (!best || m.index < best.m.index || (m.index === best.m.index && m[1].length > best.m[1].length))) best = { m, g }; }
+          for (const g of glossCache.list) { if (done.has(g.i)) continue; let m; g.re.lastIndex = 0; do m = g.re.exec(node.data); while (m && g.latin && m.index && /[A-Za-z0-9\u00C0-\u017F]/.test(node.data[m.index - 1])); /* pas au milieu d'un mot (écrit ainsi pour les Safari d'avant 2023) */ if (m && (!best || m.index < best.m.index || (m.index === best.m.index && m[1].length > best.m[1].length))) best = { m, g }; }
           if (!best) break;
           done.add(best.g.i);
           const rest = node.splitText(best.m.index), after = rest.splitText(best.m[1].length);
@@ -2149,7 +2144,7 @@
     if (d) for (const m0 of slotStarts(SL.dur)) {
       const hm = hhmm(m0), ts = parisToUtc(d.y, d.m, d.d, Math.floor(m0 / 60), m0 % 60), b = document.createElement('button');
       b.type = 'button'; b.className = 'slot'; b.textContent = hm; b.setAttribute('aria-pressed', String(SL.pick === ts)); b.setAttribute('aria-label', slotLabel(ts));
-      if (document.body.classList.contains('has-local') && getTz()) { try { const lt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: getTz() }).format(new Date(ts)); if (lt !== hm) { const s = document.createElement('small'); s.className = 'slot-loc'; s.textContent = lt; b.append(s); b.title = slotLabel(ts) + ' (Paris) · ' + lt + ' (' + getTz().split('/').pop().replace(/_/g, ' ') + ')'; } } catch (e) {} }
+      if (document.documentElement.classList.contains('has-local') && getTz()) { try { const lt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: getTz() }).format(new Date(ts)); if (lt !== hm) { const s = document.createElement('small'); s.className = 'slot-loc'; s.textContent = lt; b.append(s); b.title = slotLabel(ts) + ' (Paris) · ' + lt + ' (' + getTz().split('/').pop().replace(/_/g, ' ') + ')'; } } catch (e) {} }
       b.addEventListener('click', () => { box.querySelectorAll('.slot').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); SL.pick = ts; slotUpdate(); });
       row.append(b);
     }
@@ -2724,7 +2719,7 @@
       fmAutoStart(false).then(ok => { if (!ok) $('forum').addEventListener('pointerup', () => { fmAutoStart(true); }, { once: true }); });
     }
     $('fmMore').addEventListener('click', () => { const o = $('fmOpts').hidden; $('fmOpts').hidden = !o; $('fmMore').setAttribute('aria-expanded', String(o)); });
-    $('fmLangSel').addEventListener('change', e => { setLang(e.target.value); });
+    $('fmLangSel').addEventListener('change', e => { setLang(e.target.value, ok => { if (!ok) e.target.value = lang; }); });
     { let hc = false; try { hc = store.get('jg-card-hc') === '1'; } catch (e) {} $('forum').classList.toggle('hc', hc); $('fmHc').setAttribute('aria-pressed', String(hc)); }
     $('fmHc').addEventListener('click', () => { const on = !$('forum').classList.contains('hc'); $('forum').classList.toggle('hc', on); $('fmHc').setAttribute('aria-pressed', String(on)); storeSet('jg-card-hc', on ? '1' : '0'); });
     $('fmShare').addEventListener('click', () => {
@@ -3430,7 +3425,7 @@
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
@@ -3709,7 +3704,8 @@
   setTimeout(() => {
     booted = true; safe('heure', tick);
     setTimeout(() => {
-      document.documentElement.dataset.ready = '1'; safe('accueil', startHero);
+      const vu = getComputedStyle($('availBtn')).visibility === 'visible'; /* affichée d'office au bout de 1,2 s d'attente */
+      document.documentElement.dataset.ready = '1'; safe('accueil', () => startHero(vu));
       setTimeout(() => safe('mise à jour', updLine), 0);
     }, 0);
   }, 0);
@@ -3742,7 +3738,8 @@
         /* L'app installée vérifie s'il existe une version plus récente chaque fois qu'on y revient */
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
       }).catch(() => {});
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw) updReady(); });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { gardeTextes(); if (hadSw) updReady(); });
+      gardeTextes();
     }
     if (!isOnline()) setTimeout(() => toast(t('netCached')), 1800);
   });
@@ -3777,4 +3774,7 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(es => { ro.disconnect(); const r = es[0].contentRect; go(r.width, r.height); }); ro.observe(c); }
     else requestAnimationFrame(() => go());
   });
+};
+/* En ligne : les textes de la langue du visiteur arrivent dans un fichier à part, l'accueil démarre dès qu'ils sont là */
+if (DEPART.pret) DEPART.pret.then(lance, lance); else lance();
 })();

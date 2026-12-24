@@ -11,10 +11,12 @@ def empreinte(f):
 def versionner(page, fichiers):
     html = (RACINE / page).read_text()
     for f in fichiers:
+        if not (RACINE / f).exists():
+            continue  # version en ligne : textes rangés par langue, script de départ intégré à la page
         html = re.sub(r'(/' + re.escape(f) + r')(\?v=[0-9a-f]+)?"', r'\1?v=' + empreinte(f) + '"', html)
     (RACINE / page).write_text(html)
 
-versionner('index.html', ['assets/app.css', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/fetes.js', 'assets/hiver.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
+versionner('index.html', ['assets/app.css', 'assets/depart.js', 'assets/outils.js', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/fetes.js', 'assets/hiver.js', 'assets/bruits.js', 'assets/voix.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
 versionner('404.html', ['assets/404.css', 'assets/404.js', 'favicon.ico', 'favicon.svg'])
 versionner('mentions-legales.html', ['assets/legal.css', 'assets/legal.js', 'favicon.ico', 'favicon.svg'])
 versionner('accessibilite.html', ['assets/legal.css', 'assets/a11y.js', 'favicon.ico', 'favicon.svg'])
@@ -23,10 +25,12 @@ versionner('accessibilite.html', ['assets/legal.css', 'assets/a11y.js', 'favicon
 urls = ['/', '/mentions-legales.html', '/accessibilite.html', '/404.html']
 for page in ['index.html', 'mentions-legales.html', 'accessibilite.html', '404.html']:
     for u in re.findall(r'(?:href|src)="(/[^"#]+)"', (RACINE / page).read_text()):
-        if u.endswith('.html') or u == '/' or u.startswith('/.well-known') or u.endswith('.vcf'):
+        if u.endswith('.html') or u == '/' or u.startswith('/.well-known') or u.endswith('.vcf') or re.match(r'/assets/(bruits|voix)\.js', u):
             continue
         if u not in urls:
             urls.append(u)
+for f in sorted((RACINE / 'assets' / 'l').glob('fr.js')) if (RACINE / 'assets' / 'l').exists() else []:  # français : toujours là ; les autres langues sont gardées dès qu'on les affiche
+    urls.append('/assets/l/' + f.name + '?v=' + empreinte('assets/l/' + f.name))
 for extra in ['/qr.svg', '/icon-192.png', '/assets/status.js', '/assets/fonts/sora.woff2']:  # og.jpg : lu par LinkedIn, Teams…, jamais par le navigateur du visiteur
     if extra not in urls:
         urls.append(extra)

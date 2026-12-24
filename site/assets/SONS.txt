@@ -1,0 +1,13 @@
+Origine et licences des sons de Noël (assets/bruits.js et assets/voix.js)
+
+Enregistrements du jeu de sons ESC-50 (chaque extrait garde sa propre licence), site freesound.org :
+- pas et neige : lwdickens (263490, 263491, 263501), CC0
+- rires : Eneasz (119459), CC0 ; Nanakisan (132747), CC BY 3.0
+- ronflement : Erik Pritzens (151557), CC0 ; chat : philsapphire (256452), CC0
+- vent d'hiver : klangfabrik (117504), CC0
+- moteur diesel : ibirdfilm (128160), CC0 ; petit moteur : JustinBW (78651), CC BY 3.0
+Grelots, cloche et galop : banque de sons Fluid R3 GM/GS, Frank Wen, licence MIT.
+Exclamations (oh, aïe, oh là là...) : voix de synthèse tirée des enregistrements « UPMC Pierre » (MaryTTS), CC BY-SA 4.0.
+  Les sons « oh, ooh, ohlala, nonnon, aie, cri, waouh, hein, ouf, han, n_oh, n_hue, n_houla » restent donc sous CC BY-SA 4.0.
+
+Modifications : coupe, hauteur de la voix, durée, mélange, conversion en MP3.

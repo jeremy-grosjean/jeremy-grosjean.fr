@@ -2,13 +2,17 @@
 #   python3 outils/test_jeux.py           teste les sources (site/)
 #   python3 outils/test_jeux.py --prod    teste la version en ligne (dist/, après outils/preparer.py),
 #                                         avec les en-têtes de sécurité du .htaccess (CSP, Trusted Types…)
-#   (nécessite : pip install playwright && python -m playwright install chromium)
-import json, time, functools, http.server, pathlib, re, sys, threading
+#   python3 outils/test_jeux.py --moteur=webkit     le moteur de Safari (iPhone, iPad, Mac)
+#   python3 outils/test_jeux.py --moteur=firefox    le moteur de Firefox (Windows, Mac, Linux, Android)
+#   (nécessite : pip install playwright && python -m playwright install chromium webkit firefox)
+import json, os, time, functools, http.server, pathlib, re, sys, threading
 from pathlib import Path as _P
-POSTE = 'const POSTE = true;' in (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')  # lot 91 : mode « en poste »
+_L7 = (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')
+POSTE = 'const POSTE = true;' in _L7 or ('const POSTE = Date.now()' in _L7 and time.time() >= 1799017200)  # mode « en poste » : automatique le 4 janvier 2027
 from playwright.sync_api import sync_playwright
 
 PROD = '--prod' in sys.argv
+MOTEUR = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--moteur=')), 'chromium')
 SITE = pathlib.Path(__file__).resolve().parent.parent / ('dist' if PROD else 'site')
 if PROD and not (SITE / 'index.html').exists():
     sys.exit('✗ dist/ introuvable : lancez d’abord python3 outils/preparer.py')
@@ -70,7 +74,11 @@ def ok(msg):
 
 
 with sync_playwright() as p:
-    nav = p.chromium.launch()
+    # Trois moteurs : chromium (Chrome, Edge, Opera, Brave, Samsung Internet), webkit (Safari, et tous les navigateurs de l'iPhone), firefox.
+    # JG_FIREFOX=/chemin/firefox : utilise un Firefox déjà installé au lieu de celui de Playwright.
+    if MOTEUR == 'firefox' and os.environ.get('JG_FIREFOX'): nav = p.firefox.launch(channel='moz-firefox', executable_path=os.environ['JG_FIREFOX'])
+    else: nav = getattr(p, MOTEUR).launch()
+    print(f'Moteur : {MOTEUR} {nav.version}')
     for taille, nom in (((1280, 800), 'ordinateur'), ((390, 844), 'mobile'), ((740, 280), 'téléphone à l’horizontale')):
         ctx = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}, locale='fr-FR')
         pg = ctx.new_page(); suivre(pg, nom)
@@ -455,7 +463,7 @@ with sync_playwright() as p:
         # lieux de travail, langue, contraste fort, fiche contact envoyée avec la photo
         s5 = pg.evaluate("""async () => { const $ = id => document.getElementById(id);
           const where = /Pontarlier/.test(document.querySelector('.forum-where').textContent);
-          const sel = $('fmLangSel'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); const en = /workplaces/.test(document.querySelector('.forum-where').textContent) && document.documentElement.lang === 'en';
+          const sel = $('fmLangSel'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); /* en ligne, la langue est un fichier à part */ for (let i = 0; i < 60 && document.documentElement.lang !== 'en'; i++) await new Promise(r => setTimeout(r, 50)); const en = /workplaces/.test(document.querySelector('.forum-where').textContent) && document.documentElement.lang === 'en';
           sel.value = 'fr'; sel.dispatchEvent(new Event('change'));
           $('fmHc').click(); const hc = $('forum').classList.contains('hc') && getComputedStyle($('forum')).backgroundColor === 'rgb(255, 255, 255)'; $('fmHc').click();
           let txt = ''; navigator.canShare = () => true; navigator.share = async d => { txt = await d.files[0].text(); };
@@ -892,7 +900,7 @@ with sync_playwright() as p:
         propre = pelle and attendre(lambda: not etat()['bas']['acteur'], 120) and etat()['bas']['moyenne'] < 4
         poser(16); souf = attendre(lambda: etat()['bas']['acteur'] == 'souffleuse', 40); souf = souf and attendre(lambda: not etat()['bas']['acteur'], 90) and etat()['bas']['moyenne'] < 4
         # terminal ouvert : la neige posée sur l'accueil se cache avec lui
-        ph.evaluate("document.getElementById('termBtn').click()"); ph.wait_for_timeout(700); cachee = ph.evaluate("['.neige-pile','.noel-glace'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).opacity==='0'})"); ph.evaluate("document.getElementById('termClose').click()"); ph.wait_for_timeout(700); cachee = cachee and ph.evaluate("getComputedStyle(document.querySelector('.neige-pile')).opacity") == '1'
+        ph.evaluate("document.getElementById('termBtn').click()"); cachee = attendre(lambda: ph.evaluate("['.neige-pile','.noel-glace'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).opacity==='0'})"), 8); ph.evaluate("document.getElementById('termClose').click()"); cachee = cachee and attendre(lambda: ph.evaluate("getComputedStyle(document.querySelector('.neige-pile')).opacity") == '1', 8)
         if not souf or not cachee: erreurs.append(f'hiver : souffleuse={souf}, neige cachée avec le terminal={cachee}')
         poser(45); camion = attendre(lambda: etat()['bas']['acteur'] == 'chasse', 40); net = camion and attendre(lambda: not etat()['bas']['acteur'], 90) and etat()['bas']['moyenne'] < 4
         revient = etat()['volume'] > 500; clic = ph.evaluate("getComputedStyle(document.querySelector('.hiver-avant')).pointerEvents") == 'none'

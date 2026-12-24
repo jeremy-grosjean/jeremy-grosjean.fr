@@ -1,4 +1,5 @@
 {
+  "site deux fois plus léger (un fichier de textes par langue, nom affiché dès la première image), vraies voix et vrais bruits de Noël, animations plus réalistes, bascule « en poste » automatique, essais Safari et Firefox": "Le site se charge deux fois plus vite, et tout Noël devient plus vrai : rires, voix, neige et grelots enregistrés, rennes au galop, gestes plus naturels.",
   "_lisez-moi": "Texte affiché dans « Quoi de neuf » à la place du message de commit (clé = message sans le préfixe feat:/fix:). Valeur null : entrée masquée. Deux entrées au même texte : seule la plus récente reste.",
   "carte de visite : rotation automatique pour le tour de cou (tête en bas → retournée, reprise en main → à l'endroit), capteurs de mouvement autorisés pour le site seul": "Carte de visite : rotation automatique pour la porter au tour de cou",
   "carte de visite : envoi de la fiche contact avec photo, lieux de travail, langue, contraste fort, infos utiles en premier, options regroupées, animation du fond en pause (batterie)": "Carte de visite à montrer en forum ou en entretien : ma fiche contact avec photo, mes lieux de travail, 6 langues",

@@ -51,9 +51,10 @@ trap nettoyer EXIT
 unzip -q -o "$ZIP" -d "$TMP/site" || stop "Le zip est illisible."
 # Droits standard d'un site : lecture pour tous, écriture pour le propriétaire seulement (644 / 755)
 chmod -R u=rwX,go=rX "$TMP/site"
-for f in index.html assets/app.css assets/app.js assets/i18n.js .well-known/security.txt .htaccess; do
+for f in index.html assets/app.css assets/app.js .well-known/security.txt .htaccess; do
   [ -s "$TMP/site/$f" ] || stop "Fichier manquant dans le zip : $f"
 done
+[ -s "$TMP/site/assets/l/fr.js" ] || [ -s "$TMP/site/assets/i18n.js" ] || stop "Textes du site absents du zip."
 NB="$(cd "$TMP/site" && find . -type f | wc -l | tr -d ' ')"
 ok "Contenu du zip vérifié ($NB fichiers)"
 
@@ -70,9 +71,16 @@ if grep -q 'BEGIN PGP SIGNED MESSAGE' "$TMP/site/.well-known/security.txt"; then
 fi
 
 if [ "$AVEC_HTACCESS" = 1 ]; then info "Mode : envoi complet, avec .htaccess"; else info "Mode : sans .htaccess"; fi
-printf '\nEnvoyer sur le serveur ? [o/N] '
-read -r REP
-case "$REP" in o|O|oui|OUI|y|Y) ;; *) stop "Annulé, rien n'a été envoyé." ;; esac
+# La question attend une vraie réponse : une touche au hasard ou Entrée ne peut plus annuler par erreur
+while :; do
+  printf '\nMettre le site en ligne maintenant ? Tape o puis Entrée pour oui, n pour annuler : '
+  read -r REP || stop "Pas de réponse, rien n'a été envoyé."
+  case "$REP" in
+    o|O|oui|OUI|Oui|y|Y) break ;;
+    n|N|non|NON|Non) stop "Publication annulée : rien n'a été envoyé, le site en ligne n'a pas changé. Pour le mettre en ligne, relance la même commande et réponds o." ;;
+    *) printf '  Réponse non comprise.' ;;
+  esac
+done
 
 # 2 bis. Supervision : relevés publics du domaine (certificat, e-mail, DNSSEC) -----
 info "Relevés de supervision (certificat, e-mail, DNSSEC)"
@@ -133,11 +141,22 @@ except Exception:
   [ -n "$UPTIME30" ] || UPTIME30="null"; [ -n "$UPTIME_DAYS" ] || UPTIME_DAYS="null"
 fi
 unset UPTIME_KEY REP_UP
+# TLS 1.3 : sans lui, SSL Labs plafonne la note à A- (coupé par OVH sur tous ses hébergements web depuis le 19/11/2026)
+TLS13="$(python3 - "$DOM" 2>/dev/null <<'PY'
+import socket, ssl, sys
+try:
+    c = ssl.create_default_context(); c.minimum_version = ssl.TLSVersion.TLSv1_2
+    if not ssl.HAS_TLSv1_3: raise SystemExit(print('null'))
+    with socket.create_connection((sys.argv[1], 443), 10) as s, c.wrap_socket(s, server_hostname=sys.argv[1]) as t: print('true' if t.version() == 'TLSv1.3' else 'false')
+except OSError: print('null')
+PY
+)"; [ -n "$TLS13" ] || TLS13="null"
+[ "$TLS13" = false ] && info "TLS 1.3 absent chez OVH : le badge SSL Labs affiche A- (il repassera à A+ tout seul)"
 mkdir -p "$TMP/site/assets"
 ecrire_status() {
   cat > "$TMP/site/assets/status.js" <<STATUS
 /* Supervision : relevés publics faits par le script de mise à jour le $CHECKED */
-window.JG_STATUS = {"checked":"$CHECKED","https":$HTTPS_CODE,"tlsDays":$TLS_DAYS,"mx":[$MX_JSON],"spf":"$SPF","dmarc":"$DMARC","tlsrpt":"$TLSRPT","dnssec":$DNSSEC,"ds":"$DS","a":"$A_REC","caa":"$CAA","methods":$METHODS,"mtasts":"$MTASTS","hdrs":$HDRS,"uptime30":$UPTIME30,"uptimeDays":$UPTIME_DAYS};
+window.JG_STATUS = {"checked":"$CHECKED","https":$HTTPS_CODE,"tlsDays":$TLS_DAYS,"tls13":$TLS13,"mx":[$MX_JSON],"spf":"$SPF","dmarc":"$DMARC","tlsrpt":"$TLSRPT","dnssec":$DNSSEC,"ds":"$DS","a":"$A_REC","caa":"$CAA","methods":$METHODS,"mtasts":"$MTASTS","hdrs":$HDRS,"uptime30":$UPTIME30,"uptimeDays":$UPTIME_DAYS};
 STATUS
 }
 ecrire_status
@@ -175,7 +194,8 @@ else
   fi
   exit 1
 fi
-for f in assets/app.css assets/app.js assets/i18n.js assets/labs.js assets/labs2.js assets/labs3.js assets/labs4.js assets/labs5.js assets/labs6.js assets/labs7.js assets/labs8.js assets/labs9.js assets/neige.js assets/fonts/sora.woff2 assets/news.js .well-known/security.txt favicon.ico favicon.svg apple-touch-icon.png site.webmanifest og.jpg 404.html assets/404.css assets/404.js mentions-legales.html accessibilite.html assets/legal.css assets/legal.js assets/a11y.js sw.js qr.svg qr-contact.svg contact.vcf assets/status.js; do
+# Tous les fichiers envoyés sont relus en ligne, sans liste à tenir à jour (le .htaccess ne se lit pas)
+for f in $(cd "$TMP/site" && find . -type f ! -name .htaccess ! -name .DS_Store | sed 's#^\./##' | sort); do
   # Code 000 = pas de réponse (coupure réseau d'un instant, Wi-Fi, VPN) : on réessaie 2 fois avant d'alerter
   for essai in 1 2 3; do
     C="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")"

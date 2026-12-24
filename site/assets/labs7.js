@@ -1247,7 +1247,7 @@
    (le script change la ligne POSTE ci-dessous, la description du site, l'image de partage et la fiche contact).
    Version discrète : l'employeur n'est pas nommé (« une université parisienne »). */
 (function (L) {
-  const POSTE = false;
+  const POSTE = Date.now() >= Date.UTC(2027, 0, 3, 23); /* 4 janvier 2027 à minuit, heure de Paris : bascule toute seule */
   if (!POSTE) return;
   if (typeof document !== 'undefined') document.documentElement.classList.add('mode-poste');
   const D = {

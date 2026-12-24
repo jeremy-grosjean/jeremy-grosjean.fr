@@ -1,6 +1,6 @@
 # Prépare la version en ligne : copie de site/, minification (esbuild, si disponible), empreintes, zip.
 # Utilisation : python3 outils/preparer.py   →   crée ~/Downloads/jeremy-grosjean-site.zip
-import pathlib, shutil, subprocess, sys, zipfile
+import pathlib, re, shutil, subprocess, sys, zipfile
 ICI = pathlib.Path(__file__).resolve().parent
 SOURCES, DIST = ICI.parent / 'site', ICI.parent / 'dist'
 ZIP = pathlib.Path.home() / 'Downloads' / 'jeremy-grosjean-site.zip'
@@ -10,11 +10,32 @@ if DIST.exists():
     shutil.rmtree(DIST)
 shutil.copytree(SOURCES, DIST, ignore=shutil.ignore_patterns('.DS_Store'))
 
+# Mode « en poste » (automatique à partir du 4 janvier 2027) : page, image de partage et fiche contact
+import importlib.util
+_s = importlib.util.spec_from_file_location('mode_poste', ICI / 'mode-poste.py'); mode_poste = importlib.util.module_from_spec(_s); _s.loader.exec_module(mode_poste)
+def poste():
+    if mode_poste.etat() == 'poste':
+        manques = mode_poste.appliquer(DIST)
+        print('Mode en poste appliqué' + (' ; à vérifier : ' + ' ; '.join(manques) if manques else ''))
+poste()
+
+# Textes rangés par langue (outils/langues.js) : un visiteur télécharge les textes de SA langue, pas des six
+def secours(raison):
+    print('Textes non rangés par langue (' + raison + ') : le site part avec les 6 langues d’un coup, il fonctionne pareil, un peu plus lourd')
+    shutil.rmtree(DIST); shutil.copytree(SOURCES, DIST, ignore=shutil.ignore_patterns('.DS_Store')); poste()
+if shutil.which('node'):
+    r = subprocess.run(['node', str(ICI / 'langues.js'), str(DIST)], capture_output=True, text=True)
+    print(r.stdout.strip()) if r.returncode == 0 else secours((r.stderr.strip().splitlines() or ['erreur'])[-1] if 'Error:' not in r.stderr else re.search(r'Error: (.*)', r.stderr)[1])
+else:
+    secours('node absent')
+
+# Navigateurs visés : la syntaxe et les styles sont adaptés à ces versions et à toutes les suivantes
+CIBLES = 'chrome87,edge88,firefox78,safari14,ios14'
 esbuild = shutil.which('esbuild')
 if esbuild:
-    for f in sorted((DIST / 'assets').iterdir()):
+    for f in sorted((DIST / 'assets').rglob('*')):
         if f.suffix in ('.js', '.css') and f.name != 'status.js':
-            subprocess.run([esbuild, str(f), '--minify', '--charset=utf8', '--legal-comments=none',
+            subprocess.run([esbuild, str(f), '--minify', '--charset=utf8', '--target=' + CIBLES, '--legal-comments=none',
                             '--log-level=warning', '--outfile=' + str(f), '--allow-overwrite'], check=True)
     print('Fichiers minifiés avec esbuild')
 else:
@@ -22,7 +43,7 @@ else:
 
 # Feuille de style intégrée à la page d'accueil : plus de requête qui bloque l'affichage.
 # Sécurité intacte : la CSP n'autorise que CE style précis, grâce à son empreinte SHA-256 (pas de 'unsafe-inline').
-import base64, hashlib, re
+import base64, hashlib
 page = DIST / 'index.html'
 html = page.read_text()
 css = (DIST / 'assets' / 'app.css').read_text().strip()
@@ -36,6 +57,28 @@ if lien.search(html) and '</style' not in css:
     assert regles.count("style-src 'self';") == 1, 'CSP inattendue dans .htaccess'
     ht.write_text(regles.replace("style-src 'self';", "style-src 'self' 'sha256-" + empreinte + "';"))
     print('Feuille de style intégrée à la page, autorisée par son empreinte sha256-' + empreinte[:12] + '…')
+
+# Petit script de départ (thème, langue, nom) : intégré à la page lui aussi, avec l'adresse exacte des textes de chaque langue.
+# Même règle : la CSP n'autorise que CE script précis, par son empreinte (toujours pas de 'unsafe-inline').
+depart = (DIST / 'assets' / 'depart.js').read_text().strip()
+textes = {f.stem: '/assets/l/' + f.name + '?v=' + hashlib.sha256(f.read_bytes()).hexdigest()[:10] for f in sorted((DIST / 'assets' / 'l').glob('*.js'))} if (DIST / 'assets' / 'l').exists() else {}
+balise = re.compile(r'<script src="/assets/depart\.js(\?v=[0-9a-f]+)?"></script>')
+html = page.read_text()
+if balise.search(html) and '</script' not in depart:
+    marque = re.compile(r'\btextes:([A-Za-z_$][\w$]*)\b|\btextes: (TEXTES)\b')
+    if textes:
+        m = marque.search(depart); assert m, 'depart.js : liste des textes introuvable'
+        nom = m[1] or m[2]
+        depart, n = re.subn(r'(\b' + re.escape(nom) + r'\s*=\s*)\{\}', lambda x: x[1] + __import__('json').dumps(textes), depart, count=1)
+        assert n == 1, 'depart.js : liste des textes non remplie'
+    page.write_text(balise.sub(lambda m: '<script>' + depart + '</script>', html, count=1))
+    empreinte = base64.b64encode(hashlib.sha256(depart.encode('utf-8')).digest()).decode()
+    ht = DIST / '.htaccess'
+    regles = ht.read_text()
+    assert regles.count("script-src 'self';") == 1, 'CSP inattendue dans .htaccess'
+    ht.write_text(regles.replace("script-src 'self';", "script-src 'self' 'sha256-" + empreinte + "';"))
+    (DIST / 'assets' / 'depart.js').unlink()
+    print('Script de départ intégré à la page, autorisé par son empreinte sha256-' + empreinte[:12] + '…')
 
 # Journal « Quoi de neuf » : les derniers commits du dépôt, rangés par type (feat, fix, perf, sec)
 import json

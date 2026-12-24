@@ -20,6 +20,8 @@ window.JG_NEIGE = function (o) {
   const zone = document.createElement('div'); zone.className = 'neige-zone'; zone.setAttribute('aria-hidden', 'true');
   pile.className = 'neige-pile'; layer.append(fall); zone.append(pile); document.body.append(zone);
 
+  /* Appareil modeste (app.js le mesure) : moins de flocons, dessin moins fin, 30 images par seconde au plus */
+  const leger = () => !!(o.leger && o.leger()); let lg = false;
   let W = 0, H = 0, raf = 0, last = 0, dead = false, light = true, themeT = 0;
   let flakes = [], sprites = [], bits = [], tex = null, texX = 0;
   let w = 0, h = [], top = [], base = [], rad = 0, boxKey = '', bx = 0, by = 0, off = 0;
@@ -56,11 +58,11 @@ window.JG_NEIGE = function (o) {
     return { x: Math.random() * W, y: any ? Math.random() * H : -8, z, r: 1.45 + z * 1.55, v: 23 + z * 36, a: .82 + z * .18, p: Math.random() * TAU, q: .5 + Math.random() * .7, t: Math.random() * TAU, s: Math.min(3, z * 4 | 0) * 3 + (Math.random() * 3 | 0) };
   }
   function size() {
-    const nW = innerWidth, nH = innerHeight; if (nW === W && Math.abs(nH - H) < 1) return;
-    const wasW = W; W = nW; H = nH; const d = Math.min(2, devicePixelRatio || 1);
+    const nW = innerWidth, nH = innerHeight; if (nW === W && Math.abs(nH - H) < 1 && lg === leger()) return;
+    const wasW = W; W = nW; H = nH; lg = leger(); const d = Math.min(lg ? 1.25 : 2, devicePixelRatio || 1);
     fall.width = Math.round(W * d); fall.height = Math.round(H * d); fx.setTransform(d, 0, 0, d, 0, 0);
     fall.style.width = W + 'px'; fall.style.height = H + 'px';
-    const n = Math.round(Math.max(40, Math.min(150, W * H / 4300))); /* même densité que la référence : environ 75 sur un téléphone */
+    const n = Math.round(Math.max(40, Math.min(150, W * H / 4300)) * (lg ? .6 : 1)); /* même densité que la référence : environ 75 sur un téléphone */
     if (wasW !== W || flakes.length !== n) flakes = Array.from({ length: n }, () => flake(true));
   }
   /* Place la congère sur l’élément, en coordonnées de page (elle défile donc avec lui sans décalage) */
@@ -221,6 +223,7 @@ window.JG_NEIGE = function (o) {
   function theme() { const c = document.documentElement, l = c.dataset.theme ? c.dataset.theme === 'light' : matchMedia('(prefers-color-scheme: light)').matches; if (l !== light || !sprites.length) { light = l; makeSprites(); } }
   function tick(now) {
     raf = 0; if (dead || document.hidden) return;
+    if (lg !== leger()) size(); if (lg && last && now - last < 30) { raf = requestAnimationFrame(tick); return; }
     const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
     if (now - themeT > 600) { themeT = now; theme(); place(); }
     const hide = o.busy(); pile.classList.toggle('off', hide); if (bas && hide) bas.cache(true);

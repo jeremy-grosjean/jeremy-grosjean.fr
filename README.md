@@ -10,12 +10,16 @@ Site personnel de **Jérémy Grosjean**, technicien support informatique N1/N2 (
 
 | Test | Note |
 |---|---|
-| [SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr) | A+ |
+| [SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr) | A- (A+ avec TLS 1.3, coupé par OVH depuis le 19/11/2026) |
 | [Mozilla Observatory](https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr) | A+ (150/100) |
 | [securityheaders.com](https://securityheaders.com/?q=jeremy-grosjean.fr&followRedirects=on) | A+ |
 | [PageSpeed Insights](https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fjeremy-grosjean.fr) | 100 · 100 · 100 (mobile et ordinateur) |
 
 *Notes relevées le 28 octobre 2026.*
+
+## Navigateurs et appareils
+
+Le même code sert sur Windows, macOS, Linux (Debian, Ubuntu), Android, iPhone et iPad, du petit téléphone à l'écran 8K. La syntaxe et les styles sont adaptés à partir de Chrome et Edge 87, Firefox 78 et Safari 14 (`outils/preparer.py`). Essayé pour de vrai : Chromium 92 à 159, Firefox 91 à 162, moteur de Safari 15.4 et 26. Les tests automatiques passent dans Chromium, WebKit et Firefox (`.github/workflows/`).
 
 ## Ce que contient le site
 
@@ -130,6 +134,6 @@ Personal website of **Jérémy Grosjean**, level 1/2 IT support technician (almo
 - Hand-written HTML, CSS and JavaScript: **no framework, no dependency, no external request**.
 - **6 languages**, a one-page recruiter view (also the printed A4 sheet), 17 mini-games (including server defense, a **level 1/2 IT support simulator**, a network fault-finding game and an Active Directory quiz), a hidden terminal (`ipcalc`, `dig`, `device`, `htop`…), service monitoring, offline mode.
 - **0 cookies, 0 trackers, no forms.** Strict security headers (CSP without `unsafe-*`, Trusted Types, HSTS, COOP/COEP/CORP).
-- Grades: **A+** on SSL Labs, Mozilla Observatory and securityheaders.com; **100/100/100** on PageSpeed Insights.
+- Grades: **A+** on Mozilla Observatory and securityheaders.com, **A-** on SSL Labs while OVH keeps TLS 1.3 disabled (A+ otherwise); **100/100/100** on PageSpeed Insights.
 
 Contact: use the « Contact me » button on [jeremy-grosjean.fr](https://jeremy-grosjean.fr).

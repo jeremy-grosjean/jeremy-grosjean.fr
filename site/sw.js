@@ -2,9 +2,9 @@
    Pages : réseau d'abord (toujours la dernière version en ligne), copie locale seulement sans connexion.
    Fichiers versionnés (?v=…) : copie locale d'abord. Aucune donnée personnelle n'est stockée. */
 'use strict';
-const VERSION = 'b0ed9a07f07b';
+const VERSION = 'eada6eb1ba96';
 const CACHE = 'jg-' + VERSION;
-const PRECACHE = ["/", "/mentions-legales.html", "/accessibilite.html", "/404.html", "/favicon.ico?v=207d79eba8", "/favicon.svg?v=3b2a8a60bb", "/apple-touch-icon.png?v=8f2070778e", "/site.webmanifest?v=f3b98af3eb", "/assets/fonts/sora.woff2", "/assets/app.css?v=28fd73ea81", "/assets/i18n.js?v=2db34af433", "/assets/labs.js?v=20998f7cc8", "/assets/labs2.js?v=1e3d821f80", "/assets/labs3.js?v=f30826f6e3", "/assets/labs4.js?v=adaf99e57b", "/assets/labs5.js?v=60720498d6", "/assets/labs6.js?v=380bca0405", "/assets/labs7.js?v=65b870f9f8", "/assets/labs8.js?v=8fd908f79a", "/assets/labs9.js?v=a3c4788b31", "/assets/neige.js?v=42cf0b99f6", "/assets/plus.js?v=3643fdf049", "/assets/status.js", "/assets/news.js?v=5b80be41d3", "/assets/app.js?v=fb2e35a535", "/assets/jg.webp", "/assets/atelier.js?v=28121f14f0", "/qr.svg", "/assets/traineau.js?v=e8dddc9c8c", "/assets/noel.js?v=0ebe8f20bb", "/assets/fetes.js?v=19d83f7cca", "/assets/hiver.js?v=09b7426c84", "/qr-contact.svg", "/assets/legal.css?v=40df3dad7d", "/assets/legal.js?v=e7f63e2a55", "/assets/a11y.js?v=c7a891bfeb", "/assets/404.css?v=2e775356bc", "/assets/404.js?v=314ec3e13b", "/icon-192.png"];
+const PRECACHE = ["/", "/mentions-legales.html", "/accessibilite.html", "/404.html", "/favicon.ico?v=207d79eba8", "/favicon.svg?v=3b2a8a60bb", "/apple-touch-icon.png?v=8f2070778e", "/site.webmanifest?v=f3b98af3eb", "/assets/fonts/sora.woff2", "/assets/depart.js?v=94fc782958", "/assets/app.css?v=a56fbde5e4", "/assets/i18n.js?v=6bfac1840d", "/assets/labs.js?v=20998f7cc8", "/assets/labs2.js?v=1e3d821f80", "/assets/labs3.js?v=f30826f6e3", "/assets/labs4.js?v=adaf99e57b", "/assets/labs5.js?v=60720498d6", "/assets/labs6.js?v=380bca0405", "/assets/labs7.js?v=0791158a24", "/assets/labs8.js?v=8fd908f79a", "/assets/labs9.js?v=a3c4788b31", "/assets/neige.js?v=bfe1cd9d09", "/assets/plus.js?v=37a85ad783", "/assets/status.js", "/assets/news.js?v=5b80be41d3", "/assets/app.js?v=afacc6840f", "/assets/jg.webp", "/assets/atelier.js?v=28121f14f0", "/qr.svg", "/assets/traineau.js?v=f71a07dc7d", "/assets/noel.js?v=a48b568507", "/assets/fetes.js?v=19d83f7cca", "/assets/hiver.js?v=13f78302b8", "/qr-contact.svg", "/assets/legal.css?v=b20f84760a", "/assets/legal.js?v=e7f63e2a55", "/assets/a11y.js?v=c7a891bfeb", "/assets/404.css?v=cd9e822d69", "/assets/404.js?v=314ec3e13b", "/icon-192.png"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => fetch(u, { cache: 'no-cache' }).then(r => {
@@ -37,4 +37,9 @@ self.addEventListener('fetch', e => {
     /* autres fichiers (relevés de supervision, images…) : réseau d'abord, copie locale sans connexion */
     e.respondWith(fetch(req).then(save).catch(() => caches.match(req, { ignoreSearch: true })));
   }
+});
+/* Textes de la langue affichée (un fichier par langue) : gardés à la demande de la page, pour l'usage hors connexion */
+self.addEventListener('message', e => {
+  const u = e.data && e.data.garde;
+  if (typeof u === 'string' && /^\/assets\/l\/[\w-]{2,7}\.js\?v=[0-9a-f]{10}$/.test(u)) e.waitUntil(caches.open(CACHE).then(c => c.match(u).then(h => h || c.add(u))).catch(() => {}));
 });
