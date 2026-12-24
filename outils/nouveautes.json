@@ -60,5 +60,6 @@
   "accueil : la page ne s’élargit plus un court instant pendant que le nom se décode sur téléphone (défaut ancien, sans lien avec la neige), avec des tests qui provoquent le cas": "Téléphone : la page ne bouge plus de côté pendant l’animation du nom",
   "neige : la congère ne se vide plus sans fin quand le téléphone est tenu presque à plat, et ne peut plus être coupée par Safari": "iPhone : la neige se pose bien sur la pastille de disponibilité",
   "neige : aspect refait d’après trois vidéos comparées au pixel : texture en points à trois tons, bouts arrondis, couche plus haute et plus lumineuse, flocons d’un bleu franc en forme de haricot": "Neige : texture poudreuse, couche plus haute et plus lumineuse, flocons mieux dessinés",
-  "neige : balayée au doigt ou à la souris, elle part dans le sens du geste, s’amasse devant, bascule au bord puis retombe naturellement": "Neige : elle suit le sens du doigt ou de la souris et retombe naturellement"
+  "neige : balayée au doigt ou à la souris, elle part dans le sens du geste, s’amasse devant, bascule au bord puis retombe naturellement": "Neige : elle suit le sens du doigt ou de la souris et retombe naturellement",
+  "recherche sur tout le site et atelier : 90 outils, simulations et mini-jeux chargés à la demande, favoris, thème en cercle, vœux et confettis du Nouvel An, pétales de printemps": "Tout chercher : une barre pour tout le site, avec 90 nouveaux outils, simulations et mini-jeux"
 }

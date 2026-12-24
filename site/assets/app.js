@@ -235,6 +235,12 @@
     el.textContent = t('localTime')(vis, city); el.hidden = false; document.body.classList.add('has-local');
   }
 
+  /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, atelier et fêtes chargés à la demande) */
+  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
+  let polJG = null; try { if (window.trustedTypes && trustedTypes.createPolicy) polJG = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
+  const scriptSur = u => polJG ? polJG.createScriptURL(u) : scriptOk(u);
+  let PLUS = null; /* plus.js : recherche, atelier, thème en cercle, moments de l'année */
+
   /* ================= Thème clair / sombre ================= */
   const mqLight = window.matchMedia('(prefers-color-scheme: light)');
   let themeMode = ['auto', 'light', 'dark'].includes(store.get('jg-theme')) ? store.get('jg-theme') : 'auto';
@@ -278,7 +284,7 @@
   }
   function setTheme(m) {
     if (!['auto', 'light', 'dark'].includes(m)) return false;
-    themeMode = m; store.set('jg-theme', m); applyTheme();
+    themeMode = m; store.set('jg-theme', m); if (PLUS) PLUS.cercle(applyTheme); else applyTheme();
     /* Son du thème : lumineux qui monte (clair), grave et feutré qui descend (sombre), deux notes neutres (automatique) */
     if (typeof SND !== 'undefined') (m === 'light' ? SND.themeLight : m === 'dark' ? SND.themeDark : SND.themeAuto)();
     return true;
@@ -434,7 +440,7 @@
     $('hScore').textContent = G.score; $('hBreach').textContent = G.breach + '/3'; $('hTime').textContent = Math.ceil(G.time);
   }
   const server = () => ({ x: W / 2, y: H / 2, s: Math.min(64, Math.max(46, W / 22)) });
-  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rfPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel', 'toolPanel', 'kdPanel', 'cdPanel', 'mfPanel', 'ivPanel'];
+  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rfPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel', 'toolPanel', 'kdPanel', 'cdPanel', 'mfPanel', 'ivPanel', 'atPanel'];
   /* Fenêtre ouverte : la page derrière est mise hors d'atteinte (clavier, lecteurs d'écran), comme pendant la partie.
      À la fermeture, le focus revient sur le bouton qui l'avait ouverte. */
   let panelOpener = null;
@@ -449,7 +455,7 @@
     const tm = document.getElementById('term'); if (tm) { if (open || playing || !termOn) tm.setAttribute('inert', ''); else tm.removeAttribute('inert'); }
   }
   /* Fenêtres d'information inscrites dans l'historique : le geste retour (iPhone) ou le bouton ◀ (Android) les ferme */
-  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel', 'toolPanel']);
+  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel', 'toolPanel', 'atPanel']);
   let popSkip = false;
   const histOn = () => !!(history.state && history.state.jgp);
   window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } if (document.querySelector('.panel.open')) closePanels(true); });
@@ -469,7 +475,7 @@
   /* La fenêtre s'ouvre toujours en haut de son contenu (sur un écran bas, le focus sur un bouton du bas la faisait défiler) */
   /* Fermer une fenêtre : clic sur le fond flou autour (même action que son bouton Fermer / Quitter), ou sur le ✕ en haut à droite.
      Un clic dans la fenêtre ne la ferme pas ; un glisser qui commence dans la fenêtre et finit dehors non plus. */
-  const PANEL_CLOSE = { toolPanel: 'tbClose', kdPanel: 'kdQuit', cdPanel: 'cdQuit', mfPanel: 'mfQuit', ivPanel: 'ivQuit', prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', rfPanel: 'rfQuit', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
+  const PANEL_CLOSE = { atPanel: 'atClose', toolPanel: 'tbClose', kdPanel: 'kdQuit', cdPanel: 'cdQuit', mfPanel: 'mfQuit', ivPanel: 'ivQuit', prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', rfPanel: 'rfQuit', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
     supportPanel: 'tkQuit', panPanel: 'pnQuit', quizPanel: 'qzQuit', newsPanel: 'newsClose', briefPanel: 'briefClose', supPanel: 'supClose',
     phPanel: 'phQuit', snPanel: 'snQuit', scPanel: 'scClose', glossPanel: 'glossClose', pausePanel: 'pzResume', resumePanel: 'rsBack' };
   let downOn = null;
@@ -3408,6 +3414,7 @@
     if (md.slice(0, 2) === '01') { let y = new Date().getFullYear(); try { y = +new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()); } catch (e) {}
       const j1 = new Date(Date.UTC(y, 0, 1)).getUTCDay(), reprise = 1 + ((8 - j1) % 7 || 7); if (+md.slice(3) < reprise) return 'winter'; }
     if (md >= '02-07' && md <= '02-14') return 'valentine';
+    if (md >= '03-20' && md <= '04-15') return 'spring';
     return null;
   }
   /* Lot 95 : neige discrète (assets/neige.js) : flocons fins et congère sur la pastille de disponibilité, qui suivent l'inclinaison du téléphone */
@@ -3419,18 +3426,18 @@
       still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   function snowUI() {
-    const b = $('snowBtn'), w = seasonNow() === 'winter', on = seasonOn(); b.hidden = !w; document.documentElement.classList.toggle('has-snow', w);
-    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t('snowBtn')); b.title = t(on ? 'snowOff' : 'snowOn');
+    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pe = sn === 'spring', on = seasonOn(); b.hidden = !w && !pe; document.documentElement.classList.toggle('has-snow', w);
+    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t(pe ? 'petBtn' : 'snowBtn')); b.title = t(pe ? on ? 'petOff' : 'petOn' : on ? 'snowOff' : 'snowOn');
   }
   /* Bouton flocon. Sur iPhone, l'accès au mouvement se demande au toucher : le 1er toucher le demande et garde la neige si c'est accepté. */
   $('snowBtn').addEventListener('click', async () => {
     const was = seasonOn(); SND.key();
     if (was && snow && snow.needAsk() && !A11Y.still) { if (await snow.sensor(true)) { toast(t('snowTilt'), 2600); return; } }
-    A11Y.season = !was; saveA11y(); seasonDraw(); fxUI(); toast(t(was ? 'snowIsOff' : 'snowIsOn'));
+    A11Y.season = !was; saveA11y(); seasonDraw(); fxUI(); toast(t(seasonNow() === 'spring' ? was ? 'petIsOff' : 'petIsOn' : was ? 'snowIsOff' : 'snowIsOn'));
     if (!was && snow && snow.needAsk() && !A11Y.still) snow.sensor(true);
   });
   /* Le décor d'hiver est affiché par défaut ; les autres saisons seulement si le visiteur l'a demandé. Un choix du visiteur prime toujours. */
-  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && !reduce && seasonNow() === 'winter'); }
+  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && !reduce && ['winter', 'spring'].includes(seasonNow())); }
   function seasonDraw() {
     let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null;
     if (layer && layer.dataset.s === s) return; if (snow) { snow.stop(); snow = null; }
@@ -3439,9 +3446,16 @@
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
     if (s === 'halloween') { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
     if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } }
+    if (s === 'spring' && PLUS) snow = PLUS.petales(layer);
     if (s === 'valentine') for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
     document.body.append(layer);
   }
+  /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
+  if (typeof window.JG_PLUS === 'function') try {
+    const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
+    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, lang: () => lang, clair: () => P.light, decor: () => A11Y.season !== false, jargon: glossEntries,
+      pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
+  } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
   seasonDraw(); setInterval(() => { seasonDraw(); snowUI(); }, 3600000);
   fxUI();
 
@@ -3711,12 +3725,7 @@
   /* Hors ligne : une copie du site est gardée par le navigateur (réseau d'abord, copie seulement sans connexion) */
   safe('hors ligne', () => {
     if ('serviceWorker' in navigator && window.isSecureContext) {
-      /* Trusted Types : une seule adresse de script autorisée, celle du service worker */
-      let url = '/sw.js';
-      if (window.trustedTypes && trustedTypes.createPolicy) {
-        const pol = trustedTypes.createPolicy('jg', { createScriptURL: u => { if (u === '/sw.js') return u; throw new TypeError('adresse refusée'); } });
-        url = pol.createScriptURL('/sw.js');
-      }
+      const url = scriptSur('/sw.js');
       const hadSw = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register(url).then(reg => {
         /* L'app installée vérifie s'il existe une version plus récente chaque fois qu'on y revient */

@@ -862,6 +862,49 @@ with sync_playwright() as p:
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
     else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
     pg.evaluate("localStorage.removeItem('jg-a11y')")
+    # Lot 102 : recherche, atelier (chargé à la demande), favoris, thème en cercle, confettis, pétales, rangement
+    pa = nav.new_page(viewport={'width': 390, 'height': 844}); attendu = []
+    pa.on('pageerror', lambda e: erreurs.append(f'atelier : {e}'))
+    pa.add_init_script("if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('jg-tour', '1'); }")
+    pa.goto(BASE + '/'); pa.wait_for_timeout(1500)
+    if pa.evaluate("typeof JG_ATELIER") != 'undefined': erreurs.append('atelier : chargé trop tôt (il doit attendre la demande)')
+    pa.keyboard.press('/'); pa.wait_for_selector('.at-l', timeout=15000)
+    n = pa.evaluate("document.querySelectorAll('.at-l').length")
+    langues = pa.evaluate("(()=>{const r=[];const f=x=>r.push(x);const A=JG_ATELIER.toString();for(const m of A.matchAll(/^    \\[['\"]([a-z0-9]+)['\"], ['\"][mosj]['\"], ['\"]([^\\n]*?\\|[^\\n]*?)['\"],/gm))if(m[2].split('|').length!==6)f(m[1]);return r})()")
+    if n < 90 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
+    pa.fill('#atQ', 'dns'); pa.wait_for_timeout(200)
+    if pa.evaluate("document.querySelectorAll('.at-liste h3').length") < 4: erreurs.append('recherche « dns » : il manque des rayons (exercices, commandes, jargon)')
+    pa.fill('#atQ', ''); pa.wait_for_timeout(100)
+    for i in range(n):
+        titre = pa.evaluate("i=>{const b=document.querySelectorAll('.at-l .at-j')[i];b.click();return document.getElementById('atTitle').textContent}", i); pa.wait_for_timeout(60)
+        v = pa.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN|\\[object/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
+        if not v[0] or v[1] > 0: erreurs.append(f'atelier : « {titre} » vide, cassé ou trop large {v}')
+        pa.evaluate("document.getElementById('atBack').click()")
+    pa.evaluate("document.querySelectorAll('.at-et')[5].click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
+    if pa.evaluate("document.querySelectorAll('.at-l').length") != 1 or 'windows' not in (pa.evaluate("localStorage['jg-favoris']") or ''): erreurs.append('atelier : le favori n’est pas gardé')
+    if '--prod' in sys.argv:
+        pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200); pa.evaluate("document.getElementById('secSee').click()"); pa.wait_for_timeout(400)
+        for i in range(3):
+            pa.evaluate("i=>document.querySelectorAll('.at-zone .pan > button')[i].click()", i); pa.wait_for_timeout(1300)
+            if 'Bloquée' not in pa.evaluate("document.querySelector('.at-zone .res').textContent"): erreurs.append(f'attaque {i + 1} : elle devrait être bloquée par la CSP')
+    pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200)
+    avant = pa.evaluate("document.documentElement.dataset.theme || 'auto'"); pa.evaluate("document.getElementById('themeBtn').click()"); fin = time.time() + 12
+    while time.time() < fin and (pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')")): pa.wait_for_timeout(200)
+    if pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')"): erreurs.append('thème en cercle : le thème ne change pas ou l’effet reste bloqué')
+    for ancre in ('#voeux', '#petales', '#rangement'):
+        pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900)
+        if not pa.evaluate("document.querySelectorAll('.fete-toile').length"): erreurs.append(f'{ancre} : aucun effet')
+    pa.close()
+    # Dates : vœux du 1er au 3 janvier 2027, rangement le 4, pétales le 20 mars, plus rien le 1er février
+    for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', '')):
+        cd = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR'); pd = cd.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dates : {e}'))
+        pd.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
+        pd.goto(BASE + '/'); pd.wait_for_timeout(5200)
+        e = pd.evaluate("[document.getElementById('toast').textContent,!!document.querySelector('body > .fete-toile'),!!document.querySelector('#seasonFx .fete-toile'),localStorage['jg-voeux']||'',localStorage['jg-range']||'']")
+        vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else 'petales' if e[2] else ''
+        if vu != attendu or (vu == 'voeux' and '2027' not in e[0]): erreurs.append(f'moments de l’année : {jour} {e} (attendu : {attendu or "rien"})')
+        cd.close()
+    ok('recherche et atelier : 90 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)

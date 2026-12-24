@@ -103,7 +103,7 @@ etape('Traductions (6 langues)')
 CODE = r"""
 const fs = require('fs'), vm = require('vm'), base = process.argv[1];
 const w = {}; const ctx = { window: w }; vm.createContext(ctx);
-for (const f of ['i18n.js', 'labs.js', 'labs2.js', 'labs3.js', 'labs4.js', 'labs5.js', 'labs6.js', 'labs7.js', 'labs8.js', 'labs9.js', 'neige.js']) vm.runInContext(fs.readFileSync(base + '/assets/' + f, 'utf8'), ctx);
+for (const f of ['i18n.js', 'labs.js', 'labs2.js', 'labs3.js', 'labs4.js', 'labs5.js', 'labs6.js', 'labs7.js', 'labs8.js', 'labs9.js', 'neige.js', 'plus.js']) vm.runInContext(fs.readFileSync(base + '/assets/' + f, 'utf8'), ctx);
 const L = w.JG_I18N, out = {};
 const forme = v => Array.isArray(v) ? 'tableau:' + v.length : typeof v === 'object' && v ? 'objet:' + Object.keys(v).sort().join(',') : typeof v;
 for (const k of Object.keys(L)) { out[k] = {}; for (const c of Object.keys(L[k])) out[k][c] = forme(L[k][c]); }
@@ -143,7 +143,7 @@ const fs = require('fs'), vm = require('vm'), base = process.argv[1];
 const w = {}; const ctx = { window: w }; vm.createContext(ctx);
 const ser = v => typeof v === 'function' ? v.toString() : JSON.stringify(v);
 let avant = {}; const out = [];
-for (const f of ['i18n.js', 'labs.js', 'labs2.js', 'labs3.js', 'labs4.js', 'labs5.js', 'labs6.js', 'labs7.js', 'labs8.js', 'labs9.js', 'neige.js']) {
+for (const f of ['i18n.js', 'labs.js', 'labs2.js', 'labs3.js', 'labs4.js', 'labs5.js', 'labs6.js', 'labs7.js', 'labs8.js', 'labs9.js', 'neige.js', 'plus.js']) {
   vm.runInContext(fs.readFileSync(base + '/assets/' + f, 'utf8'), ctx);
   const L = w.JG_I18N;
   for (const k in avant) for (const c in avant[k]) if (L[k] && c in L[k] && !Array.isArray(L[k][c]) && ser(L[k][c]) !== avant[k][c]) out.push([f, k, c]);
@@ -218,8 +218,8 @@ print(f'  {nb} commits vérifiés : un seul auteur autorisé, {AUTEUR[0]}')
 etape('Poids')
 total = sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file())
 print(f'  site complet : {total // 1024} Ko')
-if total > 1650 * 1024:  # 1 650 Ko depuis le lot 94 (265 commandes de la boîte à outils dans les 6 langues ; 1 500 Ko depuis le lot 92, 1 350 Ko depuis le lot 84) ; environ 2,5 fois moins une fois compacté
-    erreur(f'le site dépasse 1 650 Ko ({total // 1024} Ko)')
+if total > 1850 * 1024:  # 1 850 Ko depuis le lot 102 (atelier chargé seulement à la demande) ; 1 650 Ko depuis le lot 94 (265 commandes de la boîte à outils dans les 6 langues ; 1 500 Ko depuis le lot 92, 1 350 Ko depuis le lot 84) ; environ 2,5 fois moins une fois compacté
+    erreur(f'le site dépasse 1 850 Ko ({total // 1024} Ko)')
 # Fichiers source (commentés) : 300 Ko au plus chacun ; la version en ligne est minifiée par esbuild (environ 2,5 fois plus légère)
 for f in (SITE / 'assets').glob('*'):
     if f.is_file() and f.stat().st_size > 300 * 1024:
