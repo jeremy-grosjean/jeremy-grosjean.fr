@@ -123,7 +123,7 @@ window.JG_NEIGE = function (o) {
   }
   
   function move(cx, cy, down) {
-    if (!w || pile.hidden || o.still() || o.busy()) { finger = null; return; }
+    if (!w || pile.hidden || o.still() || o.busy() || (o.pause && o.pause())) { finger = null; return; }
     const x = cx + scrollX - bx, y = cy + scrollY - by, now = performance.now(), reach = down ? 14 : 2;
     const f = finger && now - finger.t < 200 ? finger : null, room = f ? 60 : 12; /* le geste peut finir au-delà du bord : la neige tombe dans le vide */
     if (y < -HMAX - reach || y > (down ? 6 : 3) || x < -room || x > w + room) { finger = null; return; }

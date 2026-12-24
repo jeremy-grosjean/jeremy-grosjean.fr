@@ -879,13 +879,18 @@ with sync_playwright() as p:
         # secouée en pleine glissade : elle tombe et ne réapparaît pas d'un coup
         attendre(lambda: etat()['volume'] > 1500, 20); incline(50); attendre(lambda: 0 < etat()['volume'] < 1400, 8); ph.evaluate("dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))"); incline(0); nue2 = attendre(lambda: etat()['volume'] < 20, 8); ph.wait_for_timeout(250); nue2 = nue2 and etat()['volume'] < 700
         if not nue2: erreurs.append(f'hiver : secouée pendant la glissade, la neige réapparaît {etat()}')
-        ph.mouse.click(200, 5); ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,70)"); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 12)
+        ph.mouse.click(200, 5); attendre(lambda: etat()['bas']['acteur'], 12); attendre(lambda: not etat()['bas']['acteur'], 60)
+        ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,100)"); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 12)
         propre = pelle and attendre(lambda: not etat()['bas']['acteur'], 60) and etat()['bas']['moyenne'] < 4
+        ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,300)"); souf = attendre(lambda: etat()['bas']['acteur'] == 'souffleuse', 12); souf = souf and attendre(lambda: not etat()['bas']['acteur'], 40) and etat()['bas']['moyenne'] < 4
+        # terminal ouvert : la neige posée sur l'accueil se cache avec lui
+        ph.evaluate("document.getElementById('termBtn').click()"); ph.wait_for_timeout(700); cachee = ph.evaluate("['.neige-pile','.noel-glace'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).opacity==='0'})"); ph.evaluate("document.getElementById('termClose').click()"); ph.wait_for_timeout(700); cachee = cachee and ph.evaluate("getComputedStyle(document.querySelector('.neige-pile')).opacity") == '1'
+        if not souf or not cachee: erreurs.append(f'hiver : souffleuse={souf}, neige cachée avec le terminal={cachee}')
         ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,900)"); camion = attendre(lambda: etat()['bas']['acteur'] == 'chasse', 12); net = camion and attendre(lambda: not etat()['bas']['acteur'], 40) and etat()['bas']['moyenne'] < 4
         revient = etat()['volume'] > 500; clic = ph.evaluate("getComputedStyle(document.querySelector('.hiver-avant')).pointerEvents") == 'none'
         ph.evaluate("NT.stop()"); vide = ph.evaluate("document.querySelectorAll('.hiver-avant,.hiver-sol').length") == 0
         if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
-        else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle et le chasse-neige la dégagent')
+        else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle, la souffleuse et le chasse-neige la dégagent ; cachée avec le terminal')
     ch.close()
     # Lot 106 : nouveautés des fêtes, présentes en décembre et à la reprise près, absentes le reste de l'année
     for jour, la in (('2026-12-24T17:00:00Z', True), ('2027-01-01T11:00:00Z', True), ('2027-02-20T11:00:00Z', False)):

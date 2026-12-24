@@ -3430,7 +3430,7 @@
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open'), still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };

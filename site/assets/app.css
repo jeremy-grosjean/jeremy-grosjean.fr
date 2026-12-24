@@ -1937,7 +1937,8 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 @media (prefers-reduced-motion: reduce) { .btn.sucre::before { animation: none; } }
 .noel-glace { position: absolute; z-index: 1; pointer-events: none; }
 .noel-glace[hidden] { display: none; }
-body.morph .noel-glace, body.morph .neige-pile { opacity: 0; }
+/* quand l'accueil se cache (terminal, jeu, dessin des points), la neige et la glace posées dessus se cachent aussi */
+body:is(.morph, .term-open, .playing) :is(.noel-glace, .neige-pile) { opacity: 0; }
 body.morph:not(.playing) #net { -webkit-mask-image: none !important; mask-image: none !important; }
 .noel-glace { transition: opacity .3s ease; }
 .bootlog li > * { transition: opacity .25s ease; }
