@@ -14,7 +14,7 @@
       a11ySizeReset: 'Taille par défaut', a11yResetAll: 'Tout remettre par défaut', a11yResetDone: 'Affichage remis par défaut',
       a11yExtra: 'Effets visuels (désactivés par défaut)', a11ySky: 'Ciel selon l’heure de Paris (thème sombre)',
       a11yJg: 'Initiales « JG » dans le réseau animé', a11yJgPlay: 'Rejouer', a11ySeason: 'Décor de saison', a11ySeasonNone: 'rien en ce moment',
-      seasons: { halloween: 'Halloween', winter: 'hiver', valentine: 'Saint-Valentin' }
+      seasons: { halloween: 'Halloween', winter: 'hiver', valentine: 'Saint-Valentin', spring: 'printemps', autumn: 'automne', lunar: 'Nouvel An lunaire' }
     },
     en: {
       hint2s: (c) => `Hint 2: the right answer starts with “${c}…”.`,
@@ -27,7 +27,7 @@
       a11ySizeReset: 'Default size', a11yResetAll: 'Reset everything to default', a11yResetDone: 'Display reset to default',
       a11yExtra: 'Visual effects (off by default)', a11ySky: 'Sky following Paris time (dark theme)',
       a11yJg: '“JG” initials in the animated network', a11yJgPlay: 'Replay', a11ySeason: 'Seasonal decoration', a11ySeasonNone: 'nothing right now',
-      seasons: { halloween: 'Halloween', winter: 'winter', valentine: 'Valentine’s Day' }
+      seasons: { halloween: 'Halloween', winter: 'winter', valentine: 'Valentine’s Day', spring: 'spring', autumn: 'autumn', lunar: 'Lunar New Year' }
     },
     'zh-Hans': {
       hint2s: (c) => `提示 2：正确答案以“${c}”开头。`,
@@ -40,7 +40,7 @@
       a11ySizeReset: '默认大小', a11yResetAll: '全部恢复默认', a11yResetDone: '显示已恢复默认',
       a11yExtra: '视觉效果（默认关闭）', a11ySky: '天空随巴黎时间变化（深色主题）',
       a11yJg: '动态网络中的 “JG” 字母', a11yJgPlay: '重播', a11ySeason: '节日装饰', a11ySeasonNone: '目前没有',
-      seasons: { halloween: '万圣节', winter: '冬季', valentine: '情人节' }
+      seasons: { halloween: '万圣节', winter: '冬季', valentine: '情人节', spring: '春季', autumn: '秋季', lunar: '春节' }
     },
     'zh-Hant': {
       hint2s: (c) => `提示 2：正確答案以「${c}」開頭。`,
@@ -53,7 +53,7 @@
       a11ySizeReset: '預設大小', a11yResetAll: '全部恢復預設', a11yResetDone: '顯示已恢復預設',
       a11yExtra: '視覺效果（預設關閉）', a11ySky: '天空隨巴黎時間變化（深色主題）',
       a11yJg: '動態網路中的「JG」字母', a11yJgPlay: '重播', a11ySeason: '節日裝飾', a11ySeasonNone: '目前沒有',
-      seasons: { halloween: '萬聖節', winter: '冬季', valentine: '情人節' }
+      seasons: { halloween: '萬聖節', winter: '冬季', valentine: '情人節', spring: '春季', autumn: '秋季', lunar: '農曆新年' }
     },
     yue: {
       hint2s: (c) => `提示 2：啱嘅答案以「${c}」開頭。`,
@@ -66,7 +66,7 @@
       a11ySizeReset: '預設大小', a11yResetAll: '全部還原預設', a11yResetDone: '顯示已經還原預設',
       a11yExtra: '視覺效果（預設關閉）', a11ySky: '天空跟巴黎時間變（深色主題）',
       a11yJg: '動態網絡入面嘅「JG」字母', a11yJgPlay: '重播', a11ySeason: '節日裝飾', a11ySeasonNone: '而家冇',
-      seasons: { halloween: '萬聖節', winter: '冬天', valentine: '情人節' }
+      seasons: { halloween: '萬聖節', winter: '冬天', valentine: '情人節', spring: '春天', autumn: '秋天', lunar: '農曆新年' }
     },
     ko: {
       hint2s: (c) => `힌트 2: 정답은 “${c}”(으)로 시작합니다.`,
@@ -79,7 +79,7 @@
       a11ySizeReset: '기본 크기', a11yResetAll: '모두 기본값으로', a11yResetDone: '화면 설정을 기본값으로 되돌렸습니다',
       a11yExtra: '시각 효과 (기본값: 꺼짐)', a11ySky: '파리 시간에 따라 바뀌는 하늘 (어두운 테마)',
       a11yJg: '움직이는 네트워크 속 “JG” 이니셜', a11yJgPlay: '다시 보기', a11ySeason: '계절 장식', a11ySeasonNone: '지금은 없음',
-      seasons: { halloween: '핼러윈', winter: '겨울', valentine: '밸런타인데이' }
+      seasons: { halloween: '핼러윈', winter: '겨울', valentine: '밸런타인데이', spring: '봄', autumn: '가을', lunar: '설날' }
     }
   };
   for (const k in D) if (L[k]) Object.assign(L[k], D[k]);

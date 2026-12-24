@@ -3409,6 +3409,8 @@
   function seasonNow() {
     let md = ''; try { md = new Intl.DateTimeFormat('en-GB', { month: '2-digit', day: '2-digit', timeZone: 'Europe/Paris' }).format(new Date()).split('/').reverse().join('-'); } catch (e) { return null; }
     if (md >= '10-15' && md <= '11-02') return 'halloween';
+    if (md >= '10-01' && md <= '11-30') return 'autumn';
+    if (typeof window.JG_LUNE === 'function' && window.JG_LUNE()) return 'lunar';
     /* Lot 90 : l'hiver va du 1er décembre à la fin des vacances scolaires de Noël (reprise le premier lundi après le 1er janvier) */
     if (md >= '12-01') return 'winter';
     if (md.slice(0, 2) === '01') { let y = new Date().getFullYear(); try { y = +new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()); } catch (e) {}
@@ -3425,28 +3427,30 @@
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
       still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
+  /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
+  const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
   function snowUI() {
-    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pe = sn === 'spring', on = seasonOn(); b.hidden = !w && !pe; document.documentElement.classList.toggle('has-snow', w);
-    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t(pe ? 'petBtn' : 'snowBtn')); b.title = t(pe ? on ? 'petOff' : 'petOn' : on ? 'snowOff' : 'snowOn');
+    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w);
+    b.setAttribute('aria-pressed', String(on)); if (pr) { b.setAttribute('aria-label', t(pr + 'Btn')); b.title = t(pr + (on ? 'Off' : 'On')); }
   }
   /* Bouton flocon. Sur iPhone, l'accès au mouvement se demande au toucher : le 1er toucher le demande et garde la neige si c'est accepté. */
   $('snowBtn').addEventListener('click', async () => {
     const was = seasonOn(); SND.key();
     if (was && snow && snow.needAsk() && !A11Y.still) { if (await snow.sensor(true)) { toast(t('snowTilt'), 2600); return; } }
-    A11Y.season = !was; saveA11y(); seasonDraw(); fxUI(); toast(t(seasonNow() === 'spring' ? was ? 'petIsOff' : 'petIsOn' : was ? 'snowIsOff' : 'snowIsOn'));
+    A11Y.season = !was; saveA11y(); seasonDraw(); fxUI(); toast(t((SAISON[seasonNow()] || 'snow') + (was ? 'IsOff' : 'IsOn')));
     if (!was && snow && snow.needAsk() && !A11Y.still) snow.sensor(true);
   });
   /* Le décor d'hiver est affiché par défaut ; les autres saisons seulement si le visiteur l'a demandé. Un choix du visiteur prime toujours. */
-  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && !reduce && ['winter', 'spring'].includes(seasonNow())); }
+  function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && !reduce && !!SAISON[seasonNow()]); }
   function seasonDraw() {
     let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null;
     if (layer && layer.dataset.s === s) return; if (snow) { snow.stop(); snow = null; }
     if (layer) layer.remove(); if (!s) return;
     layer = document.createElement('div'); layer.id = 'seasonFx'; layer.className = 'season-fx ' + s; layer.dataset.s = s; layer.setAttribute('aria-hidden', 'true');
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
-    if (s === 'halloween') { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
+    if (s === 'halloween' && A11Y.season === true) { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
     if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } }
-    if (s === 'spring' && PLUS) snow = PLUS.petales(layer);
+    { const f = { spring: 'petales', autumn: 'feuilles', halloween: 'feuilles', lunar: 'lanternes' }[s]; if (f && PLUS) snow = PLUS.decor(f, layer); } /* Halloween : feuilles par défaut, citrouilles et chauves-souris si le visiteur l'a demandé */
     if (s === 'valentine') for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
     document.body.append(layer);
   }

@@ -891,17 +891,25 @@ with sync_playwright() as p:
     avant = pa.evaluate("document.documentElement.dataset.theme || 'auto'"); pa.evaluate("document.getElementById('themeBtn').click()"); fin = time.time() + 12
     while time.time() < fin and (pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')")): pa.wait_for_timeout(200)
     if pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')"): erreurs.append('thème en cercle : le thème ne change pas ou l’effet reste bloqué')
-    for ancre in ('#voeux', '#petales', '#rangement'):
+    # Lot 103 : les lettres du nom s'écartent, reviennent, et le nom ne bouge pas d'un pixel au découpage
+    pn = nav.new_page(viewport={'width': 1280, 'height': 800}); pn.on('pageerror', lambda e: erreurs.append(f'nom : {e}')); pn.add_init_script("localStorage.setItem('jg-tour','1')"); pn.goto(BASE + '/'); pn.wait_for_timeout(5000)
+    r0 = pn.evaluate("(()=>{const r=document.getElementById('nameFx').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+    pn.mouse.move(r0[0] - 60, r0[1] + 10); pn.wait_for_timeout(500); r1 = pn.evaluate("document.getElementById('nameFx').getBoundingClientRect().width")
+    pn.mouse.move(r0[0] + r0[2] * .4, r0[1] + r0[3] * .7, steps=4); pn.wait_for_timeout(500); ecart = pn.evaluate("[...document.querySelectorAll('.nom-l')].filter(e=>e.style.transform).length")
+    pn.mouse.move(5, 790); pn.wait_for_timeout(1400); apres = pn.evaluate("[document.getElementById('nameFx').children.length,document.getElementById('nameFx').textContent]")
+    if ecart < 2 or abs(r1 - r0[2]) > 1.5 or apres != [0, 'Jérémy Grosjean']: erreurs.append(f'lettres du nom : {ecart} écartées, largeur {r0[2]} puis {r1}, après {apres}')
+    pn.close()
+    for ancre in ('#voeux', '#petales', '#rangement', '#automne', '#lanternes'):
         pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900)
         if not pa.evaluate("document.querySelectorAll('.fete-toile').length"): erreurs.append(f'{ancre} : aucun effet')
     pa.close()
     # Dates : vœux du 1er au 3 janvier 2027, rangement le 4, pétales le 20 mars, plus rien le 1er février
-    for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', '')):
+    for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', ''), ('2027-02-06T10:00:00Z', 'lunar'), ('2027-02-14T10:00:00Z', ''), ('2027-10-05T10:00:00Z', 'autumn'), ('2027-10-31T10:00:00Z', 'halloween'), ('2027-12-01T10:00:00Z', 'winter')):
         cd = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR'); pd = cd.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dates : {e}'))
         pd.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
         pd.goto(BASE + '/'); pd.wait_for_timeout(5200)
-        e = pd.evaluate("[document.getElementById('toast').textContent,!!document.querySelector('body > .fete-toile'),!!document.querySelector('#seasonFx .fete-toile'),localStorage['jg-voeux']||'',localStorage['jg-range']||'']")
-        vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else 'petales' if e[2] else ''
+        e = pd.evaluate("[document.getElementById('toast').textContent,!!document.querySelector('body > .fete-toile'),!!document.querySelector('#seasonFx .fete-toile'),localStorage['jg-voeux']||'',localStorage['jg-range']||'',(document.getElementById('seasonFx')||{dataset:{}}).dataset.s||'']")
+        vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else ('petales' if e[5] == 'spring' else e[5]) if e[2] or e[5] == 'winter' else ''
         if vu != attendu or (vu == 'voeux' and '2027' not in e[0]): erreurs.append(f'moments de l’année : {jour} {e} (attendu : {attendu or "rien"})')
         cd.close()
     ok('recherche et atelier : 90 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')

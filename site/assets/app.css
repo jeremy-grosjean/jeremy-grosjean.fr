@@ -1924,7 +1924,7 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 @media (max-width: 560px) { .play-wrap { flex-direction: column; row-gap: 0; } .play-sep { display: none; } }
 /* Lot 95 : neige discrète (toiles dessinées par neige.js) */
 .season-fx canvas { position: absolute; inset: 0; }
-#seasonFx.winter { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
+#seasonFx.winter, #seasonFx.spring, #seasonFx.autumn, #seasonFx.halloween, #seasonFx.lunar { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
 .neige-zone { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 0; overflow: hidden; pointer-events: none; }
 .neige-pile { position: absolute; top: 0; pointer-events: none; transition: opacity .2s ease; }
 .neige-pile.off, .neige-pile[hidden] { display: none; }
@@ -2058,3 +2058,7 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 .pan .cmd .v { color: var(--ok); }
 .pan .cmd .x { color: var(--threat); text-decoration: underline; }
 .mode-poste #ctPrep { display: none !important; }
+/* Lot 103 : lettres du nom qui s'écartent */
+.nom-l { display: inline-block; white-space: pre; transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+/* pendant l'écart, couleur unie : les lettres déplacées seraient mal peintes par « background-clip: text » */
+.domain.ouvert { background: none; color: var(--ink); -webkit-text-fill-color: var(--ink); }
