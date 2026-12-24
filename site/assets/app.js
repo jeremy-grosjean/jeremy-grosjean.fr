@@ -236,7 +236,7 @@
   }
 
   /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, atelier et fêtes chargés à la demande) */
-  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes|hiver)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
+  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(atelier|fetes|hiver|noel)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
   let polJG = null; try { if (window.trustedTypes && trustedTypes.createPolicy) polJG = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
   const scriptSur = u => polJG ? polJG.createScriptURL(u) : scriptOk(u);
   let PLUS = null; /* plus.js : recherche, atelier, thème en cercle, moments de l'année */
@@ -410,18 +410,22 @@
     const data = o.getImageData(0, 0, ow, oh).data, pts = [];
     const step = Math.max(9, Math.round(Math.min(ow, oh) / 34));
     for (let yy = 0; yy < oh; yy += step) for (let xx = 0; xx < ow; xx += step) if (data[(yy * ow + xx) * 4 + 3] > 128) pts.push([xx + (W - ow) / 2, yy + (H - oh) / 2]);
+    dessiner(pts, 4200);
+  }
+  /* Les points du fond prennent leur place dans un dessin (« JG », sapin des fêtes) ; un point peut avoir sa couleur */
+  function dessiner(pts, ms) {
     const target = Math.min(pts.length, 240);
     while (nodes.length < target) nodes.push(makeNode(Math.random() * W, Math.random() * H));
     for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
-    nodes.forEach((n, i) => { const p = pts[i % pts.length]; n.tx = p[0]; n.ty = p[1]; });
-    morph.on = true; morph.until = performance.now() + 4200;
+    nodes.forEach((n, i) => { const p = pts[i % pts.length]; n.tx = p[0]; n.ty = p[1]; n.coul = p[2] || null; });
+    morph.on = true; morph.until = performance.now() + ms;
     document.body.classList.add('morph');
   }
   function endMorph() {
     morph.on = false;
     document.body.classList.remove('morph');
     rings.push({ x: W / 2, y: H / 2, r: 0, life: 1 });
-    nodes.forEach(n => { n.tx = n.ty = null; const dx = n.x - W / 2, dy = n.y - H / 2, d = Math.hypot(dx, dy) || 1; n.vx += dx / d * 3; n.vy += dy / d * 3; n.heat = 1; });
+    nodes.forEach(n => { n.tx = n.ty = n.coul = null; const dx = n.x - W / 2, dy = n.y - H / 2, d = Math.hypot(dx, dy) || 1; n.vx += dx / d * 3; n.vy += dy / d * 3; n.heat = 1; });
     setTimeout(() => { if (!morph.on && nodes.length > baseCount) nodes.splice(baseCount); }, 2500);
   }
 
@@ -802,7 +806,8 @@
         x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, rr * 5, 0, Math.PI * 2); x.fill();
       }
       x.fillStyle = p.r > 2 || p.heat > .3 ? `rgba(${P.cyan},${.95 * dim})` : `rgba(${P.node},${(P.light ? .45 : .55) * dim})`;
-      x.beginPath(); x.arc(p.x, p.y, rr, 0, Math.PI * 2); x.fill();
+      if (p.coul) x.fillStyle = p.coul;
+      x.beginPath(); x.arc(p.x, p.y, p.coul ? Math.max(3.1, rr * 1.4) : rr, 0, Math.PI * 2); x.fill();
     }
     for (let k = rings.length - 1; k >= 0; k--) {
       const r = rings[k], col = r.col || P.cyan;
@@ -3425,7 +3430,7 @@
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open'), still: () => !!A11Y.still, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
@@ -3449,7 +3454,7 @@
     layer = document.createElement('div'); layer.id = 'seasonFx'; layer.className = 'season-fx ' + s; layer.dataset.s = s; layer.setAttribute('aria-hidden', 'true');
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
     if (s === 'halloween' && A11Y.season === true) { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
-    if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } }
+    if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } if (snow && PLUS) { const f = PLUS.noel(layer), fin = snow.stop; snow.stop = () => { f.stop(); fin(); }; } }
     { const f = { spring: 'petales', autumn: 'feuilles', halloween: 'feuilles', lunar: 'lanternes' }[s]; if (f && PLUS) snow = PLUS.decor(f, layer); } /* Halloween : feuilles par défaut, citrouilles et chauves-souris si le visiteur l'a demandé */
     if (s === 'valentine') for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
     document.body.append(layer);
@@ -3457,7 +3462,7 @@
   /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
   if (typeof window.JG_PLUS === 'function') try {
     const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
-    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, decor: () => A11Y.season !== false, jargon: glossEntries,
+    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
       pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
   } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
   seasonDraw(); setInterval(() => { seasonDraw(); snowUI(); }, 3600000);

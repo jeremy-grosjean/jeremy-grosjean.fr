@@ -152,7 +152,8 @@ window.JG_HIVER = function (o) {
   document.addEventListener('click', surClic, { passive: true });
 
   /* ---------- Une image ---------- */
-  function image(dt, l, gx) {
+  function image(dt, l, gx, pause) {
+    if (pause) { av.hidden = true; actif = false; if (moteur) moteur.off(); return; } /* une fenêtre est ouverte : la scène attend */
     taille(); if (l !== light) { light = l; tuile(); sale = true; } T += dt; dt = Math.min(dt, .05);
     for (let i = F.length; i--;) { const f = F[i]; if (f.brume) { f.x += f.vx * dt; f.y += f.vy * dt; f.r += 7 * dt; f.l -= dt; if (f.l <= 0) F.splice(i, 1); continue; }
       f.vy += (520 - f.vy * .75 * f.d) * dt; f.vx += (gx * 160 - f.vx * f.d) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += dt * 3; if (!f.vol) { f.l -= dt; if (f.l <= 0 || f.y > H + 12) F.splice(i, 1); continue; }

@@ -24,18 +24,22 @@ window.JG_PLUS = function (A) {
   const { $, t, toast, store, reduce, scriptSur } = A, calme = () => reduce || !!A.A11Y.still;
   /* ---------- Chargement à la demande : une seule fois, adresses vérifiées par la règle Trusted Types ---------- */
   const enCours = {};
-  const charger = (bouton, nom) => enCours[nom] || (enCours[nom] = new Promise((oui, non) => {
+  const charger = (bouton, nom, cle) => enCours[nom] || (enCours[nom] = new Promise((oui, non) => {
     if (typeof window[nom] === 'function') { oui(window[nom]); return; }
-    const s = document.createElement('script'); s.src = scriptSur($(bouton).dataset.src); s.onload = () => oui(window[nom]); s.onerror = () => { delete enCours[nom]; s.remove(); non(new Error(nom)); }; document.head.append(s);
+    const s = document.createElement('script'); s.src = scriptSur($(bouton).dataset[cle || 'src']); s.onload = () => oui(window[nom]); s.onerror = () => { delete enCours[nom]; s.remove(); non(new Error(nom)); }; document.head.append(s);
   }));
   let atelier = null, fetes = null;
   const ctxFetes = { calme, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)) };
   const lesFetes = () => charger('snowBtn', 'JG_FETES').then(F => fetes || (fetes = F(ctxFetes)));
+  /* Lot 106 : nouveautés des fêtes (noel.js), seulement du 1er décembre à la reprise de janvier */
+  let fetesNoel = null; const hiverLa = () => A.saison() === 'winter';
+  const leNoel = () => charger('snowBtn', 'JG_NOEL', 'noelSrc').then(F => fetesNoel || (fetesNoel = F({ calme, clair: () => A.clair(), occupe: ctxFetes.occupe, libre, paris, store, tone: A.tone, lang: A.lang, forme: A.forme, fermer: A.closePanels })));
+  const noel = layer => { let s = null, arret = false; if (!calme()) setTimeout(() => { if (!arret) leNoel().then(f => { if (!arret) s = f.decor(layer); }).catch(() => {}); }, 1800); return { stop() { arret = true; if (s) s.stop(); } }; };
   /* Lot 105 : la neige du bas de page, la pelle et le chasse-neige (hiver.js). Le son est proposé une seule fois par appareil. */
   const hiver = layer => charger('sound', 'JG_HIVER').then(F => { let dit = !!store.get('jg-son-neige'); return F({ layer, audio: geste => { if (geste && !dit && A.muet()) { dit = true; store.set('jg-son-neige', '1'); toast(t('snowSon'), 4000); } return A.son(); } }); });
   function ouvrir(id, cat) {
     A.closeTerm();
-    return charger('findBtn', 'JG_ATELIER').then(F => { atelier = atelier || F(Object.assign({ calme }, A)); atelier.open(id, cat); }).catch(e => { toast(t('atLoad'), 4000); if (window.console) console.warn('[jeremy-grosjean.fr] atelier :', e.message); });
+    return Promise.all([charger('findBtn', 'JG_ATELIER'), hiverLa() ? leNoel().catch(() => null) : null]).then(([F, f]) => { atelier = atelier || F(Object.assign({ calme, fetes: f && f.idees }, A)); atelier.open(id, cat); }).catch(e => { toast(t('atLoad'), 4000); if (window.console) console.warn('[jeremy-grosjean.fr] atelier :', e.message); });
   }
   const lier = (id, idee, cat) => { const b = $(id); if (b) b.addEventListener('click', () => ouvrir(idee, cat)); };
   lier('findBtn'); lier('tbMore', null, 'o'); lier('gMore', null, 's'); lier('ctPrep', 'mail'); lier('secSee', 'attaque'); lier('secKnow', 'savoir'); lier('newsErr', 'erreur');
@@ -91,7 +95,7 @@ window.JG_PLUS = function (A) {
   const paris = () => { const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(x => { p[x.type] = +x.value; }); return p; };
   const reprise = a => { const j = new Date(Date.UTC(a, 0, 1)).getUTCDay(); return 1 + ((8 - j) % 7 || 7); };
   const libre = () => !document.querySelector('.panel.open') && !document.body.classList.contains('term-open') && !ctxFetes.occupe() && !document.hidden;
-  const fete = a => { toast(t('voeux')(a), 6000); lesFetes().then(f => f.confettis()).catch(() => {}); };
+  const fete = a => { toast(t('voeux')(a), 6000); lesFetes().then(f => f.confettis()).catch(() => {}); leNoel().then(f => f.etincelles()).catch(() => {}); };
   const ranger = () => lesFetes().then(f => f.rangement(() => toast(t('feteFin'), 4000))).catch(() => {});
   function moments() {
     const p = paris();
@@ -103,8 +107,8 @@ window.JG_PLUS = function (A) {
   }
   setTimeout(() => { try { moments(); } catch (e) {} }, 3200);
   /* Aperçus : /#voeux, /#rangement, /#petales, /#automne et /#lanternes montrent l'effet, à n'importe quelle date */
-  const apercu = () => { const h = location.hash; if (!['#voeux', '#rangement', '#petales', '#automne', '#lanternes', '#chercher'].includes(h)) return; history.replaceState(null, '', location.pathname + location.search);
-    if (h === '#voeux') { const p = paris(); fete(p.month > 6 ? p.year + 1 : p.year); } else if (h === '#rangement') ranger(); else if (h === '#chercher') ouvrir(); else { if (h === '#lanternes') toast(t('lune'), 6000); lesFetes().then(f => { const s = f[{ '#petales': 'petales', '#automne': 'feuilles', '#lanternes': 'lanternes' }[h]](); setTimeout(() => s.stop(), 20000); }).catch(() => {}); } };
+  const apercu = () => { const h = location.hash; if (!['#voeux', '#rangement', '#petales', '#automne', '#lanternes', '#chercher', '#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) return; history.replaceState(null, '', location.pathname + location.search);
+    if (h === '#voeux') { const p = paris(); fete(p.month > 6 ? p.year + 1 : p.year); } else if (h === '#rangement') ranger(); else if (h === '#chercher') ouvrir(); else if (['#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) leNoel().then(f => { const n = { '#cheminee': 'alerte' }[h] || h.slice(1); if (n !== 'artifice') f[n](); else for (let i = 0; i < 6; i++) setTimeout(() => f.artifice(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .4)), i * 550); }).catch(() => {}); else { if (h === '#lanternes') toast(t('lune'), 6000); lesFetes().then(f => { const s = f[{ '#petales': 'petales', '#automne': 'feuilles', '#lanternes': 'lanternes' }[h]](); setTimeout(() => s.stop(), 20000); }).catch(() => {}); } };
   setTimeout(apercu, 900); addEventListener('hashchange', apercu);
-  return { cercle, ouvrir, decor: (nomF, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f[nomF](hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, hiver, langue: () => { if (atelier) atelier.langue(); } };
+  return { cercle, ouvrir, decor: (nomF, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f[nomF](hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, hiver, noel, langue: () => { if (atelier) atelier.langue(); } };
 };

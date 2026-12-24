@@ -1927,9 +1927,26 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 #seasonFx.winter, #seasonFx.spring, #seasonFx.autumn, #seasonFx.halloween, #seasonFx.lunar { z-index: 0; } /* la neige passe derrière les blocs de texte et les boutons */
 /* Lot 105 : neige au sol (derrière les textes), puis personne à la pelle et chasse-neige (devant, jamais cliquables) */
 .season-fx .hiver-sol { top: auto; bottom: 0; }
-.hiver-avant { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.hiver-avant { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 .hiver-avant[hidden], .hiver-sol[hidden] { display: none; }
 @media print { .hiver-avant { display: none !important; } }
+/* Lot 106 : décor des fêtes (noel.js), du 1er décembre à la reprise de janvier */
+.btn.sucre { position: relative; isolation: isolate; overflow: visible; }
+.btn.sucre::before { content: ""; position: absolute; inset: -5px; z-index: -1; padding: 5.5px; border-radius: inherit; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); background: repeating-linear-gradient(45deg, #e5293f 0 10px, #fff 10px 20px); background-size: 28.28px 100%; animation: sucre 1.4s linear infinite; }
+@keyframes sucre { to { background-position: 28.28px 0; } }
+@media (prefers-reduced-motion: reduce) { .btn.sucre::before { animation: none; } }
+.noel-glace { position: absolute; z-index: 1; pointer-events: none; }
+.noel-glace[hidden] { display: none; }
+body.morph .noel-glace, body.morph .neige-pile { opacity: 0; }
+body.morph:not(.playing) #net { -webkit-mask-image: none !important; mask-image: none !important; }
+.noel-glace { transition: opacity .3s ease; }
+.bootlog li > * { transition: opacity .25s ease; }
+.bootlog .change { opacity: 0; }
+.noel-alerte { position: fixed; z-index: 40; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(26rem, calc(100vw - 24px)); display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .5rem .7rem 1rem; border: 1px solid #cdd6ef; border-radius: 16px; background: #fff; color: #121a3a; font-size: .95rem; line-height: 1.4; box-shadow: 0 12px 34px rgba(10, 16, 44, .3); transform: translate(-50%, -160%); transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.noel-alerte.vu { transform: translate(-50%, 0); }
+.noel-alerte div { flex: 1; } .noel-alerte b, .noel-alerte span { display: block; }
+.noel-alerte button { font: inherit; font-size: 1.4rem; line-height: 1; min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+@media print { .noel-alerte, .noel-glace { display: none !important; } }
 .neige-zone { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 0; overflow: hidden; pointer-events: none; }
 .neige-pile { position: absolute; top: 0; pointer-events: none; transition: opacity .2s ease; }
 .neige-pile.off, .neige-pile[hidden] { display: none; }

@@ -82,6 +82,7 @@ window.JG_NEIGE = function (o) {
       const u = x / w; top[x] = hm * (.58 + .16 * bo(u, .08, .08) + .22 * bo(u, .43, .15) + .42 * bo(u, .79, .115) + .2 * bo(u, 1, .1));
       if (ow) h[x] = old[Math.round(x / w * ow)] || 0;
     }
+    if (bloc) { const b = bloc; bloc = new Float32Array(w + 1); for (let x = 0; x <= w; x++) bloc[x] = b[Math.round(x / w * ow)] || 0; dec *= w / Math.max(1, ow); } /* la largeur change pendant la glissade : le bloc suit */
     const cw = w + PL + PR, ch = PAD + PADB; pile.width = Math.round(cw * d); pile.height = Math.round(ch * d); pile.style.width = cw + 'px'; pile.style.height = ch + 'px';
     px.setTransform(d, 0, 0, d, PL * d, PAD * d); makeTex(); if (o.still()) settle();
   }
@@ -160,7 +161,7 @@ window.JG_NEIGE = function (o) {
   }
 
   function stepPile(dt) {
-    if (off) { if (off < .002) lache(34); off += dt; if (off >= OFF) { off = 0; h.fill(0); texX = 0; vide = .5; } return; }
+    if (off) { if (off < .002) { lache(34); bloc = null; pouring = vidange = vit = dec = 0; } /* touchée ou secouée pendant une glissade : le bloc ne doit pas revenir */ off += dt; if (off >= OFF) { off = 0; h.fill(0); texX = 0; vide = .5; } return; }
     const ang = Math.abs(gx) / Math.max(.2, gy);
     if (vidange) { let v = 0; for (let x = 0; x <= w; x++) { const q = h[x] * (1 - Math.exp(-dt * 16)); h[x] -= q; v += q; if (h[x] < .12) h[x] = 0; } flot += v; if (volume() < 6) { h.fill(0); spray(w / 2, vidange, 120, 3, vidange > 0 ? 0 : w, flot); flot = 0; vidange = 0; vide = .7; } return; }
     /* inclinaison forte (≈ 30°) : la congère part d’un bloc ; s’arrête sous ≈ 20° ; téléphone posé presque à plat : rien ne glisse */
@@ -230,7 +231,7 @@ window.JG_NEIGE = function (o) {
         if (bas && (b.y > PADB - 40 || b.x < 8 - PL || b.x > w + PR - 8)) { bas.tombe(b.x + bx - scrollX, b.y + by - scrollY, b.vx, b.vy, b.r, b.vol || 4); bits.splice(i, 1); continue; }
         const i0 = Math.round(b.x); if (b.w && b.vy > 0 && i0 > 0 && i0 < w && !off && !pouring && h[i0] > 3 && oy <= base[i0] - h[i0] && b.y > base[i0] - h[i0] && !vidange) { land(i0, b.r * 1.6); b.l = 0; } /* retombe sur la congère : elle s’y ajoute */
         if (b.l <= 0) bits.splice(i, 1); }
-      drawFall(dt); drawPile(); if (bas) bas.cache(o.still()); if (o.still()) return; if (bas) bas.image(dt, light, gx);
+      drawFall(dt); drawPile(); if (bas) bas.cache(o.still()); if (o.still()) return; if (bas) bas.image(dt, light, gx, o.pause && o.pause());
     }
     raf = requestAnimationFrame(tick);
   }

@@ -876,6 +876,9 @@ with sync_playwright() as p:
     if not e0['bas'] or e0['volume'] < 1000: erreurs.append(f'hiver : départ {e0}')
     else:
         incline(50); nue = attendre(lambda: etat()['volume'] == 0, 12); incline(0); sol1 = attendre(lambda: etat()['bas']['moyenne'] > e0['bas']['moyenne'] + 2, 8)
+        # secouée en pleine glissade : elle tombe et ne réapparaît pas d'un coup
+        attendre(lambda: etat()['volume'] > 1500, 20); incline(50); attendre(lambda: 0 < etat()['volume'] < 1400, 8); ph.evaluate("dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))"); incline(0); nue2 = attendre(lambda: etat()['volume'] < 20, 8); ph.wait_for_timeout(250); nue2 = nue2 and etat()['volume'] < 700
+        if not nue2: erreurs.append(f'hiver : secouée pendant la glissade, la neige réapparaît {etat()}')
         ph.mouse.click(200, 5); ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,70)"); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 12)
         propre = pelle and attendre(lambda: not etat()['bas']['acteur'], 60) and etat()['bas']['moyenne'] < 4
         ph.evaluate("for(let x=10;x<400;x+=20)NT.bas().pose(x,900)"); camion = attendre(lambda: etat()['bas']['acteur'] == 'chasse', 12); net = camion and attendre(lambda: not etat()['bas']['acteur'], 40) and etat()['bas']['moyenne'] < 4
@@ -884,6 +887,30 @@ with sync_playwright() as p:
         if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
         else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle et le chasse-neige la dégagent')
     ch.close()
+    # Lot 106 : nouveautés des fêtes, présentes en décembre et à la reprise près, absentes le reste de l'année
+    for jour, la in (('2026-12-24T17:00:00Z', True), ('2027-01-01T11:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
+        cn = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pf = cn.new_page(); pf.on('pageerror', lambda e: erreurs.append(f'fêtes : {e}'))
+        pf.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');localStorage.setItem('jg-bouchon','2027');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
+        pf.goto(BASE + '/'); pf.wait_for_timeout(5500); v = pf.evaluate("[!!document.querySelector('.btn.sucre'),!!document.querySelector('.noel-glace'),typeof JG_NOEL,document.documentElement.scrollWidth-innerWidth]")
+        if v != ([True, True, 'function', 0] if la else [False, False, 'undefined', 0]): erreurs.append(f'fêtes : {jour} {v}')
+        pf.evaluate("document.getElementById('findBtn').click()"); pf.wait_for_selector('.at-l', timeout=15000); f = pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].some(b=>b.textContent==='Fêtes')")
+        if f != la: erreurs.append(f'fêtes : rayon « Fêtes » visible={f} le {jour}')
+        if la:
+            for i in range(9):
+                pf.evaluate("i=>document.querySelectorAll('.at-l .at-j')[i].click()", i); pf.wait_for_timeout(350); z = pf.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
+                if not z[0] or z[1] > 0: erreurs.append(f'fêtes : exercice {i} vide ou trop large {z}')
+                pf.evaluate("document.getElementById('atBack').click()")
+            pf.evaluate("document.getElementById('atClose').click()"); pf.wait_for_timeout(300)
+            if jour.startswith('2027-01-01'):
+                pf.mouse.click(395, 470); pf.wait_for_timeout(250)
+                if not pf.evaluate("!!document.querySelector('body > .fete-toile')"): erreurs.append('fêtes : le 1er janvier, toucher le fond ne lance pas de fusée')
+            else:
+                pf.evaluate("location.hash='#cheminee'"); pf.wait_for_timeout(500); al = pf.evaluate("!!document.querySelector('.noel-alerte.vu')"); pf.evaluate("document.querySelector('.noel-alerte button').click()"); pf.wait_for_timeout(800)
+                if not al or pf.evaluate("!!document.querySelector('.noel-alerte')"): erreurs.append('fêtes : la fausse alerte ne s’ouvre pas ou ne se ferme pas')
+            pf.evaluate("document.getElementById('snowBtn').click()"); pf.wait_for_timeout(300)
+            if pf.evaluate("document.querySelectorAll('.sucre,.noel-glace,.hiver-avant').length"): erreurs.append('fêtes : le bouton flocon ne retire pas tout le décor')
+        cn.close()
+    ok('fêtes : décor, rayon « Fêtes » et feu d’artifice aux bonnes dates seulement ; le bouton flocon retire tout')
     # Lot 102 : recherche, atelier (chargé à la demande), favoris, thème en cercle, confettis, pétales, rangement
     pa = nav.new_page(viewport={'width': 390, 'height': 844}); attendu = []
     pa.on('pageerror', lambda e: erreurs.append(f'atelier : {e}'))
@@ -902,7 +929,7 @@ with sync_playwright() as p:
         v = pa.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN|\\[object/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
         if not v[0] or v[1] > 0: erreurs.append(f'atelier : « {titre} » vide, cassé ou trop large {v}')
         pa.evaluate("document.getElementById('atBack').click()")
-    pa.evaluate("document.querySelectorAll('.at-et')[5].click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
+    pa.evaluate("[...document.querySelectorAll('.at-l')].filter(l=>/0x8|Erreurs Windows|Windows errors/.test(l.textContent))[0].querySelector('.at-et').click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
     if pa.evaluate("document.querySelectorAll('.at-l').length") != 1 or 'windows' not in (pa.evaluate("localStorage['jg-favoris']") or ''): erreurs.append('atelier : le favori n’est pas gardé')
     # Lot 104 : les quatre exercices du support, joués jusqu'au bout
     def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();document.querySelectorAll('.at .g-tabs button')[0].click();[...document.querySelectorAll('.at-l .at-j')].find(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent)).click()}", nom); pa.wait_for_timeout(80)
