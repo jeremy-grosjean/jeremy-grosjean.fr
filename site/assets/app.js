@@ -222,8 +222,17 @@ const lance = () => {
     $('cTime').textContent = fTime.format(d);
     { const fc = document.getElementById('fmClock'); if (fc && !$('forum').hidden) fc.textContent = fTime.format(d) + ' · Paris'; }
     $('cDate').textContent = t('city') + t('sep') + fDate.format(d);
-    localClock(d);
+    localClock(d); placeHeure();
   }
+  /* Téléphone : date sur deux ou trois lignes (texte agrandi, coréen, anglais…), l'accueil descend juste assez pour ne jamais toucher l'heure */
+  let cleHeure = '';
+  function placeHeure() {
+    const c = document.querySelector('.clock'), s = $('stack'), H = document.documentElement; if (!c || !s.style) return;
+    const cle = [innerWidth, innerHeight, H.dataset.size, H.dataset.font, lang, $('cDate').textContent.length, $('cLocal').hidden, $('cTime').textContent.length].join(); if (cle === cleHeure) return; cleHeure = cle;
+    s.style.marginTop = ''; if (innerWidth > 720) return;
+    for (let i = 0, m = 0; i < 2; i++) { const b = c.getBoundingClientRect().bottom + scrollY + 8, h = Math.min(...['domain', 'heroPhoto'].map(q => $(q).getBoundingClientRect()).filter(q => q.width).map(q => q.top)) + scrollY; if (b <= h + 1) return; m += (b - h) * (i ? 2 : 1); s.style.marginTop = Math.ceil(m) + 'px'; }
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(placeHeure), { passive: true });
   /* Heure du visiteur, seulement s'il n'est pas dans le même fuseau que Paris (calcul local) */
   let visTz = null;
   const getTz = () => { if (visTz === null) { try { visTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { visTz = ''; } } return visTz; };
@@ -2972,6 +2981,7 @@ const lance = () => {
     if (A11Y.contrast) r.dataset.contrast = '1'; else delete r.dataset.contrast;
     if (A11Y.font) r.dataset.font = '1'; else delete r.dataset.font;
     document.querySelectorAll('.seg [data-size]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === A11Y.size)));
+    placeHeure();
     $('a11yContrast').checked = A11Y.contrast; $('a11yFont').checked = A11Y.font; $('a11yStill').checked = !!A11Y.still;
     document.documentElement.classList.toggle('bg-still', !!A11Y.still);
     store.set('jg-a11y', JSON.stringify(A11Y));
@@ -3430,7 +3440,7 @@ const lance = () => {
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
   function snowUI() {
-    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w);
+    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w); document.documentElement.classList.toggle('sans-neige', !on);
     b.setAttribute('aria-pressed', String(on)); if (pr) { b.setAttribute('aria-label', t(pr + 'Btn')); b.title = t(pr + (on ? 'Off' : 'On')); }
   }
   /* Bouton flocon. Sur iPhone, l'accès au mouvement se demande au toucher : le 1er toucher le demande et garde la neige si c'est accepté. */

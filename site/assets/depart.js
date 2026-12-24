@@ -6,7 +6,7 @@
   H.classList.add('js');
   /* Réglages gardés sur l'appareil : appliqués tout de suite, aucun changement d'aspect pendant le chargement */
   const th = lit('jg-theme'); if (th === 'light' || th === 'dark') H.dataset.theme = th;
-  try { const a = JSON.parse(lit('jg-a11y') || '{}') || {}; if (/^(s|l|xl)$/.test(a.size)) H.dataset.size = a.size; if (a.contrast) H.dataset.contrast = '1'; if (a.font) H.dataset.font = '1'; } catch (e) {}
+  try { const a = JSON.parse(lit('jg-a11y') || '{}') || {}; if (/^(s|l|xl)$/.test(a.size)) H.dataset.size = a.size; if (a.contrast) H.dataset.contrast = '1'; if (a.font) H.dataset.font = '1'; H.classList.toggle('sans-neige', a.season === false); } catch (e) {}
 
   /* Navigateurs plus anciens (iPhone sous iOS 15, Windows 7…) : coins arrondis des dessins */
   const C2 = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
@@ -69,6 +69,7 @@
       H.dataset.nom = '1';
       const plein = n.textContent, tx = n.firstChild; if (!plein || !tx) { fin(); return; }
       let k = 0; const total = plein.length * 3, large = () => { n.style.width = ''; tx.data = plein; const w = n.getBoundingClientRect().width; if (w) n.style.width = Math.ceil(w * 100) / 100 + 'px'; };
+      const tourne = () => { const t = tx.data; large(); tx.data = t; }; addEventListener('resize', tourne); /* téléphone tourné pendant l'effet */
       n.classList.add('dechiffre'); large();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (k <= total && tx.parentNode === n) { const t = tx.data; large(); tx.data = t; } }, () => {});
       const pas = () => {
@@ -79,7 +80,7 @@
         for (let e = 0; e < 3 && n.scrollWidth > max; e++) tx.data = tire('!-/[]1'); /* signes trop larges : on ne garde que les étroits */
         if (k++ < total) setTimeout(pas, 28); else { tx.data = plein; fini(); }
       };
-      const fini = () => { n.classList.remove('dechiffre'); n.style.width = ''; fin(); };
+      const fini = () => { removeEventListener('resize', tourne); n.classList.remove('dechiffre'); n.style.width = ''; fin(); };
       /* La première image montre le vrai nom (c'est elle que mesurent les outils de vitesse), puis l'effet commence */
       requestAnimationFrame(() => setTimeout(pas, 40));
     };

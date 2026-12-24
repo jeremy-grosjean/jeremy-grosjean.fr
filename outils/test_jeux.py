@@ -594,6 +594,20 @@ with sync_playwright() as p:
             erreurs.append(f'{nom} : la page d’accueil défile alors qu’elle tient dans l’écran')
         ctx.close()
     ok('page d’accueil sans défilement inutile, sur téléphone tenu droit comme sur ordinateur')
+    # Réglages d'affichage (taille, espacement, contraste) sur téléphone : rien ne sort de l'écran, l'heure ne touche pas le nom (remarque du 25/12/2026, iPhone 15)
+    ctx = nav.new_context(viewport={'width': 393, 'height': 740}, has_touch=True, is_mobile=True, locale='en-US', timezone_id='Asia/Manila', reduced_motion='reduce')
+    pg = ctx.new_page(); suivre(pg, 'réglages'); pg.goto(BASE + '/')
+    for lg_ in ('en', 'fr', 'ko'):
+        for taille_ in ('m', 'l', 'xl'):
+            pg.evaluate("a => { localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-lang', a[0]); localStorage.setItem('jg-a11y', JSON.stringify({ size: a[1], contrast: true, font: true })); }", [lg_, taille_]); pg.reload(); pg.wait_for_timeout(2200)
+            for w in (320, 360, 393, 430):
+                pg.set_viewport_size({'width': w, 'height': 740}); pg.wait_for_timeout(220)
+                pb = pg.evaluate("""() => { const L = document.documentElement.clientWidth, R = q => document.querySelector(q).getBoundingClientRect(), o = [];
+                  for (const e of document.querySelectorAll('#contactBtn,#briefBtn,.cta-note,.play-link,#scoresM,.avail,.bootlog,.bootlog li > span,#nameFx,#heroPhoto,.typeline,.topbar > *,.clock,.dock .pill,.legal-link')) { const r = e.getBoundingClientRect(); if (r.width > 1 && (r.left < -.5 || r.right > L + .5)) o.push((e.id || e.className) + ' ' + Math.round(r.left) + '-' + Math.round(r.right)); }
+                  if (R('.clock').bottom > R('#domain').top + 1) o.push('heure sur le nom'); return o.slice(0, 4); }""")
+                if pb: erreurs.append(f'réglages {lg_} {taille_} {w} : {pb}')
+    ctx.close()
+    ok('texte agrandi, espacé et contrasté sur téléphone (320 à 430 px) : rien ne sort de l’écran, l’heure ne touche pas le nom')
     # Application installable (Android, iPhone, ordinateur) : manifeste complet, portrait et paysage,
     # icônes présentes, raccourcis de l'icône (/#contact, /#jeux, /#recruteur) qui ouvrent bien la bonne fenêtre
     ctx = nav.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, is_mobile=True, locale='fr-FR', timezone_id='Europe/Paris')
@@ -890,7 +904,10 @@ with sync_playwright() as p:
         attendre(lambda: etat()['volume'] > 1500, 20); incline(50); attendre(lambda: 0 < etat()['volume'] < 1400, 8); ph.evaluate("dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))"); incline(0); nue2 = attendre(lambda: etat()['volume'] < 20, 8); ph.wait_for_timeout(250); nue2 = nue2 and etat()['volume'] < 700
         if not nue2: erreurs.append(f'hiver : secouée pendant la glissade, la neige réapparaît {etat()}')
         ph.mouse.click(200, 5); attendre(lambda: etat()['bas']['acteur'], 12); attendre(lambda: not etat()['bas']['acteur'], 120)
-        poser(7); pelle = attendre(lambda: etat()['bas']['acteur'] == 'pelle', 40)
+        for _ in range(3):  # machine lente : la neige tombée entre-temps peut faire venir la souffleuse à la place, on recommence
+            poser(7); attendre(lambda: etat()['bas']['acteur'], 40); pelle = etat()['bas']['acteur'] == 'pelle'
+            if pelle: break
+            attendre(lambda: not etat()['bas']['acteur'], 120)
         # il s'étonne en arrivant, puis de plus en plus si la neige lui retombe dessus
         etonne = pelle and attendre(lambda: etat()['bas']['choc'] == 1, 30) and attendre(lambda: etat()['bas']['choc'] == 0, 30)
         for niveau in (2, 3):

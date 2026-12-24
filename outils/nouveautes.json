@@ -1,4 +1,5 @@
 {
+  "accueil sur téléphone : avec un texte agrandi ou espacé, plus rien ne sort de l'écran": "Sur téléphone, avec un texte agrandi ou espacé, l’accueil tient toujours dans l’écran.",
   "site deux fois plus léger (un fichier de textes par langue, nom affiché dès la première image), vraies voix et vrais bruits de Noël, animations plus réalistes, bascule « en poste » automatique, essais Safari et Firefox": "Le site se charge deux fois plus vite, et tout Noël devient plus vrai : rires, voix, neige et grelots enregistrés, rennes au galop, gestes plus naturels.",
   "_lisez-moi": "Texte affiché dans « Quoi de neuf » à la place du message de commit (clé = message sans le préfixe feat:/fix:). Valeur null : entrée masquée. Deux entrées au même texte : seule la plus récente reste.",
   "carte de visite : rotation automatique pour le tour de cou (tête en bas → retournée, reprise en main → à l'endroit), capteurs de mouvement autorisés pour le site seul": "Carte de visite : rotation automatique pour la porter au tour de cou",
