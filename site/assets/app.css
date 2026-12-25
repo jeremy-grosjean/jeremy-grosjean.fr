@@ -2187,3 +2187,7 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
   .avail-dot, .net-pill i, .term-bar i { forced-color-adjust: none; }
 }
 noscript .note { margin: 0; padding: .6rem 16px max(1rem, env(safe-area-inset-bottom)); text-align: center; }
+/* Police système plus large (Linux, Android) : messageries toujours de même hauteur, liens qui passent à la ligne sur les très petits écrans */
+.webmail { grid-auto-rows: 1fr; }
+.ext-list a, .sup-links a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 300px) { .panel .card, .panel .card a, .panel .card b, .panel .card button { overflow-wrap: anywhere; } .panel .card .sup-links a { white-space: normal; } }
