@@ -115,7 +115,7 @@ PY
     }
     # Attente avec barre de progression, test par test. Ctrl+C pour abandonner.
     attendre_ci() {
-      local duree debut ecoule pct n barre i derniere=0 reste limite=$(( $(date +%s) + 900 ))
+      local duree debut ecoule pct n barre i derniere=0 reste limite=$(( $(date +%s) + 2100 ))
       duree="$(duree_habituelle)"
       trap 'printf "\n"; arret "Attente interrompue. Relancez la publication quand la vérification sera terminée."' INT
       printf '%s›%s La vérification GitHub est en cours : je patiente et je continue tout seul (Ctrl+C pour abandonner).\n' "$CYAN" "$FIN"
@@ -153,7 +153,7 @@ PY
       rouge) [ "$ATTENDU" = 1 ] && notifier "Vérification échouée" "Rien n’a été envoyé. Regarde l’onglet Actions sur GitHub." "Basso"
              arret "La vérification GitHub de ce commit a échoué : corrigez d'abord (onglet Actions du dépôt)." ;;
       essai) ;;
-      encours|aucun) printf '%s! La vérification GitHub dure anormalement longtemps (plus de 15 minutes).%s\n' "$JAUNE" "$FIN"
+      encours|aucun) printf '%s! La vérification GitHub dure anormalement longtemps (plus de 35 minutes).%s\n' "$JAUNE" "$FIN"
                demander '  Publier sans attendre son résultat ?' || arret "Relancez la publication quand la vérification sera terminée." ;;
       *) printf '%s! Résultat de la vérification GitHub introuvable (%s).%s\n' "$JAUNE" "${CI[0]}" "$FIN"
          demander '  Publier quand même ?' || arret "Publication annulée." ;;
