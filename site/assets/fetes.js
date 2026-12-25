@@ -7,7 +7,7 @@ window.JG_FETES = function (A) {
     const c = document.createElement('canvas'), d = Math.min(2, devicePixelRatio || 1); c.className = 'fete-toile'; c.setAttribute('aria-hidden', 'true'); (hote || document.body).append(c);
     const x = c.getContext('2d'), T = { c, x, W: 0, H: 0 }, taille = () => { T.W = innerWidth; T.H = innerHeight; c.width = T.W * d; c.height = T.H * d; x.setTransform(d, 0, 0, d, 0, 0); };
     taille(); addEventListener('resize', taille); T.fin = () => { removeEventListener('resize', taille); c.remove(); T.mort = true; };
-    T.boucle = f => { let l = 0; const g = n => { if (T.mort) return; const dt = Math.min(.05, l ? (n - l) / 1000 : .016); l = n; x.clearRect(0, 0, T.W, T.H); f(dt, n / 1000); if (!T.mort) requestAnimationFrame(g); }; requestAnimationFrame(g); };
+    T.boucle = f => { let l = 0; const g = n => { if (T.mort) return; const dt = Math.min(.08, l ? (n - l) / 1000 : .016); l = n; x.clearRect(0, 0, T.W, T.H); f(dt, n / 1000); if (T.mort) return; const ms = A.repos ? A.repos() : 0; if (ms) setTimeout(() => requestAnimationFrame(g), ms); else requestAnimationFrame(g); }; requestAnimationFrame(g); };
     return T;
   }
   function confettis() {

@@ -34,11 +34,11 @@ window.JG_PLUS = function (A) {
   const lienPanne = () => { const m = location.hash.match(/^#panne-([a-z]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); lesFiches().then(f => f.ouvrir(f.ids.includes(m[1]) ? m[1] : null)).catch(() => $('openTools').click()); };
   setTimeout(lienPanne, 0); addEventListener('hashchange', lienPanne);
   let atelier = null, fetes = null;
-  const ctxFetes = { calme, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)) };
+  const ctxFetes = { calme, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)), repos: A.repos };
   const lesFetes = () => charger('snowBtn', 'JG_FETES').then(F => fetes || (fetes = F(ctxFetes)));
   /* Lot 106 : nouveautés des fêtes (noel.js), seulement du 1er décembre à la reprise de janvier */
   let fetesNoel = null; const hiverLa = () => A.saison() === 'winter';
-  const leNoel = () => charger('snowBtn', 'JG_NOEL', 'noelSrc').then(F => fetesNoel || (fetesNoel = F({ calme: A.decorFige, clair: () => A.clair(), occupe: ctxFetes.occupe, libre, paris, store, tone: A.tone, lang: A.lang, forme: A.forme, fermer: A.closePanels, traineau: () => passage() })));
+  const leNoel = () => charger('snowBtn', 'JG_NOEL', 'noelSrc').then(F => fetesNoel || (fetesNoel = F({ calme: A.decorFige, clair: () => A.clair(), occupe: ctxFetes.occupe, repos: A.repos, libre, paris, store, tone: A.tone, lang: A.lang, forme: A.forme, fermer: A.closePanels, traineau: () => passage() })));
   const noel = layer => { let s = null, arret = false; setTimeout(() => { if (!arret) leNoel().then(f => { if (!arret) s = f.decor(layer); }).catch(() => {}); if (!arret && !A.decorFige()) leTraineau().then(f => { if (!arret) rondes = f.ronde(); }).catch(() => {}); }, 1800); return { stop() { arret = true; if (s) s.stop(); if (rondes) { rondes.stop(); rondes = null; } } }; };
   /* Lot 105 : la neige du bas de page, la pelle et le chasse-neige (hiver.js). Le son est proposé une seule fois par appareil. */
   let sol = null, traineau = null, rondes = null;

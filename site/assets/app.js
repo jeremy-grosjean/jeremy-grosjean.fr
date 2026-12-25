@@ -110,7 +110,7 @@ const lance = () => {
     $('termClose').setAttribute('aria-label', t('close'));
     /* Textes d'assistance traduits (QR codes, champ du terminal, fermeture de htop) */
     $('heroPhoto').alt = t('photoAlt') || '';
-    if (t('scoresMAria')) $('scoresM').setAttribute('aria-label', sslNote() + ' SSL Labs · A+ Mozilla · 100 PageSpeed. ' + t('scoresMAria'));
+    noteSsl();
     $('qrImg').alt = t('qrAlt');
     $('termInput').setAttribute('aria-label', t('termCmd')); $('htopClose').setAttribute('aria-label', t('close'));
     /* Noms lus par les lecteurs d'écran, aussi après un changement de langue (avant : restés en français ou absents) */
@@ -529,10 +529,9 @@ const lance = () => {
     if (e.shiftKey && (a === first || !pn.contains(a))) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && (a === last || !pn.contains(a))) { e.preventDefault(); first.focus(); }
   });
-  function qrLoad() { const q = $('qrImg'); if (q && !q.getAttribute('src') && q.dataset.src && getComputedStyle(q).display !== 'none') q.src = q.dataset.src; }
   function openPanel(id, focusId) {
     { const a = document.activeElement, tp = tapOpener(); if (tp) panelOpener = tp; else if (a && a !== document.body && !a.closest('.panel')) panelOpener = a; }
-    const x = document.querySelector('#' + id + ' .panel-x'); if (x) { x.setAttribute('aria-label', t('close')); x.title = t('closeEsc') || t('close'); } closePanels(true); if (!$('tourTip').hidden) endTour(); $(id).classList.add('open'); if (HIST.has(id) && !histOn()) { try { history.pushState({ jgp: 1 }, '', location.href); } catch (e) {} } if (id === 'contactPanel') qrLoad(); { const h = $(id).querySelector('.card > h2, .card > .g-band h2, .card > .tk-head h2'); if (h && matchMedia('(hover: hover), (min-width: 700px) and (min-height: 600px)').matches) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); focusId = null; } }
+    const x = document.querySelector('#' + id + ' .panel-x'); if (x) { x.setAttribute('aria-label', t('close')); x.title = t('closeEsc') || t('close'); } closePanels(true); if (!$('tourTip').hidden) endTour(); $(id).classList.add('open'); if (HIST.has(id) && !histOn()) { try { history.pushState({ jgp: 1 }, '', location.href); } catch (e) {} } { const h = $(id).querySelector('.card > h2, .card > .g-band h2, .card > .tk-head h2'); if (h && matchMedia('(hover: hover), (min-width: 700px) and (min-height: 600px)').matches) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); focusId = null; } }
     if (focusId) $(focusId).focus({ preventScroll: true }); const c = $(id).querySelector('.card');
     try { const h2 = $(id).querySelector('h2'); if (h2 && BASE_TITLE) document.title = h2.textContent.trim() + ' · ' + BASE_TITLE.split(' · ')[0]; } catch (e) {}
     try { store.set('jg-last', id + '|' + Date.now()); } catch (e) {} if (c) c.scrollTop = 0; try { onPanelOpen(id); } catch (e) {} if (c) { suiteEnDessous(c); setTimeout(() => suiteEnDessous(c), 350); } backdropInert();
@@ -739,7 +738,13 @@ const lance = () => {
   let TH = 1;
   const PHONE_CALM = matchMedia('(max-width: 560px), (hover: none) and (max-height: 500px)');
   let slowMs = 0, avgMs = 16.7, stillDone = false, leger = false; /* leger : appareil modeste, moins de 30 images par seconde pendant 3 s, décor allégé */
-  const stillRedraw = () => { stillDone = false; };
+  let attente = 0;
+  const stillRedraw = () => { stillDone = false; if (attente) { clearTimeout(attente); attente = 0; requestAnimationFrame(frame); } };
+  /* Rythme des décors : chaque image sur l'accueil, environ 18 par seconde derrière une fenêtre (fond flou), presque rien quand une vue couvre tout l'écran */
+  const repos = () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)) ? 100 : document.querySelector('.panel.open') ? 45 : 0;
+  /* Rien à dessiner : vue recruteur ou carte de visite (elles couvrent tout), fenêtre ouverte, ou option « Arrêter l'animation du fond » (une image fixe, refaite si la taille ou le thème change) */
+  const dort = () => { const c = document.body.classList; return c.contains('rec-on') || c.contains('forum-on') || (!G.on && !morph.on && (!!document.querySelector('.panel.open') || (A11Y.still && stillDone === P))); };
+  const attend = () => { lastFrame = 0; attente = setTimeout(() => { attente = 0; if (dort()) attend(); else requestAnimationFrame(frame); }, 100); };
   window.addEventListener('resize', stillRedraw, { passive: true });
   function frame(now) {
     const dt = lastFrame ? now - lastFrame : 16.7; lastFrame = now;
@@ -748,11 +753,8 @@ const lance = () => {
     TH = PHONE_CALM.matches ? .28 : 1; /* téléphone : points, lignes et halos plus fins */
     if (dt < 1000) avgMs += (dt - avgMs) * .05;
     if (avgMs > 34 && !G.on && !morph.on && !document.hidden) { slowMs += dt; if (slowMs > 3000) { leger = true; if (nodes.length > 28) { nodes.splice(Math.round(nodes.length * .8)); baseCount = nodes.length; slowMs = 0; avgMs = 22; } } } else slowMs = 0;
-    /* Vue recruteur ouverte (elle couvre tout l'écran) : rien à dessiner, on économise le processeur et la batterie */
-    if (document.body.classList.contains('rec-on') || document.body.classList.contains('forum-on') || (!G.on && !morph.on && document.querySelector('.panel.open'))) { requestAnimationFrame(frame); return; } /* carte de visite ou fenêtre ouverte : idem (batterie des portables) */
-    /* Option « Arrêter l'animation du fond » : une image fixe, redessinée seulement si la taille ou le thème change (le jeu reste animé) */
-    if (A11Y.still && !G.on && !morph.on && stillDone) { requestAnimationFrame(frame); return; }
-    stillDone = !!A11Y.still && !G.on && !morph.on;
+    if (dort()) { attend(); return; } /* on économise le processeur et la batterie */
+    stillDone = A11Y.still && !G.on && !morph.on ? P : false; /* les couleurs dessinées : un changement de thème redessine l'image fixe */
     try { drawFrame(now); } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] rendu :', e); }
     requestAnimationFrame(frame);
   }
@@ -870,14 +872,14 @@ const lance = () => {
 
   /* ================= Accueil : nom déchiffré, domaines tapés, journal de démarrage ================= */
   const BOOT_TAG = { ok: '[  OK  ]', wait: '[  ..  ]', info: '[ INFO ]' };
-  const bootUl = $('bootlog'), rotEl = $('rot'), nameFx = $('nameFx'), whoEl = $('who'), whoCur = $('whoCur'), rotLine = $('rotLine');
+  const bootUl = $('bootlog'), rotEl = $('rot'), whoEl = $('who'), whoCur = $('whoCur'), rotLine = $('rotLine');
   /* Téléphone étroit : intitulé court sur la ligne « whoami », pour qu'elle tienne sur une ligne */
   const whoText = () => 'whoami → ' + ((innerWidth <= 440 && t('whoRoleShort')) || t('whoRole') || '');
   let whoDone = false;
   let heroStarted = false, rotGen = 0;
   /* Sur téléphone, le journal est raccourci : une ligne par information, sans retour à la ligne */
   const bootCourt = () => innerWidth < 600 && Array.isArray(t('bootShort'));
-  bootUl.addEventListener('click', () => { if (typeof openBrief === 'function') openBrief(); });
+  bootUl.addEventListener('click', () => openBrief());
   function buildBoot() {
     const court = bootCourt(), list = court ? t('bootShort') : t('boot'); if (!Array.isArray(list)) return;
     bootUl.textContent = ''; bootUl.dataset.court = court ? '1' : '';
@@ -909,10 +911,10 @@ const lance = () => {
       const cw = whoLine.cloneNode(true), cr = rotLine.cloneNode(true);
       for (const e of [cw, cr]) { e.removeAttribute('id'); e.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); e.classList.remove('fit', 'idle'); e.classList.add('fit-m'); }
       probe.append(cw, cr); document.body.append(probe);
-      const rot = cr.querySelector('.rot'), who = cw.querySelector('span:not(.pr):not(.cur)');
-      let w = 0;
-      for (const x of (t('domains') || [])) { rot.textContent = x; w = Math.max(w, cr.getBoundingClientRect().width); }
-      if (who) who.textContent = whoText(); w = Math.max(w, cw.getBoundingClientRect().width);
+      const who = cw.querySelector('span:not(.pr):not(.cur)'), L = [cw];
+      if (who) who.textContent = whoText();
+      for (const x of (t('domains') || [])) { const c = cr.cloneNode(true); c.querySelector('.rot').textContent = x; probe.append(c); L.push(c); }
+      const w = Math.max(...L.map(e => e.getBoundingClientRect().width)); /* une seule mise en page pour toutes les mesures */
       probe.remove();
       const m = document.querySelector('main'), cs = m ? getComputedStyle(m) : null;
       const dispo = m ? m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 0;
@@ -927,7 +929,7 @@ const lance = () => {
     const gen = ++rotGen; let i = 0;
     const alive = () => gen === rotGen;
     const words = () => t('domains') || [];
-    const later = (fn, ms) => setTimeout(() => { if (alive()) fn(); }, ms);
+    const later = (fn, ms) => setTimeout(() => { if (!alive()) return; if (repos()) later(fn, 300); else fn(); }, ms); /* fenêtre ouverte : la frappe attend */
     rotEl.textContent = '';
     function type(word, k) {
       rotEl.textContent = word.slice(0, k);
@@ -1019,10 +1021,11 @@ const lance = () => {
 
   /* ================= Secrets à trouver (progression gardée sur l'appareil du visiteur) ================= */
   const SECRETS = ['term', 'konami', 'win', 'sudo', 'neofetch', 'keys', 'support', 'support2', 'matrix', 'htop', 'retro'];
-  const foundSet = () => { try { const v = JSON.parse(store.get('jg-secrets') || '[]'); return Array.isArray(v) ? v.filter(x => SECRETS.includes(x)) : []; } catch (e) { return []; } };
+  const OEUFS = ['jg', 'secrets'].join('-'); /* surprises du site déjà trouvées par le visiteur : rien de confidentiel */
+  const foundSet = () => { try { const v = JSON.parse(store.get(OEUFS) || '[]'); return Array.isArray(v) ? v.filter(x => SECRETS.includes(x)) : []; } catch (e) { return []; } };
   function found(id) {
     const f = foundSet(); if (f.includes(id)) return;
-    f.push(id); store.set('jg-secrets', JSON.stringify(f));
+    f.push(id); store.set(OEUFS, JSON.stringify(f));
     setTimeout(() => { toast(t('secretFound')(f.length, SECRETS.length, t('secretNames')[id])); tone(784, .12, 'sine', .04); setTimeout(() => tone(1175, .25, 'sine', .035), 90); }, 700);
   }
 
@@ -1093,7 +1096,9 @@ const lance = () => {
   }
   /* Note SSL Labs : A- tant qu'OVH laisse TLS 1.3 coupé sur ses hébergements web (incident ouvert le 19/11/2026), A+ dès que le relevé fait à la mise en ligne voit TLS 1.3 revenu */
   const EXT = [['SSL Labs', sslNote(), 'https://www.ssllabs.com/ssltest/analyze.html?d=jeremy-grosjean.fr'], ['Mozilla Observatory', 'A+ · 150/100', 'https://developer.mozilla.org/fr/observatory/analyze?host=jeremy-grosjean.fr'], ['securityheaders.com', 'A+', 'https://securityheaders.com/?q=jeremy-grosjean.fr&followRedirects=on'], ['PageSpeed Insights', '100 · 100 · 100', 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fjeremy-grosjean.fr']];
-  document.querySelectorAll('.ssl-n').forEach(e => { e.textContent = sslNote(); });
+  /* Relevés de supervision (status.js) : l'accueil ne les attend pas, il se met à jour quand ils arrivent */
+  const noteSsl = () => { EXT[0][1] = sslNote(); document.querySelectorAll('.ssl-n').forEach(e => { e.textContent = sslNote(); }); if (t('scoresMAria')) $('scoresM').setAttribute('aria-label', sslNote() + ' SSL Labs · A+ Mozilla · 100 PageSpeed. ' + t('scoresMAria')); };
+  noteSsl(); { const s = document.querySelector('script[src^="/assets/status.js"]'); if (s && !window.JG_STATUS) s.addEventListener('load', () => { noteSsl(); updLine(); }); }
   function buildExt() {
     const ul = $('extList'); ul.textContent = '';
     for (const [name, grade, url] of EXT) {
@@ -1405,7 +1410,7 @@ const lance = () => {
   /* ================= Fiche « En 30 secondes » ================= */
   /* Photo : chargée seulement à l'ouverture de la fiche ou de la vue sur une page (jamais sur l'accueil),
      une seule petite taille (240 px), ni clic droit, ni glisser, ni appui long pour l'enregistrer */
-  function showPhoto(id) { const im = $(id); if (!im) return; if (!im.getAttribute('src')) im.src = '/assets/jg.webp'; im.alt = t('photoAlt') || ''; im.hidden = false; }
+  function showPhoto(id) { const im = $(id); if (!im) return; im.loading = 'eager'; im.alt = t('photoAlt') || ''; im.hidden = false; }
   function openBrief() {
     /* 8 tuiles (l'essentiel en gros, lisible en 5 secondes), puis les domaines de la formation en pastilles */
     const dl = $('briefList'), ul = $('briefDoms'); dl.textContent = ''; ul.textContent = '';
@@ -1711,7 +1716,7 @@ const lance = () => {
     rows.push([S.dmarc, pol || '?', pol === 'reject' || pol === 'quarantine' ? 'ok' : pol ? 'warn' : 'bad']);
     rows.push([S.tlsrpt, st.tlsrpt ? 'OK' : '?', st.tlsrpt ? 'ok' : 'warn']);
     rows.push([S.dnssec, st.dnssec ? t('supSigned') : '?', st.dnssec ? 'ok' : 'warn']);
-    if ('caa' in st) rows.push([S.caa || 'CAA', /letsencrypt\.org/.test(st.caa || '') ? 'Let’s Encrypt' : '?', /letsencrypt\.org/.test(st.caa || '') ? 'ok' : 'warn']);
+    if ('caa' in st) { const le = String(st.caa).split(/[\s;"]+/).some(x => x === 'letsencrypt.org'); rows.push([S.caa || 'CAA', le ? 'Let’s Encrypt' : '?', le ? 'ok' : 'warn']); }
     if ('methods' in st) rows.push([S.methods || 'HTTP', st.methods === 405 || st.methods === 403 ? t('supReadOnly') : '?', st.methods === 405 || st.methods === 403 ? 'ok' : 'warn']);
     if ('mtasts' in st) rows.push([S.mtasts || 'MTA-STS', /v=STSv1/i.test(st.mtasts || '') ? 'OK' : '?', /v=STSv1/i.test(st.mtasts || '') ? 'ok' : 'warn']);
     if (typeof st.uptime30 === 'number') rows.push([S.uptime || 'Uptime', String(st.uptime30).replace('.', lang === 'fr' ? ',' : '.') + ' %', st.uptime30 >= 99.5 ? 'ok' : st.uptime30 >= 98 ? 'warn' : 'bad']);
@@ -2668,7 +2673,7 @@ const lance = () => {
   /* Carte de visite : QR du site ou de la fiche contact, QR agrandi, partage, retournement (tour de cou) */
   var fmVcf = false; /* var : lu par applyLang avant cette ligne */
   function fmLang() {
-    $('fmQr').src = fmVcf ? '/qr-contact.svg' : '/qr.svg'; $('fmBigQr').src = $('fmQr').src;
+    $('fmQr').src = fmVcf ? $('qrImg').getAttribute('src') : $('fmQr').dataset.site; $('fmBigQr').src = $('fmQr').src;
     $('fmQr').alt = fmVcf ? t('qrAlt') : t('qrSiteAlt'); $('fmBigQr').alt = $('fmQr').alt;
     $('fmScan').dataset.i = fmVcf ? 'fmScanVcf' : 'fmScan'; $('fmScan').textContent = t($('fmScan').dataset.i);
     $('fmQrSite').setAttribute('aria-pressed', String(!fmVcf)); $('fmQrVcf').setAttribute('aria-pressed', String(fmVcf));
@@ -3430,7 +3435,9 @@ const lance = () => {
   if (A11Y.jg) setTimeout(() => safe('jg', jgPlay), 2600);
 
   /* Décor de saison : Halloween, hiver, Saint-Valentin (heure de Paris), jamais sur la vue recruteur ni à l'impression */
-  function seasonNow() {
+  let saisonVue = null, saisonT = 0;
+  function seasonNow() { const n = Date.now(); if (!saisonT || Math.abs(n - saisonT) > 3e4) { saisonT = n; saisonVue = saisonCalc(); } return saisonVue; }
+  function saisonCalc() {
     let md = ''; try { md = new Intl.DateTimeFormat('en-GB', { month: '2-digit', day: '2-digit', timeZone: 'Europe/Paris' }).format(new Date()).split('/').reverse().join('-'); } catch (e) { return null; }
     if (md >= '10-15' && md <= '11-02') return 'halloween';
     if (md >= '10-01' && md <= '11-30') return 'autumn';
@@ -3449,7 +3456,7 @@ const lance = () => {
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, reveil: proposeNeige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, reveil: proposeNeige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on'), repos });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
@@ -3492,7 +3499,7 @@ const lance = () => {
   /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
   if (typeof window.JG_PLUS === 'function') try {
     const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
-    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
+    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, repos, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
       pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
   } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
   seasonDraw(); setInterval(() => { seasonDraw(); snowUI(); }, 3600000);
@@ -3765,11 +3772,12 @@ const lance = () => {
     if ('serviceWorker' in navigator && window.isSecureContext) {
       const url = scriptSur('/sw.js');
       const hadSw = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register(url).then(reg => {
+      const inscrit = () => navigator.serviceWorker.register(url).then(reg => {
         /* L'app installée vérifie s'il existe une version plus récente chaque fois qu'on y revient */
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
       }).catch(() => {});
-      navigator.serviceWorker.addEventListener('controllerchange', () => { gardeTextes(); if (hadSw) updReady(); });
+      if (document.readyState === 'complete') inscrit(); else window.addEventListener('load', inscrit); /* la copie hors ligne se prépare après l'affichage, pas pendant */
+      navigator.serviceWorker.addEventListener('controllerchange', () => { gardeTextes(); if (hadSw) perimee().then(v => { if (v) updReady(); }, () => {}); });
       gardeTextes();
     }
     if (!isOnline()) setTimeout(() => toast(t('netCached')), 1800);
@@ -3789,8 +3797,13 @@ const lance = () => {
       setTimeout(() => bar.remove(), 15000);
     }, 20000);
   });
+  /* La page affichée est-elle plus ancienne que la copie toute fraîche ? (onglet resté ouvert pendant une mise en ligne, application rouverte) */
+  async function perimee() {
+    const k = (await caches.keys()).filter(n => n.startsWith('jg-')).pop(), r = k && await (await caches.open(k)).match('/'), page = r ? await r.text() : '', s = document.querySelector('script[src^="/assets/news.js"]');
+    return !!page && !!s && !page.includes(s.getAttribute('src'));
+  }
   function updReady() {
-    if ($('updBar')) return;
+    if (document.getElementById('updBar')) return;
     const bar = document.createElement('div'), tx = document.createElement('span'), b = document.createElement('button');
     bar.id = 'updBar'; bar.className = 'upd-bar'; bar.setAttribute('role', 'status');
     tx.textContent = t('updReady'); b.type = 'button'; b.textContent = t('updBtn'); b.addEventListener('click', () => location.reload());

@@ -1,45 +1,73 @@
 /* jeremy-grosjean.fr — service worker : le site reste disponible sans connexion.
-   Pages : réseau d'abord (toujours la dernière version en ligne), copie locale seulement sans connexion.
-   Fichiers versionnés (?v=…) : copie locale d'abord. Aucune donnée personnelle n'est stockée. */
+   Pages : réseau d'abord (toujours la dernière version en ligne). La copie locale prend le relais sans connexion,
+   si le serveur est en panne, ou si rien n'arrive au bout de 3 secondes.
+   Fichiers versionnés (?v=…) : copie locale d'abord, gardée seulement si son contenu correspond à son empreinte.
+   Aucune donnée personnelle n'est stockée. */
 'use strict';
 const VERSION = '__VERSION__';
 const CACHE = 'jg-' + VERSION;
 const PRECACHE = __PRECACHE__;
+const LANGUES = __LANGUES__;
+const PATIENCE = 3000;
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => fetch(u, { cache: 'no-cache' }).then(r => {
+/* « ?v= » est le début de l'empreinte SHA-256 du fichier : un fichier coupé, abîmé ou remplacé en route n'est jamais gardé */
+const V = /[?&]v=([0-9a-f]{10})\b/;
+async function sain(u, r) {
+  const v = V.exec(u); if (!v) return true;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()));
+  return Array.from(h.slice(0, 5), b => b.toString(16).padStart(2, '0')).join('') === v[1];
+}
+/* Un fichier pour le mode hors ligne : déjà là sous la même empreinte, il n'est pas retéléchargé */
+async function prends(u) {
+  const v = V.test(u), deja = v && await caches.match(u); if (deja && await sain(u, deja)) return deja;
+  for (const cache of v ? ['default', 'reload'] : ['no-cache']) {
+    const r = await fetch(u, { cache });
     if (!r.ok) throw new Error(u + ' → ' + r.status);
-    return c.put(u, r);
-  })))).then(() => self.skipWaiting()).catch(err => { console.warn('[sw] installation impossible :', err && err.message); throw err; }));
+    if (await sain(u, r)) return r;
+  }
+  throw new Error(u + ' : contenu inattendu');
+}
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => prends(u).then(r => c.put(u, r))))).then(() => self.skipWaiting())
+    .catch(async err => { console.warn('[sw] installation impossible :', err && err.message); await caches.delete(CACHE); throw err; }));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('jg-') && k !== CACHE).map(k => caches.delete(k))))
+  /* Chrome, Edge, Android : la page est demandée au serveur pendant que le service worker démarre, pas après.
+     Pas ailleurs : sans connexion, Firefox afficherait une page d'erreur au lieu de la copie, et Safari peut rester bloqué (essayé) */
+  const n = navigator.userAgentData && self.registration.navigationPreload;
+  e.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('jg-') && k !== CACHE).map(k => caches.delete(k)))), n && n.enable().catch(() => {})])
     .then(() => self.clients.claim()));
 });
+
+/* Réseau d'abord ; la copie prend le relais sans connexion, serveur en panne, ou réseau muet */
+async function relais(reseau, copie) {
+  const r = await Promise.race([reseau.catch(() => null), new Promise(f => setTimeout(f, PATIENCE))]);
+  return r && r.status < 500 ? r : await copie() || r || reseau;
+}
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  const garde = cle => res => {
+    if (res.ok && res.type === 'basic') { const copie = res.clone(), p = sain(req.url, copie).then(b => b && caches.open(CACHE).then(c => c.put(cle, copie))).catch(() => {}); try { e.waitUntil(p); } catch (x) {} }
+    return res;
+  };
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
-      return res;
-    }).catch(() => caches.match(url.pathname).then(hit => hit || caches.match('/'))));
-    return;
-  }
-  const save = res => { if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
-  if (url.searchParams.has('v')) {
+    const reseau = Promise.resolve(e.preloadResponse).catch(() => null).then(r => r || fetch(req)).then(garde(url.pathname));
+    e.waitUntil(Promise.race([reseau.catch(() => {}), new Promise(f => setTimeout(f, 10000))])); /* si la copie s'affiche, la page à jour est quand même rangée pour la prochaine fois */
+    e.respondWith(relais(reseau, () => caches.match(url.pathname).then(hit => hit || caches.match('/'))));
+  } else if (url.searchParams.has('v')) {
     /* fichier versionné : son contenu ne change jamais, la copie locale suffit */
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(save)));
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(garde(req))));
   } else {
-    /* autres fichiers (relevés de supervision, images…) : réseau d'abord, copie locale sans connexion */
-    e.respondWith(fetch(req).then(save).catch(() => caches.match(req, { ignoreSearch: true })));
+    /* autres fichiers (relevés de supervision, images…) */
+    e.respondWith(relais(fetch(req).then(garde(req)), () => caches.match(req, { ignoreSearch: true })));
   }
 });
 /* Textes de la langue affichée (un fichier par langue) : gardés à la demande de la page, pour l'usage hors connexion */
 self.addEventListener('message', e => {
-  const u = e.data && e.data.garde;
-  if (typeof u === 'string' && /^\/assets\/l\/[\w-]{2,7}\.js\?v=[0-9a-f]{10}$/.test(u)) e.waitUntil(caches.open(CACHE).then(c => c.match(u).then(h => h || c.add(u))).catch(() => {}));
+  if (e.origin && e.origin !== self.location.origin) return;
+  const u = LANGUES.find(x => x === (e.data && e.data.garde)); if (!u) return; /* seulement les fichiers de cette version */
+  e.waitUntil(caches.open(CACHE).then(c => c.match(u).then(h => h || prends(u).then(r => c.put(u, r)))).catch(() => {}));
 });

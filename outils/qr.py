@@ -236,5 +236,6 @@ def to_svg(mod, border=4, dark='#0A0F24', light='#FFFFFF'):
 if __name__ == '__main__':
     text, out = sys.argv[1], sys.argv[2]
     m, v, mask = encode(text)
-    open(out, 'w').write(to_svg(m))
+    with open(out, 'w') as f:
+        f.write(to_svg(m))
     print('version', v, 'masque', mask, 'taille', len(m))

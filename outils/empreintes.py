@@ -16,7 +16,8 @@ def versionner(page, fichiers):
         html = re.sub(r'(/' + re.escape(f) + r')(\?v=[0-9a-f]+)?"', r'\1?v=' + empreinte(f) + '"', html)
     (RACINE / page).write_text(html)
 
-versionner('index.html', ['assets/app.css', 'assets/depart.js', 'assets/outils.js', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/fiches.js', 'assets/fetes.js', 'assets/hiver.js', 'assets/bruits.js', 'assets/voix.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
+versionner('assets/app.css', ['assets/fonts/sora.woff2'])  # d'abord : l'empreinte de la feuille de style en dépend
+versionner('index.html', ['assets/fonts/sora.woff2', 'assets/jg.webp', 'qr.svg', 'qr-contact.svg', 'assets/app.css', 'assets/depart.js', 'assets/outils.js', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/fiches.js', 'assets/fetes.js', 'assets/hiver.js', 'assets/bruits.js', 'assets/voix.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
 versionner('404.html', ['assets/404.css', 'assets/404.js', 'favicon.ico', 'favicon.svg'])
 versionner('mentions-legales.html', ['assets/legal.css', 'assets/legal.js', 'favicon.ico', 'favicon.svg'])
 versionner('accessibilite.html', ['assets/legal.css', 'assets/a11y.js', 'favicon.ico', 'favicon.svg'])
@@ -29,14 +30,14 @@ for page in ['index.html', 'mentions-legales.html', 'accessibilite.html', '404.h
             continue
         if u not in urls:
             urls.append(u)
-for f in sorted((RACINE / 'assets' / 'l').glob('fr.js')) if (RACINE / 'assets' / 'l').exists() else []:  # français : toujours là ; les autres langues sont gardées dès qu'on les affiche
-    urls.append('/assets/l/' + f.name + '?v=' + empreinte('assets/l/' + f.name))
-for extra in ['/qr.svg', '/icon-192.png', '/assets/status.js', '/assets/fonts/sora.woff2']:  # og.jpg : lu par LinkedIn, Teams…, jamais par le navigateur du visiteur
+langues = ['/assets/l/' + f.name + '?v=' + empreinte('assets/l/' + f.name) for f in sorted((RACINE / 'assets' / 'l').glob('*.js'))]
+urls += [u for u in langues if u.startswith('/assets/l/fr.js')]  # français : toujours là ; les autres langues sont gardées dès qu'on les affiche
+for extra in ['/icon-192.png', '/assets/status.js']:  # og.jpg : lu par LinkedIn, Teams…, jamais par le navigateur du visiteur
     if extra not in urls:
         urls.append(extra)
-tout = hashlib.sha256()
+modele = (ICI / 'sw.template.js').read_text()
+tout = hashlib.sha256(modele.encode())  # une nouvelle version du service worker a toujours sa propre copie locale
 for f in sorted(p for p in RACINE.rglob('*') if p.is_file() and p.name != 'sw.js'):
     tout.update(str(f.relative_to(RACINE)).encode()); tout.update(f.read_bytes())
-modele = (ICI / 'sw.template.js').read_text()
-(RACINE / 'sw.js').write_text(modele.replace('__VERSION__', tout.hexdigest()[:12]).replace('__PRECACHE__', json.dumps(urls)))
+(RACINE / 'sw.js').write_text(modele.replace('__VERSION__', tout.hexdigest()[:12]).replace('__PRECACHE__', json.dumps(urls)).replace('__LANGUES__', json.dumps(langues)))
 print('Empreintes à jour, service worker', tout.hexdigest()[:12], '·', len(urls), 'fichiers hors ligne')

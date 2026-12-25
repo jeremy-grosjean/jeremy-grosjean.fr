@@ -11,12 +11,12 @@ function sonner(a, charge) {
   charge().then(() => { Object.assign(BOUCLES, window.JG_BRUITS_BOUCLES); for (const G of [window.JG_BRUITS, window.JG_VOIX]) for (const n in G) for (const b of G[n]) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); a.decodeAudioData(u.buffer, d => (BANQUE[n] = BANQUE[n] || []).push(d), () => {}); } }).catch(() => { demande = 0; });
 }
 window.JG_HIVER = function (o) {
-  const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), mix = (a, b, k) => a + (b - a) * k, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = k => k * k * (3 - 2 * k);
+  const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), mix = (a, b, k) => a + (b - a) * k, borne = (v, a, b) => v < a ? a : v > b ? b : v;
   const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); return c; };
   const C = 4, HB = 190; /* largeur d'une colonne de neige, hauteur de la toile du sol */
   const sol = mk(), sx = sol.getContext('2d'), av = mk(), ax = av.getContext('2d'); if (!sx || !ax) return null;
   sol.className = 'hiver-sol'; av.className = 'hiver-avant'; o.layer.append(sol); document.body.append(av);
-  let W = 0, H = 0, g = new Float32Array(2), F = [], light = null, motif = null, acteur = null, attente = 0, vues = 0, sale = true, actif = false, T = 0;
+  let W = 0, H = 0, g = new Float32Array(2), F = [], light = null, motif = null, acteur = null, attente = 0, vues = 0, sale = true, actif = false;
 
   /* ---------- Sons : enregistrements libres de vraie neige, de vrais moteurs et de vraies voix ---------- */
   let bus = null, vent = null, moteur = null, pofT = 0; 
@@ -81,8 +81,13 @@ window.JG_HIVER = function (o) {
   /* ---------- La neige au sol ---------- */
   function taille() {
     const nW = innerWidth, nH = innerHeight; if (nW === W && nH === H) return; const d = Math.min(2, devicePixelRatio || 1), old = g; W = nW; H = nH;
-    sol.width = Math.round(W * d); sol.height = HB * d; sol.style.width = W + 'px'; sol.style.height = HB + 'px'; sx.setTransform(d, 0, 0, d, 0, 0); av.width = Math.round(W * d); av.height = Math.round(H * d); av.style.width = W + 'px'; av.style.height = H + 'px'; ax.setTransform(d, 0, 0, d, 0, 0);
+    sol.width = Math.round(W * d); sol.height = HB * d; sol.style.width = W + 'px'; sol.style.height = HB + 'px'; sx.setTransform(d, 0, 0, d, 0, 0); av.width = 0;
     g = new Float32Array(Math.ceil(W / C) + 1); if (old.length > 2) for (let i = 0; i < g.length; i++) g[i] = old[Math.round(i / g.length * (old.length - 1))]; sale = true;
+  }
+  /* La toile des personnages couvre l'écran : sa mémoire (5 Mo sur téléphone, 20 Mo sur ordinateur) n'est prise que pendant une scène */
+  function scene(v) {
+    if (v && !av.width) { const d = Math.min(2, devicePixelRatio || 1); av.width = Math.round(W * d); av.height = Math.round(H * d); av.style.width = W + 'px'; av.style.height = H + 'px'; ax.setTransform(d, 0, 0, d, 0, 0); }
+    if (!v) av.width = av.height = 0; av.hidden = !v;
   }
   function tuile() {
     const c = mk(), n = 256, h = HB, x = c.getContext('2d'); c.width = n; c.height = h; const im = x.createImageData(n, h), D = im.data, B = new Float32Array(n * h).map(Math.random);
@@ -210,16 +215,16 @@ window.JG_HIVER = function (o) {
   /* ---------- Une image ---------- */
   function image(dt, l, gx, pause) {
     if (pause) { av.hidden = true; actif = false; if (moteur) moteur.off(); return; } /* une fenêtre est ouverte : la scène attend */
-    taille(); if (l !== light) { light = l; tuile(); sale = true; } T += dt; dt = Math.min(dt, .05);
+    taille(); if (l !== light) { light = l; tuile(); sale = true; } dt = Math.min(dt, .05);
     for (let i = F.length; i--;) { const f = F[i]; if (f.brume) { f.x += f.vx * dt; f.y += f.vy * dt; f.r += 7 * dt; f.l -= dt; if (f.l <= 0) F.splice(i, 1); continue; }
       f.vy += (520 - f.vy * .75 * f.d) * dt; f.vx += (gx * 160 - f.vx * f.d) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += dt * 3; if (!f.vol) { f.l -= dt; if (f.l <= 0 || f.y > H + 12) F.splice(i, 1); continue; }
       if (f.x < 2 || f.x > W - 2) { f.vx *= -.3; f.x = borne(f.x, 2, W - 2); } const M = acteur; if (M && M.quoi !== 'chasse' && Math.abs(f.x - M.x) < 11 * M.s && f.y > H - 56 * M.s && f.y < H - 38 * M.s && f.vy > 0) { /* en plein sur la tête */ M.tas = Math.min(1, (M.tas || 0) + .07); M.recu = (M.recu || 0) + f.vol; f.x += (Math.random() < .5 ? -14 : 14) * M.s; f.vy *= .2; pof(f.x, .3); } if (f.y > H - hs(f.x)) { if (M) M.recu = (M.recu || 0) + f.vol; pose(f.x, f.vol); pof(f.x, Math.min(1, f.vol / 160)); if (Math.random() < .4) eclat(f.x, H - hs(f.x), R(-60, 60), -R(30, 90), R(.8, 1.7), .5); F.splice(i, 1); } }
     repos(dt, gx); decide(dt); if (acteur) ({ pelle: jouePelle, souffleuse: joueSouffleuse, chasse: joueChasse })[acteur.quoi](acteur, dt);
-    dessineSol(); const plein = F.length || acteur; if (!plein && !actif) return; actif = !!plein; av.hidden = !plein; ax.clearRect(0, 0, W, H); if (!plein) return;
+    dessineSol(); const plein = F.length || acteur; if (!plein && !actif) return; actif = !!plein; scene(actif); if (!plein) return; ax.clearRect(0, 0, W, H);
     const derriere = light ? '#B9D2EF' : '#DCEAF8'; if (acteur) { (acteur.quoi === 'chasse' ? chasse : personne)(ax, acteur); if (acteur.choc) bulle(ax, acteur); }
     for (const f of F) { ax.globalAlpha = f.brume ? Math.max(0, f.l) * (light ? .5 : .3) : Math.min(1, f.l * 2) * .95; ax.fillStyle = f.brume ? '#fff' : f.r > 2.6 && light ? '#CFE1F6' : derriere; ax.beginPath(); ax.ellipse(f.x, f.y, f.r, f.r * f.e, f.a, 0, TAU); ax.fill(); } ax.globalAlpha = 1;
   }
-  taille(); av.hidden = true;
+  taille(); scene(false);
   return {
     /* pour le traîneau (traineau.js) : mêmes sons, même neige, et le monsieur qui réagit */
     sons: { joue, frotte, voix, glisse, note, sortie }, monsieur: () => acteur, retire() { acteur = null; if (moteur) moteur.off(); }, etonne(n) { if (acteur && acteur.quoi !== 'chasse') etonne(acteur, n); }, eclat, creuse: enleve,

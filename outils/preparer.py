@@ -126,6 +126,15 @@ except (OSError, subprocess.CalledProcessError, IndexError):
     print('Journal des nouveautés : git indisponible, journal inchangé')
 
 subprocess.run([sys.executable, str(ICI / 'empreintes.py'), str(DIST)], check=True)
+
+# Fichiers compressés d'avance (Brotli), à côté des originaux : le serveur envoie l'un ou l'autre selon le navigateur
+br = subprocess.run(['node', str(ICI / 'brotli.js'), str(DIST)], capture_output=True, text=True) if shutil.which('node') else None
+if br and br.returncode == 0:
+    print(br.stdout.strip())
+else:
+    for f in DIST.rglob('*.br'):
+        f.unlink()
+    print('Compression Brotli non préparée (' + ((br.stderr.strip().splitlines() or ['erreur'])[-1] if br else 'node absent') + ') : le serveur compresse en gzip, comme avant')
 ZIP.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(DIST.rglob('*')):

@@ -22,10 +22,10 @@ window.JG_NEIGE = function (o) {
 
   /* Appareil modeste (app.js le mesure) : moins de flocons, dessin moins fin, 30 images par seconde au plus */
   const leger = () => !!(o.leger && o.leger()); let lg = false;
-  let W = 0, H = 0, raf = 0, last = 0, dead = false, light = true, themeT = 0;
+  let W = 0, H = 0, raf = 0, pose = 0, last = 0, dead = false, light = true, themeT = 0;
   let flakes = [], sprites = [], bits = [], tex = null, texX = 0;
   let w = 0, h = [], top = [], base = [], rad = 0, boxKey = '', bx = 0, by = 0, off = 0;
-  let PL = PAD, PR = PAD, gx = 0, gy = 1, tx = 0, ty = 1, slide = 0, pouring = 0, sensorOn = false, finger = null, owed = 0;
+  let PL = PAD, PR = PAD, gx = 0, gy = 1, tx = 0, ty = 1, pouring = 0, sensorOn = false, finger = null, owed = 0;
   let bas = null, bloc = null, dec = 0, vit = 0, vide = 0, flot = 0, vidange = 0; /* bas de page ; bloc qui glisse ; pause quand tout est parti */
 
   /* Flocons irréguliers dessinés une seule fois, puis recopiés (rapide sur téléphone) */
@@ -114,7 +114,7 @@ window.JG_NEIGE = function (o) {
   }
   const volume = () => { let v = 0; for (let x = 0; x <= w; x++) v += h[x]; return v; };
   /* Tout tombe d’un coup, sur toute la largeur */
-  function lache(n, vy) { const v = volume() + flot; flot = 0; if (v < 4) return; for (let i = 0; i < n; i++) { const x = (i + Math.random()) / n * w, q = Math.round(x); puff(x, base[q] - h[q] / 2, 0, vy || 20, 1, 6, v / n); } }
+  function lache(n) { const v = volume() + flot; flot = 0; if (v < 4) return; for (let i = 0; i < n; i++) { const x = (i + Math.random()) / n * w, q = Math.round(x); puff(x, base[q] - h[q] / 2, 0, 20, 1, 6, v / n); } }
   /* Gerbe : chaque éclat garde l’élan du geste, freiné par l’air, puis tombe */
   function spray(x1, s, sp, n, x0, vol) {
     const f = 80 + sp * .42;
@@ -222,6 +222,8 @@ window.JG_NEIGE = function (o) {
     fx.globalAlpha = 1;
   }
   function theme() { const c = document.documentElement, l = c.dataset.theme ? c.dataset.theme === 'light' : matchMedia('(prefers-color-scheme: light)').matches; if (l !== light || !sprites.length) { light = l; makeSprites(); } }
+  /* Image suivante : tout de suite sur l'accueil, un peu plus tard derrière une fenêtre (fond flou) ou quand rien ne se voit */
+  const suite = () => { const ms = o.repos ? o.repos() : 0; if (ms) pose = setTimeout(() => { pose = 0; raf = requestAnimationFrame(tick); }, ms); else raf = requestAnimationFrame(tick); };
   function tick(now) {
     raf = 0; if (dead || document.hidden) return;
     if (lg !== leger()) size(); if (lg && last && now - last < 30) { raf = requestAnimationFrame(tick); return; }
@@ -237,9 +239,9 @@ window.JG_NEIGE = function (o) {
         if (b.l <= 0) bits.splice(i, 1); }
       drawFall(dt); drawPile(); if (bas) bas.cache(o.still()); if (o.still()) return; if (bas) bas.image(dt, light, gx, o.pause && o.pause());
     }
-    raf = requestAnimationFrame(tick);
+    suite();
   }
-  const wake = () => { if (!raf && !dead && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
+  const wake = () => { if (!raf && !pose && !dead && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
   const redraw = () => { if (o.still() && w) settle(); themeT = 0; wake(); };
   const onSize = () => { size(); place(); redraw(); };
   const L = [[window, 'pointermove', onMouse], [window, 'touchstart', onTouch], [window, 'touchmove', onTouch], [document, 'click', onHit], [document, 'touchstart', onHit], [document, 'focusin', onHit], [window, 'resize', onSize], [window, 'orientationchange', onSize], [document, 'visibilitychange', wake]];
@@ -248,9 +250,9 @@ window.JG_NEIGE = function (o) {
   theme(); size(); place(); sensor(false); wake();
   if (o.bas && !o.still()) o.bas(layer).then(b => { if (dead) { if (b) b.stop(); } else bas = b; }).catch(() => {});
   return {
-    stop() { dead = true; if (bas) bas.stop(); cancelAnimationFrame(raf); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
+    stop() { dead = true; if (bas) bas.stop(); cancelAnimationFrame(raf); clearTimeout(pose); if (ro) ro.disconnect(); for (const [t, n, f] of L) t.removeEventListener(n, f); removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake); fall.remove(); zone.remove(); },
     redraw, sensor, needAsk, secoue() { if (!off && w && !o.still()) { if (bas) bas.frotte(bx + w / 2, 1, true); off = 1e-3; } },
-    state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, bits: bits.length, wind: bits.length ? bits.reduce((a, b) => a + b.vx, 0) / bits.length : 0, sensorOn, running: !!raf, volume: w ? volume() : 0, bas: bas && bas.etat() }), bas: () => bas
+    state: () => ({ flakes: flakes.length, w, max: w ? Math.max(...h) : 0, left: w ? h[Math.round(w * .2)] : 0, right: w ? h[Math.round(w * .8)] : 0, gx, bits: bits.length, wind: bits.length ? bits.reduce((a, b) => a + b.vx, 0) / bits.length : 0, sensorOn, running: !!(raf || pose), volume: w ? volume() : 0, bas: bas && bas.etat() }), bas: () => bas
   };
 };
 

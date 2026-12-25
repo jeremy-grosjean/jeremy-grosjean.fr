@@ -1,5 +1,7 @@
 Contact: mailto:security@jeremy-grosjean.fr
+Contact: https://github.com/jeremy-grosjean/jeremy-grosjean.fr/security/advisories/new
 Expires: 2027-10-28T00:00:00.000Z
 Encryption: https://jeremy-grosjean.fr/.well-known/pgp-key.txt
 Preferred-Languages: fr, en
 Canonical: https://jeremy-grosjean.fr/.well-known/security.txt
+Policy: https://github.com/jeremy-grosjean/jeremy-grosjean.fr/blob/main/SECURITY.md

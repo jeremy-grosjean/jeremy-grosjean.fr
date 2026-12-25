@@ -5,9 +5,8 @@
 #   python3 outils/test_jeux.py --moteur=webkit     le moteur de Safari (iPhone, iPad, Mac)
 #   python3 outils/test_jeux.py --moteur=firefox    le moteur de Firefox (Windows, Mac, Linux, Android)
 #   (nécessite : pip install playwright && python -m playwright install chromium webkit firefox)
-import json, os, time, functools, http.server, pathlib, re, sys, threading
-from pathlib import Path as _P
-_L7 = (_P(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')
+import faulthandler, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, functools, http.server
+_L7 = (pathlib.Path(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')
 POSTE = 'const POSTE = true;' in _L7 or ('const POSTE = Date.now()' in _L7 and time.time() >= 1799017200)  # mode « en poste » : automatique le 4 janvier 2027
 from playwright.sync_api import sync_playwright
 
@@ -40,7 +39,7 @@ if PROD:
 
 class Serveur(http.server.SimpleHTTPRequestHandler):
     def send_head(self):
-        if not (SITE / self.path.split('?')[0].split('#')[0].lstrip('/')).exists() and self.path.split('?')[0] != '/':
+        if not os.path.exists(self.translate_path(self.path)):
             self.send_response(404); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.end_headers()
             return open(SITE / '404.html', 'rb')
         return super().send_head()
@@ -70,7 +69,86 @@ def suivre(page, nom):
 
 
 def ok(msg):
-    print('  ✓ ' + msg)
+    print('  ✓ ' + msg, flush=True)
+    faulthandler.dump_traceback_later(900, exit=True)  # rien de nouveau pendant 15 minutes : le navigateur est bloqué, on s'arrête au lieu d'attendre la fin du temps
+
+
+DECEMBRE = "{const D=Date,k=D.parse('2026-12-24T17:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}"
+
+
+class Capricieux(http.server.BaseHTTPRequestHandler):
+    """Serveur qui sait tomber en panne : coupure, silence, erreur 503, fichier abîmé, relevés de supervision qui traînent."""
+    protocol_version, mode, abime, vus, racine = 'HTTP/1.1', 'ok', None, [], None
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        C = Capricieux; u = self.path.split('?')[0]; f = C.racine / ('index.html' if u == '/' else u.lstrip('/')); self.close_connection = True
+        if C.mode == 'coupe': return
+        while C.mode == 'muet': time.sleep(.05)
+        if C.mode == 'lent' and u.endswith('status.js'): time.sleep(2.5)
+        b, code = (b'panne', 503) if C.mode == 'panne' else (f.read_bytes(), 200) if f.is_file() else (b'absent', 404); C.vus.append(self.path)
+        if C.abime and C.abime in self.path: b = b[:len(b) // 2]
+        self.send_response(code); self.send_header('Content-Length', str(len(b))); self.send_header('Connection', 'close')
+        self.send_header('Content-Type', {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json'}.get(f.suffix, 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.js', '.css', '.html') else ''))
+        self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if 'v=' in self.path else 'no-cache')
+        for nom, val in (ENTETES_SW if u == '/sw.js' else {}).items(): self.send_header(nom, val)
+        for nom, val in ENTETES.items():
+            if not (u == '/sw.js' and nom in ENTETES_SW): self.send_header(nom, val)
+        self.end_headers()
+        try: self.wfile.write(b)
+        except OSError: pass
+
+
+def hors_ligne(nav):
+    """Lot 119 : la copie gardée par le navigateur prend le relais sans connexion, serveur en panne ou réseau muet ; un fichier abîmé en route
+    n'est jamais gardé ; un onglet resté ouvert pendant une mise en ligne le dit (la barre « Nouvelle version » ne s'affichait jamais)."""
+    C, avant = Capricieux, len(erreurs)
+    with tempfile.TemporaryDirectory() as tmp:
+        C.racine = pathlib.Path(tmp) / 'site'; shutil.copytree(SITE, C.racine); s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), C); s.daemon_threads = True; s.handle_error = lambda *a: None
+        threading.Thread(target=s.serve_forever, daemon=True).start(); base = f'http://127.0.0.1:{s.server_address[1]}/'
+        cx = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR'); g = cx.new_page(); g.add_init_script("try { localStorage.setItem('jg-tour', '1') } catch (e) {}"); g.on('pageerror', lambda e: 'insecure' not in str(e) and erreurs.append(f'hors ligne : {e}'))
+        def va(quoi, mode):
+            C.mode = mode; t = time.time(); g.goto(base, wait_until='domcontentloaded')
+            for _ in range(60):
+                if g.evaluate("document.documentElement.dataset.ready === '1'"): break
+                g.wait_for_timeout(100)
+            t = time.time() - t; r = g.evaluate("(() => { const b = document.getElementById('contactBtn'); if (!b) return false; b.click(); return document.getElementById('contactPanel').classList.contains('open') && document.fonts.check('700 20px \"JG Sora\"'); })()")
+            if not r: erreurs.append(f'hors ligne : {quoi}, la page ne marche pas')
+            return t
+        def copies(attendu=None):
+            for _ in range(80):
+                k = g.evaluate('caches.keys()')
+                if k and (attendu is None or attendu(k)): return k
+                g.wait_for_timeout(100)
+            return k
+        # les relevés de supervision traînent : l'accueil ne les attend pas
+        if va('première visite', 'lent') > 2.3: erreurs.append('hors ligne : l’accueil attend les relevés de supervision (status.js)')
+        for _ in range(100):
+            if g.evaluate("!!navigator.serviceWorker.controller"): break
+            g.wait_for_timeout(100)
+        else: erreurs.append('hors ligne : la copie du site ne s’installe pas')
+        g.wait_for_timeout(500); un = copies(); C.vus.clear(); va('deuxième visite', 'ok'); g.wait_for_timeout(800); relus = [u for u in C.vus if 'v=' in u]
+        if relus: erreurs.append(f'hors ligne : fichiers déjà gardés, pourtant retéléchargés {relus[:4]}')
+        va('sans connexion', 'coupe'); va('serveur en panne', 'panne'); t = va('réseau muet', 'muet'); C.mode = 'ok'
+        if not 2 < t < 8: erreurs.append(f'hors ligne : réseau muet, copie affichée en {t:.1f} s (3 s attendues)')
+        def publie(n):
+            f = C.racine / 'assets/news.js'; f.write_text(f.read_text(encoding='utf-8') + f'/* {n} */\n', encoding='utf-8')
+            subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent / 'empreintes.py'), str(C.racine)], check=True, capture_output=True)
+        va('visite', 'ok'); g.wait_for_timeout(600); publie(1); C.vus.clear(); g.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); deux = copies(lambda k: len(k) == 1 and k != un)
+        for _ in range(30):
+            if g.evaluate("!!document.getElementById('updBar')"): break
+            g.wait_for_timeout(100)
+        else: erreurs.append('hors ligne : onglet ouvert pendant une mise en ligne, la barre « Nouvelle version » manque')
+        neufs = [u for u in C.vus if 'v=' in u]
+        if len(neufs) != 1 or 'news.js' not in neufs[0]: erreurs.append(f'hors ligne : un seul fichier a changé, téléchargés : {neufs[:5]}')
+        publie(2); va('après une mise en ligne', 'ok'); trois = copies(lambda k: len(k) == 1 and k != deux); g.wait_for_timeout(500)
+        if g.evaluate("!!document.getElementById('updBar')"): erreurs.append('hors ligne : barre « Nouvelle version » sur une page déjà à jour')
+        C.abime = '/assets/news.js'; publie(3); C.vus.clear(); g.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update()).catch(() => {})"); g.wait_for_timeout(2500)
+        if copies() != trois or not any('news.js' in u for u in C.vus): erreurs.append('hors ligne : un fichier abîmé en route a été gardé')
+        C.abime = None; cx.close(); s.shutdown()
+    if len(erreurs) == avant: ok('mode hors ligne : sans connexion, serveur en panne ou réseau muet (3 s), la copie s’affiche ; mise à jour annoncée, un seul fichier retéléchargé, fichier abîmé refusé')
 
 
 with sync_playwright() as p:
@@ -457,8 +535,8 @@ with sync_playwright() as p:
         pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'carte'; document.getElementById('termForm').requestSubmit(); })()")
         pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
         s3 = pg.evaluate("!document.getElementById('forum').hidden")
-        s4 = pg.evaluate("""(() => { const q = document.getElementById('fmQr'); document.getElementById('fmQrVcf').click(); const vcf = /qr-contact\\.svg$/.test(q.src) && /contact/.test(document.getElementById('fmScan').textContent);
-          document.getElementById('fmQrSite').click(); const site = /\\/qr\\.svg$/.test(q.src);
+        s4 = pg.evaluate("""(() => { const q = document.getElementById('fmQr'); document.getElementById('fmQrVcf').click(); const vcf = /qr-contact\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src) && /contact/.test(document.getElementById('fmScan').textContent);
+          document.getElementById('fmQrSite').click(); const site = /\\/qr\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src);
           document.getElementById('fmQrBtn').click(); const big = !document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmBig'); document.getElementById('fmBig').click(); const ferme = document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmQrBtn');
           document.getElementById('fmMore').click(); document.getElementById('fmFlip').click(); const flip = document.getElementById('forum').classList.contains('flip') && localStorage.getItem('jg-card-flip') === '1';
           document.getElementById('fmFlip').click(); const back = !document.getElementById('forum').classList.contains('flip');
@@ -956,7 +1034,9 @@ with sync_playwright() as p:
     for choix, fige in ((None, True), ('true', False)):
         cr = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', reduced_motion='reduce'); pr = cr.new_page(); pr.on('pageerror', lambda e: erreurs.append(f'décor par défaut : {e}'))
         pr.add_init_script("localStorage.setItem('jg-tour','1');" + (f"localStorage.setItem('jg-a11y','{{\"season\":{choix}}}');" if choix else '') + "{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}")
-        pr.goto(BASE + '/'); pr.wait_for_timeout(5000); d = pr.evaluate("['#seasonFx','.neige-pile','.noel-glace','.sucre','.hiver-sol'].map(q=>!!document.querySelector(q))"); cr.close()
+        pr.goto(BASE + '/'); pr.wait_for_timeout(5000); d = pr.evaluate("['#seasonFx','.neige-pile','.noel-glace','.sucre','.hiver-sol'].map(q=>!!document.querySelector(q))")
+        fige = fige and pr.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")  # réglage non simulé par certains moteurs
+        cr.close()
         if d != [True, True, True, True, not fige]: erreurs.append(f'décor par défaut, réglage={choix} : {d}')
     # Lot 116 : compatibilité (champs de 16 px, zones de 44 px, texte non regrossi, gestes, contraste élevé de Windows, stockage bloqué, sans JavaScript)
     cc = nav.new_context(viewport={'width': 393, 'height': 760}, locale='fr-FR', has_touch=True, is_mobile=True); pc = cc.new_page(); pc.on('pageerror', lambda e: erreurs.append(f'compatibilité : {e}'))
@@ -1106,6 +1186,23 @@ with sync_playwright() as p:
     ok('recherche et atelier : 94 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
+    # Lot 119 : derrière une fenêtre, la neige tombe au ralenti (fond flou) et le réseau de points attend ; vue recruteur ouverte, plus rien n'est dessiné (batterie)
+    cx = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); g = cx.new_page(); suivre(g, 'décors au repos'); nb = len(erreurs)
+    g.add_init_script("localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-cheminee', '2026'); " + DECEMBRE + """ window.N = {}; { const P = CanvasRenderingContext2D.prototype, o = P.clearRect;
+      P.clearRect = function (...a) { const c = this.canvas, k = c.id || (c.parentElement && c.parentElement.id) || c.className || 'autre'; N[k] = (N[k] || 0) + 1; return o.apply(this, a); }; }""")
+    g.goto(BASE + '/'); g.wait_for_timeout(4500)
+    def compte():
+        g.wait_for_timeout(400); g.evaluate("window.N = {}"); t = time.time(); g.wait_for_timeout(2000); n = g.evaluate("N"); s = time.time() - t
+        return {k: round(v / s, 1) for k, v in n.items()}
+    accueil = compte(); g.evaluate("document.getElementById('contactBtn').click()"); fenetre = compte(); g.evaluate("document.querySelector('#contactPanel .panel-x').click()"); rendu = compte()
+    g.evaluate("location.hash = '#recruteur'"); g.wait_for_timeout(800); vue = compte(); cx.close()
+    if not (accueil.get('net', 0) > 4 and accueil.get('seasonFx', 0) > 4): erreurs.append(f'décors : rien ne bouge sur l’accueil {accueil}')
+    if fenetre.get('net', 0) or not 2 < fenetre.get('seasonFx', 0) < 24: erreurs.append(f'décors derrière une fenêtre : {fenetre} (réseau 0, neige moins de 24 par seconde)')
+    if not (rendu.get('net', 0) > 4 and rendu.get('seasonFx', 0) > 4): erreurs.append(f'décors : ils ne reprennent pas quand la fenêtre se ferme {rendu}')
+    if any(vue.values()): erreurs.append(f'décors : dessinés sous la vue recruteur {vue}')
+    print(f'    images par seconde (réseau, neige) : accueil {accueil.get("net", 0)} et {accueil.get("seasonFx", 0)} · derrière une fenêtre {fenetre.get("net", 0)} et {fenetre.get("seasonFx", 0)} · vue recruteur {sum(vue.values())}')
+    if len(erreurs) == nb: ok('décors au ralenti derrière une fenêtre, arrêtés sous la vue recruteur, et repris ensuite')
+    if MOTEUR != 'webkit': hors_ligne(nav)
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.

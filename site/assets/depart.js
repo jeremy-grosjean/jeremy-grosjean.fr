@@ -68,17 +68,17 @@
       const n = document.getElementById('nameFx'); if (!n || !document.querySelector('.site-foot ~ *')) { if (document.readyState === 'loading') requestAnimationFrame(cherche); else { H.dataset.nom = '1'; fin(); } return; }
       H.dataset.nom = '1';
       const plein = n.textContent, tx = n.firstChild; if (!plein || !tx || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { fin(); return; } /* animations réduites : le nom, tout de suite */
-      let k = 0; const total = plein.length * 3, large = () => { n.style.width = ''; tx.data = plein; const w = n.getBoundingClientRect().width; if (w) n.style.width = Math.ceil(w * 100) / 100 + 'px'; };
-      const tourne = () => { const t = tx.data; large(); tx.data = t; }; addEventListener('resize', tourne); /* téléphone tourné pendant l'effet */
+      let k = 0; const total = plein.length * 3, large = () => { n.style.width = ''; tx.nodeValue = plein; const w = n.getBoundingClientRect().width; if (w) n.style.width = Math.ceil(w * 100) / 100 + 'px'; };
+      const tourne = () => { const t = tx.nodeValue; large(); tx.nodeValue = t; }; addEventListener('resize', tourne); /* téléphone tourné pendant l'effet */
       n.classList.add('dechiffre'); large();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (k <= total && tx.parentNode === n) { const t = tx.data; large(); tx.data = t; } }, () => {});
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (k <= total && tx.parentNode === n) { const t = tx.nodeValue; large(); tx.nodeValue = t; } }, () => {});
       const pas = () => {
         if (tx.parentNode !== n) { fini(); return; }
         const i0 = (k / 3) | 0, max = n.getBoundingClientRect().width + 1;
         const tire = s => plein.split('').map((c, i) => (i < i0 || c === ' ') ? c : s[(Math.random() * s.length) | 0]).join('');
-        tx.data = tire(SIGNES);
-        for (let e = 0; e < 3 && n.scrollWidth > max; e++) tx.data = tire('!-/[]1'); /* signes trop larges : on ne garde que les étroits */
-        if (k++ < total) setTimeout(pas, 28); else { tx.data = plein; fini(); }
+        tx.nodeValue = tire(SIGNES);
+        for (let e = 0; e < 3 && n.scrollWidth > max; e++) tx.nodeValue = tire('!-/[]1'); /* signes trop larges : on ne garde que les étroits */
+        if (k++ < total) setTimeout(pas, 28); else { tx.nodeValue = plein; fini(); }
       };
       const fini = () => { removeEventListener('resize', tourne); n.classList.remove('dechiffre'); n.style.width = ''; fin(); };
       /* La première image montre le vrai nom (c'est elle que mesurent les outils de vitesse), puis l'effet commence */

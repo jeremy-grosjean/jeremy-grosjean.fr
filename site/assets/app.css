@@ -114,6 +114,8 @@ body.playing main, body.playing .clock, body.playing .scores, body.term-open .st
 }
 .avail-dot { position: relative; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok); flex: none; }
 .avail-dot::after, .net-pill i::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; background: inherit; animation: pulseRing 2.2s ease-out infinite; }
+/* derrière une fenêtre ouverte, les petites animations de l'accueil attendent : le flou du fond n'est plus recalculé sans arrêt */
+main[inert] .cur, main[inert] .avail-dot::after, main[inert] .btn::before { animation-play-state: paused; }
 @keyframes pulseRing { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(3); opacity: 0; } }
 .avail:hover { background: rgba(var(--ok-rgb), .18); }
 .avail:focus-visible { outline: 2px solid var(--ok); outline-offset: 3px; }
@@ -830,7 +832,6 @@ html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.
 .slot-mode { margin: 0 0 .9rem; }
 .slot-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: .55rem; margin: 0 0 1rem; text-align: left; max-height: min(22rem, 46vh); overflow-y: auto; padding: 2px; }
 .slot-day { border: 1px solid var(--line); border-radius: 12px; padding: .5rem .55rem .55rem; }
-.slot-dlabel { margin: 0 0 .4rem !important; font-size: .82rem !important; color: var(--dim); text-transform: capitalize; }
 .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
 .slot { font: 600 .84rem var(--mono); cursor: pointer; padding: .4rem .2rem; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--ink); }
 .slot:hover, .slot:focus-visible { border-color: var(--cyan); outline: none; }
@@ -848,7 +849,6 @@ html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.
 .rec-skills { display: grid; gap: .55rem; margin: 0 0 1.2rem; text-align: left; font-size: .9rem; line-height: 1.45; }
 .rec-skills p { margin: 0; } .rec-skills b { color: var(--ink); }
 /* Partage */
-.sh-url { margin: 0 0 .8rem !important; padding: .55rem .7rem; border-radius: 10px; border: 1px dashed var(--line-accent); font: .86rem var(--mono); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .45rem; margin: 0 0 1rem; }
 .share-grid > * { text-align: center; justify-content: center; }
 /* FAQ */
@@ -1028,7 +1028,7 @@ html[data-contrast] .btn { background: #FFE600; color: #000; }
 @media print { .confetti, .kbd-hint, .end-viz { display: none !important; } }
 /* ===== Lot 17 : graphisme ===== */
 /* Police de titre (Sora, licence SIL OFL, hébergée sur ce serveur) */
-@font-face { font-family: "JG Sora"; src: url("/assets/fonts/sora.woff2") format("woff2"); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "JG Sora"; src: url("/assets/fonts/sora.woff2?v=44c784d8e4") format("woff2"); font-weight: 600 800; font-style: normal; font-display: swap; }
 /* En attendant Sora : une police du système ajustée à ses dimensions, pour que le nom ne bouge pas à l'arrivée de la vraie */
 @font-face { font-family: "JG Repli"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold"); font-weight: 600 800; size-adjust: 108.7%; ascent-override: 89.2%; descent-override: 26.7%; line-gap-override: 0%; }
 @font-face { font-family: "JG Repli Android"; src: local("Roboto Bold"), local("Roboto-Bold"); font-weight: 600 800; size-adjust: 115.4%; ascent-override: 84%; descent-override: 25.1%; line-gap-override: 0%; }
@@ -1036,7 +1036,7 @@ html[data-contrast] .btn { background: #FFE600; color: #000; }
 .domain, .card > h2:not(.qz-q), .score-big, .end-ring b, .forum-name, .bd-count, .rec-name, #recName { font-family: var(--font-disp); }
 .domain { font-weight: 800; letter-spacing: -0.04em; }
 /* Une couleur par catégorie de jeux (lisible dans les trois thèmes) */
-:root { --c-sup: #5EA8FF; --c-sys: #A98BFF; --c-net: #4BE3A0; --c-sec: #FF7A8A; --c-all: var(--cyan); }
+:root { --c-sup: #5EA8FF; --c-sys: #A98BFF; --c-net: #4BE3A0; --c-sec: #FF7A8A; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --c-sup: #1F67C9; --c-sys: #6A47D6; --c-net: #0B7F52; --c-sec: #C8223F; } }
 :root[data-theme="light"] { --c-sup: #1F67C9; --c-sys: #6A47D6; --c-net: #0B7F52; --c-sec: #C8223F; }
 :root[data-contrast][data-contrast] { --c-sup: #8CCBFF; --c-sys: #D9C2FF; --c-net: #3CFF9E; --c-sec: #FF9AA8; }
@@ -1121,10 +1121,6 @@ body.rec-on .season-fx, body.playing .season-fx, body.forum-on .season-fx { disp
 .sf-pk { font-size: clamp(1.4rem, 3vw, 2.4rem); opacity: .8; } .sf-pk.small { font-size: clamp(1rem, 2vw, 1.6rem); opacity: .6; }
 .sf-bat { font-size: .95rem; opacity: .5; animation: sfBat var(--d) ease-in-out var(--o) infinite alternate; }
 @keyframes sfBat { from { transform: translate(0, 0); } to { transform: translate(40px, 14px); } }
-.sf-flake { top: -20px; color: #fff; opacity: .7; animation: sfFall var(--d) linear var(--o) infinite; }
-@keyframes sfFall { to { transform: translate(30px, 110vh); } }
-:root[data-theme="light"] .sf-flake { color: #9CB4E8; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .sf-flake { color: #9CB4E8; } }
 .sf-heart { bottom: -24px; font-size: 1rem; opacity: .55; animation: sfRise var(--d) ease-in var(--o) infinite; }
 @keyframes sfRise { to { transform: translateY(-110vh); opacity: 0; } }
 @media print { .season-fx, .hint-row { display: none !important; } }
@@ -1471,6 +1467,8 @@ html.app-mode .dock .app-share { display: inline-flex; }
 .upd-bar button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; padding: .45rem .9rem; min-height: 40px; border: 1px solid var(--cyan); background: rgba(var(--cyan-rgb), .12); color: var(--ink); }
 .upd-bar .a2hs-x { border-color: var(--line); background: none; padding: .45rem .7rem; }
 @media print { .upd-bar { display: none; } }
+/* un message passager se place au-dessus du bandeau, pas dessous */
+body:has(.upd-bar) .toast { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); }
 
 /* App web sur iPhone : le site passe sous l'heure et la batterie (affichées en blanc par iOS).
    En thème clair, un voile bleu nuit exactement de la hauteur de la barre d'état garde l'heure lisible ; en thème sombre, rien à ajouter.
@@ -1716,7 +1714,7 @@ html[data-theme="dark"] .forum-li a { color: #70B5F9; }
 /* 24 · Mon parcours : plus large, objectif à droite de la frise */
 @media (min-width: 1100px) and (min-height: 501px) {
   #parcoursPanel .card { width: min(52rem, 100%); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 1.6rem; align-items: start; }
-  #parcoursPanel .card > .panel-x-wrap, #parcoursPanel .card > h2, #parcoursPanel .card > .card-sub, #parcoursPanel .card > h2 + p, #parcoursPanel .card > .actions { grid-column: 1 / -1; }
+  #parcoursPanel .card > .panel-x-wrap, #parcoursPanel .card > h2, #parcoursPanel .card > h2 + p, #parcoursPanel .card > .actions { grid-column: 1 / -1; }
   #parcoursPanel .card > .pc-list { grid-column: 1; }
   #parcoursPanel .card > .pc-goal { grid-column: 2; position: sticky; top: 3.2rem; }
 }
