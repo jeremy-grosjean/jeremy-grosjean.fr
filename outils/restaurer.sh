@@ -44,13 +44,8 @@ case "$CHOIX" in ''|*[!0-9]*) stop "Numéro invalide : $CHOIX" ;; esac
 CIBLE="${VERSIONS[$((CHOIX - 1))]}"
 printf '%s›%s Version choisie : %s\n' "$CYAN" "$FIN" "$(basename "$CIBLE")"
 
-# mettre-a-jour-site.sh envoie le zip le plus récent de Téléchargements : on y place une copie de l'archive
-COPIE="$HOME/Downloads/jeremy-grosjean-site-restauration.zip"
-cp "$CIBLE" "$COPIE" || stop "Copie impossible."
-touch "$COPIE"
-bash "$ICI/mettre-a-jour-site.sh" "${@:2}"
+JG_ZIP="$CIBLE" JG_ZIP_SHA="$(shasum -a 256 "$CIBLE" | cut -d' ' -f1)" bash "$ICI/mettre-a-jour-site.sh" "${@:2}"
 RESULTAT=$?
-rm -f "$COPIE"
 if [ "$RESULTAT" = 0 ]; then
   printf '%s✓%s Le site est revenu à la version %s.\n' "$VERT" "$FIN" "$(basename "$CIBLE" .zip)"
   printf '%s!%s Pensez à corriger le problème dans le code, puis à republier normalement (bash outils/publier.sh).\n' "$JAUNE" "$FIN"

@@ -1,8 +1,9 @@
 #!/bin/bash
 # =============================================================================
 #  mettre-a-jour-site.sh : met en ligne jeremy-grosjean.fr en une commande
-#  - prend le zip le plus récent « jeremy-grosjean-site*.zip » dans Téléchargements
+#  - prend le zip préparé par publier.sh (JG_ZIP, empreinte vérifiée), sinon le plus récent de Téléchargements
 #  - vérifie son contenu, l'envoie par SFTP (connexion chiffrée)
+#  - relit chaque fichier en ligne et le compare à celui de ce Mac, puis efface les restes des anciennes versions
 #  - contrôle le site en ligne et annule le .htaccess automatiquement en cas de panne
 #  Le mot de passe FTP est demandé une seule fois et n'est jamais enregistré.
 #
@@ -35,10 +36,17 @@ stop() { printf '%s✗ %s%s\n' "$ROUGE" "$1" "$FIN"; exit 1; }
 printf '\n%sMise à jour de jeremy-grosjean.fr%s\n\n' "$GRAS" "$FIN"
 [ -n "$HOTE" ] && [ -n "$UTILISATEUR" ] || stop "Configuration manquante : créez $CONFIG (voir le README)."
 
-# 1. Trouver le zip le plus récent ---------------------------------------------
-ZIP="$(ls -t "$DOSSIER_ZIP"/jeremy-grosjean-site*.zip 2>/dev/null | head -n 1)"
-[ -n "$ZIP" ] || stop "Aucun fichier jeremy-grosjean-site.zip dans Téléchargements."
-info "Fichier trouvé : $(basename "$ZIP") ($(date -r "$ZIP" '+%d/%m/%Y %H:%M'))"
+# 1. Trouver le zip ------------------------------------------------------------
+if [ -n "${JG_ZIP:-}" ]; then
+  # Celui que publier.sh vient de préparer, et aucun autre : son empreinte est comparée
+  ZIP="$JG_ZIP"; [ -f "$ZIP" ] || stop "Fichier introuvable : $ZIP"
+  [ "$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" = "${JG_ZIP_SHA:-}" ] || stop "Le zip a changé depuis sa préparation : rien n'a été envoyé."
+  info "Fichier : $(basename "$ZIP") (empreinte vérifiée)"
+else
+  ZIP="$(ls -t "$DOSSIER_ZIP"/jeremy-grosjean-site*.zip 2>/dev/null | head -n 1)"
+  [ -n "$ZIP" ] || stop "Aucun fichier jeremy-grosjean-site.zip dans Téléchargements."
+  info "Fichier trouvé : $(basename "$ZIP") ($(date -r "$ZIP" '+%d/%m/%Y %H:%M'))"
+fi
 
 # 2. Décompresser dans un dossier temporaire et vérifier -----------------------
 TMP="$(mktemp -d)"
@@ -112,13 +120,14 @@ CHECKED="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 # Un vrai envoi de formulaire (avec des données), comme le ferait un robot ou un attaquant
 METHODS="$(curl -s -o /dev/null -m 15 -w '%{http_code}' --data 'test=1' "https://$DOM/")"; METHODS=$((10#${METHODS:-0}))
 # En-têtes de sécurité publics de la page d'accueil (affichés par « curl -I » dans le terminal et dans le rapport PDF)
-HDRS="$(curl -sI -m 15 "https://$DOM/" | python3 -c '
+lire_entetes() { curl -sI -m 15 "https://$DOM/" | python3 -c '
 import json, sys
 garder = ("strict-transport-security", "content-security-policy", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy")
 lignes = sys.stdin.read().replace("\r", "").split("\n")
 h = [[k.strip().lower(), v.strip()] for k, _, v in (l.partition(":") for l in lignes[1:]) if k.strip().lower() in garder]
 print(json.dumps({"st": lignes[0].strip(), "h": h}) if h else "null")
-' 2>/dev/null)"; [ -n "$HDRS" ] || HDRS="null"
+' 2>/dev/null; }
+HDRS="$(lire_entetes)"; [ -n "$HDRS" ] || HDRS="null"
 # Disponibilité : relevée chez UptimeRobot avec une clé en lecture seule (jamais affichée ni enregistrée ailleurs)
 UPTIME30="null"; UPTIME_DAYS="null"
 if [ -n "$UPTIME_KEY" ]; then
@@ -163,19 +172,30 @@ ecrire_status
 ok "Supervision : HTTPS $HTTPS_CODE · certificat $( [ "$TLS_DAYS" = null ] && echo "?" || echo "$TLS_DAYS j") · MX $( [ -n "$MX_JSON" ] && echo OK || echo '?') · DMARC $( [ -n "$DMARC" ] && echo OK || echo '?') · DNSSEC $DNSSEC · CAA $( [ -n "$CAA" ] && echo OK || echo '?')$( [ "$UPTIME30" != null ] && echo " · disponibilité 30 j $UPTIME30 %")"
 
 # 3. Envoi par SFTP (le mot de passe est demandé ici) --------------------------
-SSHOPTS=(-o ControlMaster=auto -o ControlPath="$CP" -o ControlPersist=180 -o ConnectTimeout=15)
-CMDS="$TMP/cmds"
-{
-  # tous les dossiers du zip, puis tous les fichiers (le .htaccess toujours en dernier)
-  (cd "$TMP/site" && find . -mindepth 1 -type d | sed 's|^\./||' | sort) | while IFS= read -r d; do echo "-mkdir \"www/$d\""; done
-  (cd "$TMP/site" && find . -type f ! -name .htaccess | sed 's|^\./||' | sort) | while IFS= read -r f; do echo "put \"$TMP/site/$f\" \"www/$f\""; done
-  [ "$AVEC_HTACCESS" = 1 ] && echo "put \"$TMP/site/.htaccess\" www/.htaccess"
-  echo "ls -l www"
-} > "$CMDS"
-
+SSHOPTS=(-o ControlMaster=auto -o ControlPath="$CP" -o ControlPersist=300 -o ConnectTimeout=15)
+# Étapes suivantes par la même connexion : le mot de passe n'est jamais redemandé
+encore() { sftp "${SSHOPTS[@]}" -o BatchMode=yes -q "$UTILISATEUR@$HOTE"; }
 printf '\n'
 info "Connexion à $HOTE (mot de passe FTP demandé, rien ne s'affiche pendant la saisie)"
-sftp "${SSHOPTS[@]}" -q "$UTILISATEUR@$HOTE" < "$CMDS" || stop "L'envoi a échoué (mot de passe ou connexion)."
+printf 'ls -1 www\nls -1 www/assets\nls -1 www/assets/l\nls -1 www/assets/fonts\n' | sftp "${SSHOPTS[@]}" -q "$UTILISATEUR@$HOTE" > "$TMP/serveur.txt" 2>"$TMP/sftp.txt" \
+  || { cat "$TMP/sftp.txt"; stop "Connexion impossible (mot de passe ou réseau). Rien n'a été envoyé."; }
+# Ce qui est sur le serveur et n'existe pas dans la nouvelle version : restes des anciennes mises en ligne
+grep -E '^www/(assets/)?((l|fonts)/)?[A-Za-z0-9._-]+$' "$TMP/serveur.txt" | sed 's|^www/||' | sort -u | while IFS= read -r f; do [ -e "$TMP/site/$f" ] || printf '%s\n' "$f"; done > "$TMP/restes.txt"
+
+# Ordre d'envoi : d'abord les fichiers, puis les pages qui s'en servent, les règles du serveur, et le service worker en dernier.
+# Un visiteur qui arrive pendant l'envoi reçoit ainsi l'ancienne version ou la nouvelle, pas un mélange.
+ordre() { (cd "$TMP/site" && find . -type f ! -name .htaccess ! -name .DS_Store | sed 's|^\./||') | awk '{ n = /^assets\// ? 1 : /^sw\.js/ ? 4 : /\.html(\.br)?$/ ? 3 : 2; print n " " $0 }' | sort | cut -d' ' -f2-; }
+CMDS="$TMP/cmds"
+{
+  # un fichier déjà compressé (.br) resté d'une ancienne version passerait avant le nouveau : effacé avant tout
+  grep '\.br$' "$TMP/restes.txt" | while IFS= read -r f; do echo "-rm \"www/$f\""; done
+  (cd "$TMP/site" && find . -mindepth 1 -type d | sed 's|^\./||' | sort) | while IFS= read -r d; do echo "-mkdir \"www/$d\""; done
+  ordre | grep -v '^sw\.js' | while IFS= read -r f; do echo "put \"$TMP/site/$f\" \"www/$f\""; done
+  [ "$AVEC_HTACCESS" = 1 ] && echo "put \"$TMP/site/.htaccess\" www/.htaccess"
+  echo "put \"$TMP/site/sw.js\" www/sw.js"
+} > "$CMDS"
+encore < "$CMDS" 2>"$TMP/sftp.txt" | awk -v t="$(grep -c '^put' "$CMDS")" '/put "/ { n++; printf "\r  Envoi : %d/%d", n, t; fflush() } END { printf "\r%30s\r", "" }'
+[ "${PIPESTATUS[0]}" = 0 ] || { grep -Ev 'mkdir|File exists|Failure' "$TMP/sftp.txt"; stop "L'envoi s'est interrompu : relance la même commande."; }
 ok "Fichiers envoyés"
 
 # 4. Vérifier le site en ligne --------------------------------------------------
@@ -194,17 +214,42 @@ else
   fi
   exit 1
 fi
-# Tous les fichiers envoyés sont relus en ligne, sans liste à tenir à jour (le .htaccess ne se lit pas)
-for f in $(cd "$TMP/site" && find . -type f ! -name .htaccess ! -name .DS_Store | sed 's#^\./##' | sort); do
-  # Code 000 = pas de réponse (coupure réseau d'un instant, Wi-Fi, VPN) : on réessaie 2 fois avant d'alerter
+# Tous les fichiers envoyés sont relus en ligne et comparés octet par octet à ceux de ce Mac (le .htaccess ne se lit pas).
+#   relire <encodage> : lit des lignes « adresse|fichier local » et affiche celles dont le contenu diffère, après 3 essais
+relire() {
+  local reste="$TMP/relire.txt" essai n u l; cat > "$reste"; mkdir -p "$TMP/lu"
   for essai in 1 2 3; do
-    C="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")"
-    [ "$C" = "000" ] && [ "$essai" -lt 3 ] && sleep 2 || break
+    n=0; : > "$TMP/relire.cfg"
+    while IFS='|' read -r u l; do n=$((n + 1)); printf 'url = "%s/%s"\noutput = "%s/lu/%d"\n' "$SITE" "$u" "$TMP" "$n" >> "$TMP/relire.cfg"; done < "$reste"
+    [ "$n" -gt 0 ] || return 0
+    rm -f "$TMP"/lu/*; curl -s -m 180 --connect-timeout 15 -H "Accept-Encoding: $1" -K "$TMP/relire.cfg" 2>/dev/null
+    n=0; while IFS='|' read -r u l; do n=$((n + 1)); cmp -s "$TMP/lu/$n" "$l" || printf '%s|%s\n' "$u" "$l"; done < "$reste" > "$reste.2"
+    mv "$reste.2" "$reste"; [ -s "$reste" ] || return 0; [ "$essai" -lt 3 ] && sleep 2
   done
-  if [ "$C" = "200" ]; then ok "$f (HTTP 200)"
-  elif [ "$C" = "000" ]; then printf '%s✗ %s (pas de réponse après 3 essais : vérifie ta connexion, puis ouvre %s/%s)%s\n' "$ROUGE" "$f" "$SITE" "$f" "$FIN"
-  else printf '%s✗ %s (code %s)%s\n' "$ROUGE" "$f" "$C" "$FIN"; fi
-done
+  cat "$reste"
+}
+
+# Fichiers déjà compressés (Brotli), en premier : ce que reçoit un navigateur est comparé. S'ils sont mal servis, retour à gzip tout de suite.
+if [ "$AVEC_HTACCESS" = 1 ] && grep -q '^# >>> brotli' "$TMP/site/.htaccess" && [ -f "$TMP/site/assets/app.js.br" ]; then
+  TYPES="$(for u in assets/app.js "" mentions-legales.html; do curl -sI -m 15 -H 'Accept-Encoding: gzip, deflate, br' "$SITE/$u"; done | tr -d '\r' | tr 'A-Z' 'a-z')"
+  BIEN=0; : > "$TMP/br.txt"
+  if [ "$(printf '%s\n' "$TYPES" | grep -c '^content-encoding: br$')" = 3 ] && [ "$(printf '%s\n' "$TYPES" | grep -cE '^content-type: text/(javascript|html)')" = 3 ]; then
+    ordre | grep '\.br$' | awk -v d="$TMP/site/" '{ u = $0; sub(/\.br$/, "", u); if (u == "index.html") u = ""; print u "|" d $0 }' | relire br > "$TMP/br.txt"; [ -s "$TMP/br.txt" ] || BIEN=1
+  fi
+  if [ "$BIEN" = 1 ]; then
+    ok "Compression Brotli active (accueil : $(( $(wc -c < "$TMP/site/index.html") / 1024 )) Ko → $(( $(wc -c < "$TMP/site/index.html.br") / 1024 )) Ko)"
+  else
+    info "Brotli mal servi par l'hébergeur : retour à la compression gzip habituelle (le site fonctionne normalement)"
+    head -n 3 "$TMP/br.txt" | cut -d'|' -f1 | sed 's/^/    /'
+    sed '/^# >>> brotli/,/^# <<< brotli/d' "$TMP/site/.htaccess" > "$TMP/htaccess-gzip" && echo "put \"$TMP/htaccess-gzip\" www/.htaccess" | encore >/dev/null 2>&1 && ok "Règles du serveur remises en gzip"
+  fi
+fi
+
+# Puis chaque fichier, sans compression
+ordre | awk -v d="$TMP/site/" '{ print $0 "|" d $0 }' | relire identity > "$TMP/ecarts.txt"
+NBF="$(ordre | wc -l | tr -d ' ')"; ECARTS="$(wc -l < "$TMP/ecarts.txt" | tr -d ' ')"
+if [ "$ECARTS" = 0 ]; then ok "$NBF fichiers relus en ligne : identiques à ceux de ce Mac"
+else while IFS='|' read -r f l; do printf '%s✗ %s : contenu différent en ligne (code %s)%s\n' "$ROUGE" "$f" "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")" "$FIN"; done < "$TMP/ecarts.txt"; fi
 
 if [ "$AVEC_HTACCESS" = 1 ]; then
   H="$(curl -sI "$SITE/")"
@@ -228,10 +273,31 @@ if [ "$AVEC_HTACCESS" = 1 ]; then
   GZ="$(curl -s -o /dev/null -m 15 -H 'Accept-Encoding: gzip' -w '%{size_download}' "$SITE/")"; RAW="$(curl -s -o /dev/null -m 15 -w '%{size_download}' "$SITE/")"
   if curl -sI -m 15 -H 'Accept-Encoding: gzip' "$SITE/" | grep -qi '^content-encoding: *gzip'; then ok "Compression gzip active (accueil : $((RAW / 1024)) Ko → $((GZ / 1024)) Ko)"; else printf '  ℹ Compression gzip non disponible sur le serveur (accueil envoyé en %s Ko)\n' "$((RAW / 1024))"; fi
   # Mettre la supervision à jour avec ce nouveau relevé (même connexion, pas de nouveau mot de passe)
-  if [ "$NEW_METHODS" != "$METHODS" ]; then
-    METHODS="$NEW_METHODS"; ecrire_status
-    echo "put \"$TMP/site/assets/status.js\" www/assets/status.js" | sftp "${SSHOPTS[@]}" -q "$UTILISATEUR@$HOTE" >/dev/null 2>&1 && ok "Supervision mise à jour (méthodes HTTP)"
+  NEW_HDRS="$(lire_entetes)"; [ -n "$NEW_HDRS" ] || NEW_HDRS="$HDRS"
+  if [ "$NEW_METHODS" != "$METHODS" ] || [ "$NEW_HDRS" != "$HDRS" ]; then
+    METHODS="$NEW_METHODS"; HDRS="$NEW_HDRS"; ecrire_status
+    echo "put \"$TMP/site/assets/status.js\" www/assets/status.js" | encore >/dev/null 2>&1 && ok "Supervision mise à jour (en-têtes et méthodes HTTP)"
   fi
 fi
 
+# 5. Ménage : les restes des anciennes versions sont effacés du serveur, dans assets/ seulement (l'archive permet toujours d'y revenir).
+#    À la racine, un fichier inconnu est signalé, jamais effacé.
+if [ "$ECARTS" = 0 ]; then
+  VIEUX="$(grep -E '^assets/([a-z]+/)?[A-Za-z0-9._-]+\.(js|css|svg|png|webp|jpg|woff2?|txt|br)$' "$TMP/restes.txt" | grep -v '\.br$')"; NBV="$(printf '%s' "$VIEUX" | grep -c .)"
+  if [ "$NBV" -gt 60 ]; then info "$NBV fichiers inconnus dans assets/ : trop pour être de simples restes, rien n'a été effacé"
+  elif [ "$NBV" -gt 0 ]; then
+    printf '%s\n' "$VIEUX" | sed 's|.*|rm "www/&"|' | encore >/dev/null 2>&1; RESTE=0
+    for f in $VIEUX; do [ "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")" = 404 ] || RESTE=$((RESTE + 1)); done
+    if [ "$RESTE" = 0 ]; then ok "Ménage : $NBV ancien(s) fichier(s) effacé(s) du serveur ($(printf '%s' "$VIEUX" | sed 's|.*/||' | tr '\n' ' ' | sed 's/ $//'))"; else info "Ménage : $RESTE ancien(s) fichier(s) encore là, nouvel essai à la prochaine mise en ligne"; fi
+  fi
+  INCONNUS="$(grep -v / "$TMP/restes.txt" | grep -v '\.br$' | tr '\n' ' ')"; [ -z "$INCONNUS" ] || printf '%s! Fichier(s) à la racine du serveur qui ne viennent pas de ce Mac : %s%s\n  Rien n'"'"'est effacé. Si tu ne sais pas ce que c'"'"'est, regarde-les avant tout : un site piraté commence souvent ainsi.\n' "$ROUGE" "$INCONNUS" "$FIN"
+fi
+
+# 6. Empreintes de tout ce qui vient d'être mis en ligne : publier.sh les range dans l'étiquette de version, et la surveillance du matin
+#    compare. Un fichier modifié sur le serveur par quelqu'un d'autre se voit donc le lendemain au plus tard.
+if [ -n "${JG_EMPREINTES:-}" ] && [ "$ECARTS" = 0 ]; then
+  (cd "$TMP/site" && ordre | grep -v '^assets/status\.js$' | sort | while IFS= read -r f; do shasum -a 256 "$f"; done) > "$JG_EMPREINTES"
+fi
+
+[ "$ECARTS" = 0 ] || stop "$ECARTS fichier(s) ne sont pas arrivés entiers : relance la même commande."
 printf '\n%sTerminé.%s %s\n\n' "$GRAS" "$FIN" "$SITE"

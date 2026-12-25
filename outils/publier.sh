@@ -29,6 +29,8 @@ FORCER=0; ESSAI=0; ARGS=()
 for a in "$@"; do case "$a" in --forcer) FORCER=1 ;; --essai) ESSAI=1 ;; *) ARGS+=("$a") ;; esac; done
 [ "$ESSAI" = 1 ] && printf '%s› Mode essai : tout est fait sauf l'"'"'envoi sur le serveur.%s\n' "$CYAN" "$FIN"
 CONF="$HOME/.config/jeremy-grosjean"
+# Fichiers de travail au nom imprévisible, effacés à la fin
+JOURNAL="$(mktemp -t jg-publier.XXXXXX)"; EMPREINTES="$(mktemp -t jg-empreintes.XXXXXX)"; trap 'rm -f "$JOURNAL" "$EMPREINTES"' EXIT
 # Notification macOS avec un son (ignorée ailleurs que sur Mac, et en mode essai)
 notifier() {
   [ "$ESSAI" = 1 ] && return 0; command -v osascript >/dev/null 2>&1 || return 0
@@ -53,14 +55,14 @@ elif command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1
   fi
   # b) Vérifications locales rapides (HTML, liens, JavaScript, traductions, secrets, poids)
   if command -v node >/dev/null 2>&1; then
-    if python3 "$ICI/verifier.py" > /tmp/jg-verif.txt 2>&1; then printf '%s✓%s Vérifications locales réussies\n' "$VERT" "$FIN"
-    else grep -E '✗' /tmp/jg-verif.txt | head -n 15; arret "Les vérifications locales ont échoué."; fi
+    if python3 "$ICI/verifier.py" > "$JOURNAL" 2>&1; then printf '%s✓%s Vérifications locales réussies\n' "$VERT" "$FIN"
+    else grep -E '✗' "$JOURNAL" | head -n 15; arret "Les vérifications locales ont échoué."; fi
   else
     printf '%s! node absent : vérifications locales sautées (GitHub les fait quand même).%s\n' "$JAUNE" "$FIN"
   fi
   # b2) Répétition de la préparation avec les outils de CET ordinateur : une erreur se voit tout de suite, avant l'attente de GitHub
-  if python3 "$ICI/preparer.py" > /tmp/jg-prep.txt 2>&1; then printf '%s✓%s Préparation essayée avec succès sur cet ordinateur\n' "$VERT" "$FIN"
-  else tail -n 8 /tmp/jg-prep.txt; arret "La préparation du site échoue sur cet ordinateur : rien n'a été envoyé."; fi
+  if python3 "$ICI/preparer.py" > "$JOURNAL" 2>&1; then printf '%s✓%s Préparation essayée avec succès sur cet ordinateur\n' "$VERT" "$FIN"
+  else tail -n 8 "$JOURNAL"; arret "La préparation du site échoue sur cet ordinateur : rien n'a été envoyé."; fi
   # c) La vérification GitHub de ce commit est-elle verte ? (lecture publique, sans identifiant)
   SHA="$(git -C "$DEPOT" rev-parse HEAD)"
   git -C "$DEPOT" fetch -q 2>/dev/null
@@ -195,20 +197,24 @@ JG_PUBLIER=1 python3 "$ICI/preparer.py" || { printf '%s✗ La préparation a éc
 if [ "$ESSAI" = 1 ]; then printf '\n%s✓ Mode essai terminé : rien n'"'"'a été envoyé.%s Pour publier pour de vrai : bash outils/publier.sh\n' "$VERT" "$FIN"; exit 0; fi
 
 # 2. Envoyer et vérifier -----------------------------------------------------------
-bash "$ICI/mettre-a-jour-site.sh" ${ARGS[@]+"${ARGS[@]}"}
+# Le script d'envoi reçoit l'adresse et l'empreinte exactes du zip préparé à l'instant : aucun autre fichier ne peut partir à sa place
+ZIP="$HOME/Downloads/jeremy-grosjean-site.zip"
+JG_ZIP="$ZIP" JG_ZIP_SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" JG_EMPREINTES="$EMPREINTES" bash "$ICI/mettre-a-jour-site.sh" ${ARGS[@]+"${ARGS[@]}"}
 RESULTAT=$?
 
 # 2 bis. Archiver la version en ligne (retour arrière possible avec outils/restaurer.sh)
-if [ "$RESULTAT" = 0 ] && [ -f "$HOME/Downloads/jeremy-grosjean-site.zip" ]; then
+if [ "$RESULTAT" = 0 ] && [ -f "$ZIP" ]; then
   ARCH="$HOME/Downloads/jeremy-grosjean-archives"; mkdir -p "$ARCH"
   NOM="site-$(date '+%Y%m%d-%H%M')-${SHA:0:7}.zip"; [ -n "$SHA" ] || NOM="site-$(date '+%Y%m%d-%H%M').zip"
-  cp "$HOME/Downloads/jeremy-grosjean-site.zip" "$ARCH/$NOM" && printf '%s✓%s Version archivée : %s (retour arrière : bash outils/restaurer.sh)\n' "$VERT" "$FIN" "$NOM"
+  cp "$ZIP" "$ARCH/$NOM" && printf '%s✓%s Version archivée : %s (retour arrière : bash outils/restaurer.sh)\n' "$VERT" "$FIN" "$NOM"
   # on garde les 10 dernières versions
   ls -t "$ARCH"/site-*.zip 2>/dev/null | tail -n +11 | while IFS= read -r vieux; do rm -f "$vieux"; done
   if [ -n "$SHA" ]; then mkdir -p "$CONF"; printf '%s\n' "$SHA" > "$CONF/derniere-publication"; fi
-  # Étiquette de version dans Git (GitHub Desktop l'envoie sur GitHub au prochain Push)
+  # Étiquette de version dans Git (GitHub Desktop l'envoie sur GitHub au prochain Push). Elle garde l'empreinte de chaque fichier mis en
+  # ligne : outils/surveiller.py les compare chaque matin à ce que le site envoie vraiment.
+  { printf 'Mise en ligne du %s\n' "$(date '+%d/%m/%Y à %H:%M')"; [ ! -s "$EMPREINTES" ] || { printf '\nEmpreintes SHA-256 des fichiers en ligne :\n'; cat "$EMPREINTES"; }; } > "$JOURNAL"
   QUI="$(git -C "$DEPOT" config user.name || git -C "$DEPOT" log -1 --format=%an)"; MEL="$(git -C "$DEPOT" config user.email || git -C "$DEPOT" log -1 --format=%ae)"
-  if [ -n "$VERSION" ] && git -C "$DEPOT" -c user.name="$QUI" -c user.email="$MEL" tag -a "$VERSION" -m "Mise en ligne du $(date '+%d/%m/%Y à %H:%M')" "$SHA" 2>/dev/null; then
+  if [ -n "$VERSION" ] && git -C "$DEPOT" -c user.name="$QUI" -c user.email="$MEL" tag -a "$VERSION" -F "$JOURNAL" "$SHA" 2>/dev/null; then
     printf '%s✓%s Étiquette %s enregistrée sur ce Mac (repère de version, visible avec : git tag)\n' "$VERT" "$FIN" "$VERSION"
   fi
   notifier "jeremy-grosjean.fr est en ligne" "Publication terminée${VERSION:+ ($VERSION)}." "Glass"

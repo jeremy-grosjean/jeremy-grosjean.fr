@@ -8,10 +8,11 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; th
   echo "! pre-commit : python3 ou node introuvable, vérifications sautées (GitHub les fera)." >&2
   exit 0
 fi
-if python3 "$RACINE/outils/verifier.py" > /tmp/jg-precommit.txt 2>&1; then
+JOURNAL="$(mktemp -t jg-precommit.XXXXXX)"; trap 'rm -f "$JOURNAL"' EXIT
+if python3 "$RACINE/outils/verifier.py" > "$JOURNAL" 2>&1; then
   exit 0
 fi
 echo "✗ Commit refusé : les vérifications ont trouvé un problème." >&2
-grep -E '✗' /tmp/jg-precommit.txt | head -n 20 >&2
+grep -E '✗' "$JOURNAL" | head -n 20 >&2
 echo "  Détail complet : python3 outils/verifier.py" >&2
 exit 1
