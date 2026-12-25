@@ -40,11 +40,11 @@
     const ete = +d >= dim(2) && +d < dim(9), p = new Date(+d + (ete ? 72e5 : 36e5)), md = (p.getUTCMonth() + 1) * 100 + p.getUTCDate();
     H.classList.toggle('has-local', d.getTimezoneOffset() !== (ete ? -120 : -60));
     const reprise = 1 + ((8 - new Date(Date.UTC(p.getUTCFullYear(), 0, 1)).getUTCDay()) % 7 || 7), hiver = md >= 1201 || md < 100 + reprise; /* même règle que seasonNow (app.js) */
-    H.classList.toggle('has-snow', hiver); H.classList.toggle('a-decor', hiver || (md >= 1001 && md <= 1130) || (md >= 320 && md <= 415));
+    H.classList.toggle('has-snow', hiver); H.classList.toggle('a-decor', hiver || (md >= 1001 && md <= 1130) || (md >= 320 && md <= 415) || (md >= 207 && md <= 214) || md === 501 || md === 714);
   }
 
   /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, textes d'une langue, atelier, fêtes, fiches…) */
-  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(l\/(fr|en|ko|yue|zh-Hans|zh-Hant)|atelier|fiches|fetes|hiver|noel|traineau|bruits|voix)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
+  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(l\/(fr|en|ko|yue|zh-Hans|zh-Hant)|atelier|fiches|metier|series|fetes|moments|hiver|noel|traineau|bruits|voix)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
   let pol = null; try { if (window.trustedTypes && trustedTypes.createPolicy) pol = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
   const scriptSur = u => pol ? pol.createScriptURL(u) : scriptOk(u);
 

@@ -10,7 +10,7 @@ if DIST.exists():
     shutil.rmtree(DIST)
 shutil.copytree(SOURCES, DIST, ignore=shutil.ignore_patterns('.DS_Store'))
 
-# Mode « en poste » (automatique à partir du 4 janvier 2027) : page, image de partage et fiche contact
+# Mode « en poste » (seulement après « python3 outils/mode-poste.py on ») : page, image de partage et fiche contact
 import importlib.util
 _s = importlib.util.spec_from_file_location('mode_poste', ICI / 'mode-poste.py'); mode_poste = importlib.util.module_from_spec(_s); _s.loader.exec_module(mode_poste)
 def poste():
@@ -122,6 +122,14 @@ try:
         with open(DIST / 'assets' / 'news.js', 'a', encoding='utf-8') as f:
             f.write('window.JG_VERSION = ' + json.dumps({'v': v, 'url': 'https://github.com/jeremy-grosjean/jeremy-grosjean.fr/commit/' + sha}) + ';\n')
         print('Version affichée en bas du site :', v)
+    # Gâteau du 28 octobre (moments.js) : les douze derniers mois du site en deux chiffres
+    import datetime
+    git = lambda *a: subprocess.run(['git', '-C', str(ICI.parent), *a], capture_output=True, text=True).stdout.split()
+    il_y_a_un_an = datetime.date.today() - datetime.timedelta(days=365)
+    versions = [t for t in git('tag') if re.fullmatch(r'v\d{4}\.\d{2}\.\d{2}\.\d+', t) and datetime.date(*map(int, t[1:].split('.')[:3])) > il_y_a_un_an]
+    if versions:
+        with open(DIST / 'assets' / 'news.js', 'a', encoding='utf-8') as f:
+            f.write('window.JG_AN = ' + json.dumps({'v': len(versions), 'm': int((git('rev-list', '--count', '--since=' + il_y_a_un_an.isoformat(), 'HEAD') or ['0'])[0])}) + ';\n')
 except (OSError, subprocess.CalledProcessError, IndexError):
     print('Journal des nouveautés : git indisponible, journal inchangé')
 

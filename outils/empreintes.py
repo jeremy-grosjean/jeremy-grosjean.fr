@@ -17,7 +17,7 @@ def versionner(page, fichiers):
     (RACINE / page).write_text(html)
 
 versionner('assets/app.css', ['assets/fonts/sora.woff2'])  # d'abord : l'empreinte de la feuille de style en dépend
-versionner('index.html', ['assets/fonts/sora.woff2', 'assets/jg.webp', 'qr.svg', 'qr-contact.svg', 'assets/app.css', 'assets/depart.js', 'assets/outils.js', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/fiches.js', 'assets/fetes.js', 'assets/hiver.js', 'assets/bruits.js', 'assets/voix.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
+versionner('index.html', ['assets/fonts/sora.woff2', 'assets/jg.webp', 'qr.svg', 'qr-contact.svg', 'assets/app.css', 'assets/depart.js', 'assets/outils.js', 'assets/i18n.js', 'assets/labs.js', 'assets/labs2.js', 'assets/labs3.js', 'assets/labs4.js', 'assets/labs5.js', 'assets/labs6.js', 'assets/labs7.js', 'assets/labs8.js', 'assets/labs9.js', 'assets/neige.js', 'assets/plus.js', 'assets/atelier.js', 'assets/metier.js', 'assets/series.js', 'assets/fiches.js', 'assets/fetes.js', 'assets/moments.js', 'assets/hiver.js', 'assets/bruits.js', 'assets/voix.js', 'assets/noel.js', 'assets/traineau.js', 'assets/news.js', 'assets/app.js', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest'])
 versionner('404.html', ['assets/404.css', 'assets/404.js', 'favicon.ico', 'favicon.svg'])
 versionner('mentions-legales.html', ['assets/legal.css', 'assets/legal.js', 'favicon.ico', 'favicon.svg'])
 versionner('accessibilite.html', ['assets/legal.css', 'assets/a11y.js', 'favicon.ico', 'favicon.svg'])
@@ -26,7 +26,7 @@ versionner('accessibilite.html', ['assets/legal.css', 'assets/a11y.js', 'favicon
 urls = ['/', '/mentions-legales.html', '/accessibilite.html', '/404.html']
 for page in ['index.html', 'mentions-legales.html', 'accessibilite.html', '404.html']:
     for u in re.findall(r'(?:href|src)="(/[^"#]+)"', (RACINE / page).read_text()):
-        if u.endswith('.html') or u == '/' or u.startswith('/.well-known') or u.endswith('.vcf') or re.match(r'/assets/(bruits|voix)\.js', u):
+        if u.endswith('.html') or u == '/' or u.startswith('/.well-known') or u.endswith('.vcf') or re.match(r'/assets/(bruits|voix|moments|series)\.js', u):  # gros et rarement utiles : gardés hors ligne après leur premier usage
             continue
         if u not in urls:
             urls.append(u)

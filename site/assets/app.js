@@ -274,7 +274,7 @@ const lance = () => {
     const v = n => cs.getPropertyValue(n).trim();
     P = { cyan: v('--cyan-rgb'), violet: v('--violet-rgb'), threat: v('--threat-rgb'), node: v('--node-rgb'), warn: v('--warn-rgb'), light: resolvedTheme() === 'light' && !document.documentElement.dataset.retro && !document.documentElement.dataset.contrast };
     P.blend = P.light ? 'source-over' : 'lighter';
-    P.k = P.light ? 1.35 : 1;
+    P.k = P.light ? 1.35 : 1; if (PLUS) decorJour(); /* certains décors ne vivent que dans le thème sombre */
   }
   function setThemeUI() {
     const name = { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') }[themeMode];
@@ -382,7 +382,7 @@ const lance = () => {
   const FIELD = () => Math.min(220, Math.max(140, W / 6));
   const makeNode = (px, py) => {
     const a = Math.random() * Math.PI * 2, s = (.12 + Math.random() * .18) * DRIFT;
-    return { x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, bx: Math.cos(a) * s, by: Math.sin(a) * s, r: Math.random() < .14 ? 2.6 : 1.4, heat: 0, tx: null, ty: null };
+    return { x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, bx: Math.cos(a) * s, by: Math.sin(a) * s, r: Math.random() < .14 ? 2.6 : 1.4, heat: 0, but: null };
   };
   function setup(w, h) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -438,20 +438,20 @@ const lance = () => {
     for (let yy = 0; yy < oh; yy += step) for (let xx = 0; xx < ow; xx += step) if (data[(yy * ow + xx) * 4 + 3] > 128) pts.push([xx + (W - ow) / 2, yy + (H - oh) / 2]);
     dessiner(pts, 4200);
   }
-  /* Les points du fond prennent leur place dans un dessin (« JG », sapin des fêtes) ; un point peut avoir sa couleur */
-  function dessiner(pts, ms) {
+  /* Les points du fond prennent leur place dans un dessin (« JG », sapin des fêtes, cœur) ; un point peut avoir sa couleur, et le dessin peut bouger */
+  function dessiner(pts, ms, doux) { /* doux : la page reste lisible par-dessus */
     const target = Math.min(pts.length, 240);
     while (nodes.length < target) nodes.push(makeNode(Math.random() * W, Math.random() * H));
     for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
-    nodes.forEach((n, i) => { const p = pts[i % pts.length]; n.tx = p[0]; n.ty = p[1]; n.coul = p[2] || null; });
+    nodes.forEach((n, i) => { const p = pts[i % pts.length]; n.but = p; n.coul = p[2] || null; });
     morph.on = true; morph.until = performance.now() + ms;
-    document.body.classList.add('morph');
+    document.body.classList.add(doux ? 'dessin' : 'morph');
   }
   function endMorph() {
     morph.on = false;
-    document.body.classList.remove('morph');
+    document.body.classList.remove('morph', 'dessin');
     rings.push({ x: W / 2, y: H / 2, r: 0, life: 1 });
-    nodes.forEach(n => { n.tx = n.ty = n.coul = null; const dx = n.x - W / 2, dy = n.y - H / 2, d = Math.hypot(dx, dy) || 1; n.vx += dx / d * 3; n.vy += dy / d * 3; n.heat = 1; });
+    nodes.forEach(n => { n.but = n.coul = null; const dx = n.x - W / 2, dy = n.y - H / 2, d = Math.hypot(dx, dy) || 1; n.vx += dx / d * 3; n.vy += dy / d * 3; n.heat = 1; });
     setTimeout(() => { if (!morph.on && nodes.length > baseCount) nodes.splice(baseCount); }, 2500);
   }
 
@@ -470,7 +470,7 @@ const lance = () => {
     $('hScore').textContent = G.score; $('hBreach').textContent = G.breach + '/3'; $('hTime').textContent = Math.ceil(G.time);
   }
   const server = () => ({ x: W / 2, y: H / 2, s: Math.min(64, Math.max(46, W / 22)) });
-  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rfPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel', 'toolPanel', 'kdPanel', 'cdPanel', 'mfPanel', 'ivPanel', 'atPanel'];
+  const panels = ['intro', 'levelPanel', 'over', 'secPanel', 'contactPanel', 'keysPanel', 'gamesPanel', 'supportPanel', 'panPanel', 'quizPanel', 'newsPanel', 'briefPanel', 'supPanel', 'phPanel', 'snPanel', 'scPanel', 'glossPanel', 'pausePanel', 'resumePanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'parcoursPanel', 'mtPanel', 'itPanel', 'psPanel', 'rfPanel', 'rjPanel', 'clPanel', 'dyPanel', 'prPanel', 'rwPanel', 'rpPanel', 'niPanel', 'bdPanel', 'toolPanel', 'kdPanel', 'cdPanel', 'mfPanel', 'ivPanel', 'atPanel', 'jourPanel'];
   /* Fenêtre ouverte : la page derrière est mise hors d'atteinte (clavier, lecteurs d'écran), comme pendant la partie.
      À la fermeture, le focus revient sur le bouton qui l'avait ouverte. */
   let panelOpener = null;
@@ -485,7 +485,7 @@ const lance = () => {
     const tm = document.getElementById('term'); if (tm) { if (open || playing || !termOn) tm.setAttribute('inert', ''); else tm.removeAttribute('inert'); }
   }
   /* Fenêtres d'information inscrites dans l'historique : le geste retour (iPhone) ou le bouton ◀ (Android) les ferme */
-  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel', 'toolPanel', 'atPanel']);
+  const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel', 'toolPanel', 'atPanel', 'jourPanel']);
   let popSkip = false;
   const histOn = () => !!(history.state && history.state.jgp);
   window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } if (document.querySelector('.panel.open')) closePanels(true); });
@@ -505,7 +505,7 @@ const lance = () => {
   /* La fenêtre s'ouvre toujours en haut de son contenu (sur un écran bas, le focus sur un bouton du bas la faisait défiler) */
   /* Fermer une fenêtre : clic sur le fond flou autour (même action que son bouton Fermer / Quitter), ou sur le ✕ en haut à droite.
      Un clic dans la fenêtre ne la ferme pas ; un glisser qui commence dans la fenêtre et finit dehors non plus. */
-  const PANEL_CLOSE = { atPanel: 'atClose', toolPanel: 'tbClose', kdPanel: 'kdQuit', cdPanel: 'cdQuit', mfPanel: 'mfQuit', ivPanel: 'ivQuit', prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', rfPanel: 'rfQuit', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
+  const PANEL_CLOSE = { atPanel: 'atClose', jourPanel: 'jourClose', toolPanel: 'tbClose', kdPanel: 'kdQuit', cdPanel: 'cdQuit', mfPanel: 'mfQuit', ivPanel: 'ivQuit', prPanel: 'prQuit', rwPanel: 'rwQuit', rpPanel: 'rpQuit', niPanel: 'niQuit', bdPanel: 'bdClose', slotPanel: 'slotClose', skillsPanel: 'skClose', sharePanel: 'shClose', faqPanel: 'faqClose', mtPanel: 'mtClose', rfPanel: 'rfQuit', parcoursPanel: 'pcClose', itPanel: 'itQuit', psPanel: 'psQuit', rjPanel: 'rjQuit', clPanel: 'clQuit', dyPanel: 'dyClose', intro: 'cancel', over: 'back', secPanel: 'secClose', contactPanel: 'contactClose', keysPanel: 'keysClose', gamesPanel: 'gamesClose',
     supportPanel: 'tkQuit', panPanel: 'pnQuit', quizPanel: 'qzQuit', newsPanel: 'newsClose', briefPanel: 'briefClose', supPanel: 'supClose',
     phPanel: 'phQuit', snPanel: 'snQuit', scPanel: 'scClose', glossPanel: 'glossClose', pausePanel: 'pzResume', resumePanel: 'rsBack' };
   let downOn = null;
@@ -771,8 +771,8 @@ const lance = () => {
     if (pointer) { glow.x += (pointer.x - glow.x) * eG; glow.y += (pointer.y - glow.y) * eG; glow.a += (1 - glow.a) * eA; } else glow.a *= decay(.94);
 
     for (const p of nodes) {
-      if (morph.on && p.tx !== null) {
-        p.x += (p.tx - p.x) * eM; p.y += (p.ty - p.y) * eM; p.heat = Math.max(p.heat, .55); continue;
+      if (morph.on && p.but) {
+        p.x += (p.but[0] - p.x) * eM; p.y += (p.but[1] - p.y) * eM; p.heat = Math.max(p.heat, .55); continue;
       }
       if (pointer && !G.on) {
         const dx = p.x - pointer.x, dy = p.y - pointer.y, d = Math.hypot(dx, dy) || 1;
@@ -828,7 +828,7 @@ const lance = () => {
 
     for (const p of nodes) {
       const rr = (p.r + p.heat * 2.2) * TH;
-      if (p.heat > .1) {
+      if (p.heat > .1 && !p.coul) {
         const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr * 5);
         g.addColorStop(0, `rgba(${P.cyan},${.5 * p.heat})`); g.addColorStop(1, `rgba(${P.cyan},0)`);
         x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, rr * 5, 0, Math.PI * 2); x.fill();
@@ -1338,7 +1338,7 @@ const lance = () => {
       }
       case 'linkedin': { const d = line(t('liLink') + ' : '), a = document.createElement('a'); a.href = 'https://www.linkedin.com/in/jeremy-grosjean'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'linkedin.com/in/jeremy-grosjean'; d.append(a); break; }
       case 'projets': case 'projects': line(t('tSoon'), 'd'); break;
-      default: line(t('tUnknown')(c0), 'r');
+      default: if (!PLUS || !PLUS.commande(cmd, line)) line(t('tUnknown')(c0), 'r');
     }
   }
   $('termForm').addEventListener('submit', e => { e.preventDefault(); const v = input.value; input.value = ''; run(v); });
@@ -3434,22 +3434,10 @@ const lance = () => {
   }
   if (A11Y.jg) setTimeout(() => safe('jg', jgPlay), 2600);
 
-  /* Décor de saison : Halloween, hiver, Saint-Valentin (heure de Paris), jamais sur la vue recruteur ni à l'impression */
+  /* Décor de saison ou du jour (heure de Paris), jamais sur la vue recruteur ni à l'impression */
   let saisonVue = null, saisonT = 0;
-  function seasonNow() { const n = Date.now(); if (!saisonT || Math.abs(n - saisonT) > 3e4) { saisonT = n; saisonVue = saisonCalc(); } return saisonVue; }
-  function saisonCalc() {
-    let md = ''; try { md = new Intl.DateTimeFormat('en-GB', { month: '2-digit', day: '2-digit', timeZone: 'Europe/Paris' }).format(new Date()).split('/').reverse().join('-'); } catch (e) { return null; }
-    if (md >= '10-15' && md <= '11-02') return 'halloween';
-    if (md >= '10-01' && md <= '11-30') return 'autumn';
-    if (typeof window.JG_LUNE === 'function' && window.JG_LUNE()) return 'lunar';
-    /* Lot 90 : l'hiver va du 1er décembre à la fin des vacances scolaires de Noël (reprise le premier lundi après le 1er janvier) */
-    if (md >= '12-01') return 'winter';
-    if (md.slice(0, 2) === '01') { let y = new Date().getFullYear(); try { y = +new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()); } catch (e) {}
-      const j1 = new Date(Date.UTC(y, 0, 1)).getUTCDay(), reprise = 1 + ((8 - j1) % 7 || 7); if (+md.slice(3) < reprise) return 'winter'; }
-    if (md >= '02-07' && md <= '02-14') return 'valentine';
-    if (md >= '03-20' && md <= '04-15') return 'spring';
-    return null;
-  }
+  function seasonNow() { const n = Date.now(); if (!saisonT || Math.abs(n - saisonT) > 3e4) { saisonT = n; saisonVue = window.JG_CAL ? window.JG_CAL.decor(P.light) : null; } return saisonVue; } /* dates : plus.js */
+  function decorJour() { saisonT = 0; seasonDraw(); snowUI(); }
   /* Lot 95 : neige discrète (assets/neige.js) : flocons fins et congère sur la pastille de disponibilité, qui suivent l'inclinaison du téléphone */
   let snow = null;
   function snowFx(layer) {
@@ -3459,9 +3447,9 @@ const lance = () => {
       bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, reveil: proposeNeige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on'), repos });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
-  const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
+  const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan', valentine: 'dec', muguet: 'dec', ete: 'dec', juillet: 'dec', perseides: 'dec', lune: 'dec' };
   function snowUI() {
-    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(), vif = on && !neigeCalme(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w); document.documentElement.classList.toggle('sans-neige', !on);
+    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(), vif = on && !neigeCalme(); b.hidden = !pr; document.documentElement.classList.toggle('a-decor', !!pr); document.documentElement.classList.toggle('has-snow', w); document.documentElement.classList.toggle('sans-neige', !on);
     b.setAttribute('aria-pressed', String(vif)); if (pr) { b.setAttribute('aria-label', t(pr + 'Btn')); b.title = t(pr + (vif ? 'Off' : 'On')); }
   }
   /* Bouton flocon. Sur iPhone, l'accès au mouvement se demande au toucher : le 1er toucher le demande et garde la neige si c'est accepté. */
@@ -3492,17 +3480,17 @@ const lance = () => {
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
     if (s === 'halloween' && A11Y.season === true) { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
     if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } if (snow && PLUS) { const f = PLUS.noel(layer), fin = snow.stop; snow.stop = () => { f.stop(); fin(); }; } }
-    { const f = { spring: 'petales', autumn: 'feuilles', halloween: 'feuilles', lunar: 'lanternes' }[s]; if (f && PLUS) snow = PLUS.decor(f, layer); } /* Halloween : feuilles par défaut, citrouilles et chauves-souris si le visiteur l'a demandé */
-    if (s === 'valentine') for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
+    else if (PLUS) snow = PLUS.decor(s, layer); /* Halloween : feuilles par défaut, citrouilles et chauves-souris si le visiteur l'a demandé ; Saint-Valentin : pareil pour les cœurs flottants */
+    if (s === 'valentine' && A11Y.season === true) for (let i = 0; i < 10; i++) add(['💙', '💜', '🩵'][i % 3], 'sf-heart', { left: (5 + i * 9.5) + '%', '--d': (9 + i % 4 * 2) + 's', '--o': (-i * 1.4) + 's' });
     document.body.append(layer);
   }
   /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
   if (typeof window.JG_PLUS === 'function') try {
     const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
-    PLUS = window.JG_PLUS({ $, t, toast, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, repos, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: f => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), 5600); }, decor: () => A11Y.season !== false, jargon: glossEntries,
+    PLUS = window.JG_PLUS({ $, t, toast, toastBouton, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, repos, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: (f, ms, doux) => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), ms || 5600, doux); }, decor: () => A11Y.season !== false, jargon: glossEntries,
       pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
   } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
-  seasonDraw(); setInterval(() => { seasonDraw(); snowUI(); }, 3600000);
+  seasonDraw(); setInterval(decorJour, 6e4);
   fxUI();
 
   function lot16Lang() { sizeUI(); if ($('gamesPanel').classList.contains('open')) decoratePicks(); document.querySelectorAll('.end-other').forEach(b => { b.textContent = t('endOther'); }); }

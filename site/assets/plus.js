@@ -3,25 +3,76 @@
 'use strict';
 (L => {
   const D = {
-    fr: { atTitle: 'Tout chercher', atBtn: 'Tout chercher', atMore: 'Plus d’outils', atMoreG: 'Plus de simulations et de jeux', atMail: 'Préparer mon message', atErr: 'Signaler une erreur', atSee: 'Voir une attaque bloquée', atKnow: 'Ce que ce site sait de vous', atLoad: 'Chargement impossible. Vérifiez la connexion.', voeux: a => `Bonne année ${a} !`, feteFin: 'Fêtes terminées, retour au support !', petBtn: 'Pétales de printemps', petOn: 'Faire tomber les pétales', petOff: 'Arrêter les pétales', petIsOn: 'Les pétales tombent', petIsOff: 'Pétales arrêtés', feuBtn: 'Feuilles d’automne', feuOn: 'Faire tomber les feuilles', feuOff: 'Arrêter les feuilles', feuIsOn: 'Les feuilles tombent', feuIsOff: 'Feuilles arrêtées', lanBtn: 'Lanternes du Nouvel An lunaire', lanOn: 'Lâcher les lanternes', lanOff: 'Arrêter les lanternes', lanIsOn: 'Les lanternes s’envolent', lanIsOff: 'Lanternes arrêtées', lune: 'Bon Nouvel An lunaire !' },
-    en: { atTitle: 'Search everything', atBtn: 'Search everything', atMore: 'More tools', atMoreG: 'More simulations and games', atMail: 'Prepare my message', atErr: 'Report a mistake', atSee: 'Watch an attack get blocked', atKnow: 'What this site knows about you', atLoad: 'Could not load. Check your connection.', voeux: a => `Happy New Year ${a}!`, feteFin: 'Holidays are over, back to support!', petBtn: 'Spring petals', petOn: 'Let the petals fall', petOff: 'Stop the petals', petIsOn: 'Petals are falling', petIsOff: 'Petals stopped', feuBtn: 'Autumn leaves', feuOn: 'Let the leaves fall', feuOff: 'Stop the leaves', feuIsOn: 'Leaves are falling', feuIsOff: 'Leaves stopped', lanBtn: 'Lunar New Year lanterns', lanOn: 'Release the lanterns', lanOff: 'Stop the lanterns', lanIsOn: 'Lanterns are rising', lanIsOff: 'Lanterns stopped', lune: 'Happy Lunar New Year!' },
-    'zh-Hans': { atTitle: '全站搜索', atBtn: '全站搜索', atMore: '更多工具', atMoreG: '更多模拟和游戏', atMail: '准备我的邮件', atErr: '报告错误', atSee: '看攻击如何被拦截', atKnow: '本站知道您什么', atLoad: '无法加载，请检查网络连接。', voeux: a => `${a} 新年快乐！`, feteFin: '节日结束，回到技术支持！', petBtn: '春日花瓣', petOn: '让花瓣飘落', petOff: '停止花瓣', petIsOn: '花瓣正在飘落', petIsOff: '花瓣已停止', feuBtn: '秋叶', feuOn: '让落叶飘下', feuOff: '停止落叶', feuIsOn: '落叶正在飘落', feuIsOff: '落叶已停止', lanBtn: '春节灯笼', lanOn: '放飞灯笼', lanOff: '停止灯笼', lanIsOn: '灯笼正在升起', lanIsOff: '灯笼已停止', lune: '春节快乐，恭喜发财！' },
-    'zh-Hant': { atTitle: '全站搜尋', atBtn: '全站搜尋', atMore: '更多工具', atMoreG: '更多模擬和遊戲', atMail: '準備我的郵件', atErr: '回報錯誤', atSee: '看攻擊如何被攔截', atKnow: '本站知道您什麼', atLoad: '無法載入，請檢查網路連線。', voeux: a => `${a} 新年快樂！`, feteFin: '節日結束，回到技術支援！', petBtn: '春日花瓣', petOn: '讓花瓣飄落', petOff: '停止花瓣', petIsOn: '花瓣正在飄落', petIsOff: '花瓣已停止', feuBtn: '秋葉', feuOn: '讓落葉飄下', feuOff: '停止落葉', feuIsOn: '落葉正在飄落', feuIsOff: '落葉已停止', lanBtn: '農曆新年燈籠', lanOn: '放飛燈籠', lanOff: '停止燈籠', lanIsOn: '燈籠正在升起', lanIsOff: '燈籠已停止', lune: '農曆新年快樂，恭喜發財！' },
-    yue: { atTitle: '全站搜尋', atBtn: '全站搜尋', atMore: '更多工具', atMoreG: '更多模擬同遊戲', atMail: '準備我嘅電郵', atErr: '回報錯誤', atSee: '睇下攻擊點樣被擋', atKnow: '呢個網站知道你啲咩', atLoad: '載入唔到，請檢查網絡連線。', voeux: a => `${a} 新年快樂！`, feteFin: '節日完咗，返去做支援！', petBtn: '春日花瓣', petOn: '俾花瓣飄落', petOff: '停咗啲花瓣', petIsOn: '花瓣飄緊', petIsOff: '花瓣停咗', feuBtn: '秋葉', feuOn: '俾落葉飄落嚟', feuOff: '停咗啲落葉', feuIsOn: '落葉飄緊', feuIsOff: '落葉停咗', lanBtn: '農曆新年燈籠', lanOn: '放燈籠', lanOff: '停咗啲燈籠', lanIsOn: '燈籠升緊', lanIsOff: '燈籠停咗', lune: '恭喜發財，新年快樂！' },
-    ko: { atTitle: '전체 검색', atBtn: '전체 검색', atMore: '도구 더 보기', atMoreG: '시뮬레이션과 게임 더 보기', atMail: '메시지 준비하기', atErr: '오류 신고', atSee: '차단되는 공격 보기', atKnow: '이 사이트가 아는 정보', atLoad: '불러올 수 없습니다. 연결을 확인하세요.', voeux: a => `${a}년 새해 복 많이 받으세요!`, feteFin: '연휴가 끝났습니다. 다시 지원 업무로!', petBtn: '봄 꽃잎', petOn: '꽃잎 날리기', petOff: '꽃잎 멈추기', petIsOn: '꽃잎이 날립니다', petIsOff: '꽃잎을 멈췄습니다', feuBtn: '가을 낙엽', feuOn: '낙엽 날리기', feuOff: '낙엽 멈추기', feuIsOn: '낙엽이 떨어집니다', feuIsOff: '낙엽을 멈췄습니다', lanBtn: '설날 등불', lanOn: '등불 띄우기', lanOff: '등불 멈추기', lanIsOn: '등불이 떠오릅니다', lanIsOff: '등불을 멈췄습니다', lune: '새해 복 많이 받으세요!' }
+    fr: { atTitle: 'Tout chercher', atBtn: 'Tout chercher', atMore: 'Plus d’outils', atMoreG: 'Plus de simulations et de jeux', atMail: 'Préparer mon message', atErr: 'Signaler une erreur', atSee: 'Voir une attaque bloquée', atKnow: 'Ce que ce site sait de vous', atLoad: 'Chargement impossible. Vérifiez la connexion.', voeux: a => `Bonne année ${a} !`, feteFin: 'Fêtes terminées, retour au support !', petBtn: 'Pétales de printemps', petOn: 'Faire tomber les pétales', petOff: 'Arrêter les pétales', petIsOn: 'Les pétales tombent', petIsOff: 'Pétales arrêtés', feuBtn: 'Feuilles d’automne', feuOn: 'Faire tomber les feuilles', feuOff: 'Arrêter les feuilles', feuIsOn: 'Les feuilles tombent', feuIsOff: 'Feuilles arrêtées', lanBtn: 'Lanternes du Nouvel An lunaire', lanOn: 'Lâcher les lanternes', lanOff: 'Arrêter les lanternes', lanIsOn: 'Les lanternes s’envolent', lanIsOff: 'Lanternes arrêtées', noelCmd: 'un sapin, tout de suite', decBtn: 'Décor du jour', decOn: 'Afficher le décor du jour', decOff: 'Retirer le décor du jour', decIsOn: 'Décor du jour affiché', decIsOff: 'Décor du jour retiré', lune: 'Bon Nouvel An lunaire !' },
+    en: { atTitle: 'Search everything', atBtn: 'Search everything', atMore: 'More tools', atMoreG: 'More simulations and games', atMail: 'Prepare my message', atErr: 'Report a mistake', atSee: 'Watch an attack get blocked', atKnow: 'What this site knows about you', atLoad: 'Could not load. Check your connection.', voeux: a => `Happy New Year ${a}!`, feteFin: 'Holidays are over, back to support!', petBtn: 'Spring petals', petOn: 'Let the petals fall', petOff: 'Stop the petals', petIsOn: 'Petals are falling', petIsOff: 'Petals stopped', feuBtn: 'Autumn leaves', feuOn: 'Let the leaves fall', feuOff: 'Stop the leaves', feuIsOn: 'Leaves are falling', feuIsOff: 'Leaves stopped', lanBtn: 'Lunar New Year lanterns', lanOn: 'Release the lanterns', lanOff: 'Stop the lanterns', lanIsOn: 'Lanterns are rising', lanIsOff: 'Lanterns stopped', noelCmd: 'a tree, right now', decBtn: 'Today’s decoration', decOn: 'Show today’s decoration', decOff: 'Remove today’s decoration', decIsOn: 'Decoration shown', decIsOff: 'Decoration removed', lune: 'Happy Lunar New Year!' },
+    'zh-Hans': { atTitle: '全站搜索', atBtn: '全站搜索', atMore: '更多工具', atMoreG: '更多模拟和游戏', atMail: '准备我的邮件', atErr: '报告错误', atSee: '看攻击如何被拦截', atKnow: '本站知道您什么', atLoad: '无法加载，请检查网络连接。', voeux: a => `${a} 新年快乐！`, feteFin: '节日结束，回到技术支持！', petBtn: '春日花瓣', petOn: '让花瓣飘落', petOff: '停止花瓣', petIsOn: '花瓣正在飘落', petIsOff: '花瓣已停止', feuBtn: '秋叶', feuOn: '让落叶飘下', feuOff: '停止落叶', feuIsOn: '落叶正在飘落', feuIsOff: '落叶已停止', lanBtn: '春节灯笼', lanOn: '放飞灯笼', lanOff: '停止灯笼', lanIsOn: '灯笼正在升起', lanIsOff: '灯笼已停止', noelCmd: '马上来一棵圣诞树', decBtn: '今日装饰', decOn: '显示今日装饰', decOff: '移除今日装饰', decIsOn: '今日装饰已显示', decIsOff: '今日装饰已移除', lune: '春节快乐，恭喜发财！' },
+    'zh-Hant': { atTitle: '全站搜尋', atBtn: '全站搜尋', atMore: '更多工具', atMoreG: '更多模擬和遊戲', atMail: '準備我的郵件', atErr: '回報錯誤', atSee: '看攻擊如何被攔截', atKnow: '本站知道您什麼', atLoad: '無法載入，請檢查網路連線。', voeux: a => `${a} 新年快樂！`, feteFin: '節日結束，回到技術支援！', petBtn: '春日花瓣', petOn: '讓花瓣飄落', petOff: '停止花瓣', petIsOn: '花瓣正在飄落', petIsOff: '花瓣已停止', feuBtn: '秋葉', feuOn: '讓落葉飄下', feuOff: '停止落葉', feuIsOn: '落葉正在飄落', feuIsOff: '落葉已停止', lanBtn: '農曆新年燈籠', lanOn: '放飛燈籠', lanOff: '停止燈籠', lanIsOn: '燈籠正在升起', lanIsOff: '燈籠已停止', noelCmd: '馬上來一棵聖誕樹', decBtn: '今日裝飾', decOn: '顯示今日裝飾', decOff: '移除今日裝飾', decIsOn: '今日裝飾已顯示', decIsOff: '今日裝飾已移除', lune: '農曆新年快樂，恭喜發財！' },
+    yue: { atTitle: '全站搜尋', atBtn: '全站搜尋', atMore: '更多工具', atMoreG: '更多模擬同遊戲', atMail: '準備我嘅電郵', atErr: '回報錯誤', atSee: '睇下攻擊點樣被擋', atKnow: '呢個網站知道你啲咩', atLoad: '載入唔到，請檢查網絡連線。', voeux: a => `${a} 新年快樂！`, feteFin: '節日完咗，返去做支援！', petBtn: '春日花瓣', petOn: '俾花瓣飄落', petOff: '停咗啲花瓣', petIsOn: '花瓣飄緊', petIsOff: '花瓣停咗', feuBtn: '秋葉', feuOn: '俾落葉飄落嚟', feuOff: '停咗啲落葉', feuIsOn: '落葉飄緊', feuIsOff: '落葉停咗', lanBtn: '農曆新年燈籠', lanOn: '放燈籠', lanOff: '停咗啲燈籠', lanIsOn: '燈籠升緊', lanIsOff: '燈籠停咗', noelCmd: '即刻嚟棵聖誕樹', decBtn: '今日裝飾', decOn: '顯示今日裝飾', decOff: '收起今日裝飾', decIsOn: '今日裝飾出咗嚟', decIsOff: '今日裝飾收起咗', lune: '恭喜發財，新年快樂！' },
+    ko: { atTitle: '전체 검색', atBtn: '전체 검색', atMore: '도구 더 보기', atMoreG: '시뮬레이션과 게임 더 보기', atMail: '메시지 준비하기', atErr: '오류 신고', atSee: '차단되는 공격 보기', atKnow: '이 사이트가 아는 정보', atLoad: '불러올 수 없습니다. 연결을 확인하세요.', voeux: a => `${a}년 새해 복 많이 받으세요!`, feteFin: '연휴가 끝났습니다. 다시 지원 업무로!', petBtn: '봄 꽃잎', petOn: '꽃잎 날리기', petOff: '꽃잎 멈추기', petIsOn: '꽃잎이 날립니다', petIsOff: '꽃잎을 멈췄습니다', feuBtn: '가을 낙엽', feuOn: '낙엽 날리기', feuOff: '낙엽 멈추기', feuIsOn: '낙엽이 떨어집니다', feuIsOff: '낙엽을 멈췄습니다', lanBtn: '설날 등불', lanOn: '등불 띄우기', lanOff: '등불 멈추기', lanIsOn: '등불이 떠오릅니다', lanIsOff: '등불을 멈췄습니다', noelCmd: '지금 바로 트리 한 그루', decBtn: '오늘의 장식', decOn: '오늘의 장식 보기', decOff: '오늘의 장식 끄기', decIsOn: '장식을 켰습니다', decIsOff: '장식을 껐습니다', lune: '새해 복 많이 받으세요!' }
   };
   for (const k of Object.keys(D)) if (L[k]) Object.assign(L[k], D[k]);
 })(window.JG_I18N || {});
 
-/* Nouvel An lunaire (nouvelle lune, heure de Pékin). Tableau vérifié : le calendrier chinois de certains navigateurs se trompe d'un jour en 2027 et 2030.
-   Décor de la veille au 7e jour. À prolonger avant 2051. */
-window.JG_LUNE = function () {
-  const N = { 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08', 2036: '01-28', 2037: '02-15', 2038: '02-04', 2039: '01-24', 2040: '02-12', 2041: '02-01', 2042: '01-22', 2043: '02-10', 2044: '01-30', 2045: '02-17', 2046: '02-06', 2047: '01-26', 2048: '02-14', 2049: '02-02', 2050: '01-23' };
-  try { const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number), n = N[y]; if (!n) return false; const j = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, +n.slice(0, 2) - 1, +n.slice(3))) / 864e5); return j >= -1 && j <= 6; } catch (e) { return false; }
-};
+/* Le calendrier du site, à l'heure de Paris : decor(clair) donne le décor du jour (celui que coupe le bouton du haut), moments() les scènes
+   et les surprises du jour, la plus rare d'abord. Les dates qui bougent sont calculées chaque année ; les deux fêtes lunaires viennent de
+   tableaux vérifiés (le calendrier chinois de certains navigateurs se trompe d'un jour en 2027 et 2030) : à prolonger avant 2051. */
+window.JG_CAL = (() => {
+  const NOUVEL_AN = { 2027: 206, 2028: 126, 2029: 213, 2030: 203, 2031: 123, 2032: 211, 2033: 131, 2034: 219, 2035: 208, 2036: 128, 2037: 215, 2038: 204, 2039: 124, 2040: 212, 2041: 201, 2042: 122, 2043: 210, 2044: 130, 2045: 217, 2046: 206, 2047: 126, 2048: 214, 2049: 202, 2050: 123 };
+  const MI_AUTOMNE = { 2027: 915, 2028: 1003, 2029: 922, 2030: 912, 2031: 1001, 2032: 919, 2033: 908, 2034: 927, 2035: 916, 2036: 1004, 2037: 924, 2038: 913, 2039: 1002, 2040: 920, 2041: 910, 2042: 928, 2043: 917, 2044: 1005, 2045: 925, 2046: 915, 2047: 1004, 2048: 922, 2049: 911, 2050: 930 };
+  const paris = () => { const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(x => { p[x.type] = +x.value; }); return p; };
+  /* un jour = son numéro depuis 1970 ; sem : 0 pour dimanche */
+  const jour = (a, m, d) => Date.UTC(a, m - 1, d) / 864e5, sem = n => (n + 4) % 7, md = x => [x / 100 | 0, x % 100];
+  const enieme = (a, m, s, k) => { const n = jour(a, m, 1); return n + (s - sem(n) + 7) % 7 + (k - 1) * 7; }, dernier = (a, m, s) => { const n = jour(a, m + 1, 1) - 1; return n - (sem(n) - s + 7) % 7; };
+  const paques = y => { const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, q = h + l - 7 * ((a + 11 * h + 22 * l) / 451 | 0) + 114; return jour(y, q / 31 | 0, q % 31 + 1); };
+  const reprise = a => 1 + ((8 - sem(jour(a, 1, 1))) % 7 || 7); /* retour des vacances de Noël : le premier lundi après le 1er janvier */
+  /* Nouvel An lunaire : de la veille (-1) au 7e jour (6), sinon null */
+  const lune = () => { try { const p = paris(), t = NOUVEL_AN[p.year]; if (!t) return null; const j = jour(p.year, p.month, p.day) - jour(p.year, ...md(t)); return j >= -1 && j <= 6 ? j : null; } catch (e) { return null; } };
+  function decor(clair) {
+    let p; try { p = paris(); } catch (e) { return null; } const x = p.month * 100 + p.day, l = lune();
+    if (x >= 1015 && x <= 1102) return 'halloween';
+    if (MI_AUTOMNE[p.year] === x) return 'lune';
+    if (x >= 1001 && x <= 1130) return 'autumn';
+    if (x >= 1201 || (p.month === 1 && p.day < reprise(p.year))) return 'winter';
+    if (l !== null && (x !== 214 || !l)) return 'lunar'; /* le 14 février reste à la Saint-Valentin */
+    if (x >= 207 && x <= 214) return 'valentine';
+    if (x >= 320 && x <= 415) return 'spring';
+    if (x === 501) return 'muguet';
+    if (x === 714) return 'juillet';
+    if (!clair && x >= 811 && x <= 813) return 'perseides';
+    return !clair && x >= 621 && x <= 831 && (p.hour >= 21 || p.hour < 5) ? 'ete' : null;
+  }
+  function moments() {
+    let p; try { p = paris(); } catch (e) { return []; } const a = p.year, x = p.month * 100 + p.day, n = jour(a, p.month, p.day), P = paques(a), L = [], si = (c, id) => { if (c) L.push(id); };
+    si(x === 106, 'galette'); si(x === 128, 'zero'); si(x === 202, 'crepe'); si(n === P - 47, 'masque'); si(lune() !== null, 'enveloppes'); si(n === enieme(a, 3, 6, 3), 'menage');
+    si([3, 10].some(m => { const d = dernier(a, m, 0); return n === d || n === d - 1; }), 'heure'); si(x === 331, 'copies'); si(x === 401, 'envers'); si(Math.abs(n - P) < 2, 'oeufs'); si(n === enieme(a, 5, 4, 1), 'coffre');
+    si(a === 2027 && x === 802, 'eclipse'); si(x === 926, 'bonjour'); si(x === 1028, 'gateau'); si(x >= 1024 && x <= 1031, 'torche'); si(n === enieme(a, 11, 4, 4) + 1, 'promo'); si(p.month === 10, 'reflexe'); si(x >= 1227 || x <= 103, 'compteur');
+    return L;
+  }
+  return { paris, jour, paques, reprise, lune, decor, moments };
+})();
 
 window.JG_PLUS = function (A) {
   const { $, t, toast, store, reduce, scriptSur } = A, calme = () => reduce || !!A.A11Y.still;
+  /* ---------- Petit constructeur commun à l'atelier et aux moments de l'année : un texte balisé -> des éléments, avec une liste blanche de balises et d'attributs ---------- */
+  const SVG = new Set(['svg', 'path', 'rect', 'circle', 'ellipse', 'g', 'defs', 'clipPath']), OKB = new Set(['b', 'i', 'p', 'div', 'span', 'br', 'code', 'h3', 's', 'small', 'ol', 'li', 'label', 'input', 'select', 'option', 'textarea', 'button', ...SVG]);
+  const OKA = /^(class|id|for|type|value|min|max|step|placeholder|autocomplete|autocapitalize|spellcheck|maxlength|inputmode|accept|aria-[a-z]+|role|width|height|viewBox|d|x|y|rx|ry|r|cx|cy|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|transform|clip-path|lang)$/;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brut = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[c]));
+  /* Typographie : ni signe double, ni unité, ni guillemet fermant seuls en début de ligne */
+  const insec = x => x.replace(/ (?=[:;?!»%€])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:h|min|s|[GMTK]o|cm|m|km|W|GHz)(?![\wà-ÿ]))/g, '$1\u00a0');
+  function balise(e, s) {
+    const pile = [e]; let i = 0, m; const re = /<(\/?)([a-zA-Z0-9]+)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*(\/?)>/g; s = String(s);
+    const txt = x => { if (!x) return; const p = pile[pile.length - 1]; p.append(p.nodeName === 'CODE' ? brut(x) : insec(brut(x))); };
+    while ((m = re.exec(s))) {
+      txt(s.slice(i, m.index)); i = re.lastIndex; const [, fin, b, at, seul] = m; if (!OKB.has(b)) continue;
+      if (fin) { if (pile.length > 1) pile.pop(); continue; }
+      const n = SVG.has(b) ? document.createElementNS('http://www.w3.org/2000/svg', b) : document.createElement(b); if (b === 'button') n.type = 'button';
+      for (const [, k, v] of at.matchAll(/([a-zA-Z-]+)(?:="([^"]*)")?/g)) { if (k === 'style') n.style.cssText = v; else if (OKA.test(k)) n.setAttribute(k, brut(v || '')); }
+      pile[pile.length - 1].append(n); if (!seul && !['br', 'input'].includes(b)) pile.push(n);
+    }
+    txt(s.slice(i)); return e;
+  }
+  const mk = (b, c, x) => { const e = document.createElement(b); if (c) e.className = c; if (x != null) e.textContent = b === 'code' ? x : insec(String(x)); if (b === 'button') e.type = 'button'; return e; };
   /* ---------- Chargement à la demande : une seule fois, adresses vérifiées par la règle Trusted Types ---------- */
   const enCours = {};
   const charger = (bouton, nom, cle) => enCours[nom] || (enCours[nom] = new Promise((oui, non) => {
@@ -33,12 +84,14 @@ window.JG_PLUS = function (A) {
   const fiches = (box, quoi) => { box.className = 'fi-box fi-' + quoi; lesFiches().then(f => f[quoi](box)).catch(() => box.remove()); };
   const lienPanne = () => { const m = location.hash.match(/^#panne-([a-z]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); lesFiches().then(f => f.ouvrir(f.ids.includes(m[1]) ? m[1] : null)).catch(() => $('openTools').click()); };
   setTimeout(lienPanne, 0); addEventListener('hashchange', lienPanne);
-  let atelier = null, fetes = null;
-  const ctxFetes = { calme, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)), repos: A.repos };
-  const lesFetes = () => charger('snowBtn', 'JG_FETES').then(F => fetes || (fetes = F(ctxFetes)));
+  let atelier = null, fetes = null, momentsJ = null;
+  const ctxFetes = { calme, fige: A.decorFige, clair: () => A.clair(), occupe: () => ['rec-on', 'playing', 'forum-on'].some(c => document.body.classList.contains(c)), repos: A.repos, tone: A.tone, toast, forme: A.forme, lang: A.lang, paris: window.JG_CAL.paris, libre: () => libre() };
+  const lesFetes = () => charger('snowBtn', 'JG_FETES').then(F => fetes || (fetes = F(ctxFetes))), confettis = () => lesFetes().then(f => f.confettis()).catch(() => {});
+  /* Lot 120 : les moments de l'année (moments.js) : une pastille près du cadre de l'accueil ouvre la scène du jour ; quelques surprises se jouent toutes seules, une fois */
+  const lesMoments = () => charger('snowBtn', 'JG_MOMENTS', 'momentsSrc').then(F => momentsJ || (momentsJ = F(Object.assign({}, A, ctxFetes, { mk, balise, esc, confettis, atelier: id => ouvrir(id) }))));
   /* Lot 106 : nouveautés des fêtes (noel.js), seulement du 1er décembre à la reprise de janvier */
   let fetesNoel = null; const hiverLa = () => A.saison() === 'winter';
-  const leNoel = () => charger('snowBtn', 'JG_NOEL', 'noelSrc').then(F => fetesNoel || (fetesNoel = F({ calme: A.decorFige, clair: () => A.clair(), occupe: ctxFetes.occupe, repos: A.repos, libre, paris, store, tone: A.tone, lang: A.lang, forme: A.forme, fermer: A.closePanels, traineau: () => passage() })));
+  const leNoel = () => charger('snowBtn', 'JG_NOEL', 'noelSrc').then(F => fetesNoel || (fetesNoel = F({ calme: A.decorFige, clair: () => A.clair(), occupe: ctxFetes.occupe, repos: A.repos, libre, paris, store, tone: A.tone, lang: A.lang, forme: A.forme, fermer: A.closePanels, traineau: () => passage(), grelot: x => { if (!sol || !A.son()) return false; sol.joue(x, 'grelot', .17, { h: 1.1 }); return true; } })));
   const noel = layer => { let s = null, arret = false; setTimeout(() => { if (!arret) leNoel().then(f => { if (!arret) s = f.decor(layer); }).catch(() => {}); if (!arret && !A.decorFige()) leTraineau().then(f => { if (!arret) rondes = f.ronde(); }).catch(() => {}); }, 1800); return { stop() { arret = true; if (s) s.stop(); if (rondes) { rondes.stop(); rondes = null; } } }; };
   /* Lot 105 : la neige du bas de page, la pelle et le chasse-neige (hiver.js). Le son est proposé une seule fois par appareil. */
   let sol = null, traineau = null, rondes = null;
@@ -49,7 +102,9 @@ window.JG_PLUS = function (A) {
   const passage = n => leTraineau().then(f => f.passe(n)).catch(() => {});
   function ouvrir(id, cat) {
     A.closeTerm();
-    return Promise.all([charger('findBtn', 'JG_ATELIER'), hiverLa() ? leNoel().catch(() => null) : null, lesFiches().catch(() => null)]).then(([F, f]) => { atelier = atelier || F(Object.assign({ calme, fetes: f && f.idees, pannes: () => fi ? fi.liste() : [] }, A)); atelier.open(id, cat); }).catch(e => { toast(t('atLoad'), 4000); if (window.console) console.warn('[jeremy-grosjean.fr] atelier :', e.message); });
+    return Promise.all([charger('findBtn', 'JG_ATELIER'), charger('findBtn', 'JG_METIER', 'metierSrc').catch(() => null), hiverLa() ? leNoel().catch(() => null) : null, lesFiches().catch(() => null)]).then(([F, metier, f]) => {
+      atelier = atelier || F(Object.assign({ calme, mk, balise, esc, confettis, metier, series: () => charger('findBtn', 'JG_SERIES', 'seriesSrc'), arbre: () => lesFiches().then(x => x.arbre()), moments: () => momentsJ ? momentsJ.liste() : [], fetes: f && f.idees, pannes: () => fi ? fi.liste() : [] }, A)); atelier.open(id, cat);
+    }).catch(e => { toast(t('atLoad'), 4000); if (window.console) console.warn('[jeremy-grosjean.fr] atelier :', e.message); });
   }
   const lier = (id, idee, cat) => { const b = $(id); if (b) b.addEventListener('click', () => ouvrir(idee, cat)); };
   lier('findBtn'); lier('tbMore', null, 'o'); lier('gMore', null, 's'); lier('ctPrep', 'mail'); lier('secSee', 'attaque'); lier('secKnow', 'savoir'); lier('newsErr', 'erreur');
@@ -102,23 +157,31 @@ window.JG_PLUS = function (A) {
   document.documentElement.addEventListener('mouseleave', recoller); addEventListener('resize', () => { fermer(); });
 
   /* ---------- Moments de l'année, à l'heure de Paris ---------- */
-  const paris = () => { const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(x => { p[x.type] = +x.value; }); return p; };
-  const reprise = a => { const j = new Date(Date.UTC(a, 0, 1)).getUTCDay(); return 1 + ((8 - j) % 7 || 7); };
+  const { paris, reprise } = window.JG_CAL;
   const libre = () => !document.querySelector('.panel.open') && !document.body.classList.contains('term-open') && !ctxFetes.occupe() && !document.hidden;
-  const fete = a => { toast(t('voeux')(a), 6000); lesFetes().then(f => f.confettis()).catch(() => {}); leNoel().then(f => f.etincelles()).catch(() => {}); };
+  /* À minuit et le 1er janvier : le compteur passe à la nouvelle année, puis les étincelles l'écrivent */
+  const fete = a => { toast(t('voeux')(a), 6000); lesMoments().then(m => m.compteur(true)).catch(() => {}); setTimeout(() => leNoel().then(f => f.etincelles()).catch(() => {}), 5200); };
   const ranger = () => lesFetes().then(f => f.rangement(() => toast(t('feteFin'), 4000))).catch(() => {});
   function moments() {
     const p = paris();
     if (p.month === 12 && p.day === 31) { const s = 86400 - (p.hour * 3600 + p.minute * 60 + p.second); if (s < 86400) setTimeout(() => { if (libre()) { store.set('jg-voeux', String(p.year + 1)); fete(p.year + 1); } }, s * 1000 + 200); return; }
-    if (window.JG_LUNE() && store.get('jg-lune') !== String(p.year)) { if (libre()) { store.set('jg-lune', String(p.year)); toast(t('lune'), 6000); } return; }
+    if (window.JG_CAL.lune() !== null && store.get('jg-lune') !== String(p.year)) { if (libre()) { store.set('jg-lune', String(p.year)); toast(t('lune'), 6000); } return; }
     if (p.month !== 1) return; const fin = reprise(p.year);
     if (p.day < fin && store.get('jg-voeux') !== String(p.year)) { if (!libre()) return; store.set('jg-voeux', String(p.year)); if (p.day === 1) fete(p.year); else toast(t('voeux')(p.year), 5000); }
     else if (p.day >= fin && p.day < fin + 7 && store.get('jg-range') !== String(p.year) && libre()) { store.set('jg-range', String(p.year)); if (A.decor()) ranger(); }
   }
   setTimeout(() => { try { moments(); } catch (e) {} }, 3200);
-  /* Aperçus : /#voeux, /#rangement, /#petales, /#automne et /#lanternes montrent l'effet, à n'importe quelle date ; /#traineau fait passer le Père Noël (/#traineau-13 : le passage n° 13) */
-  const apercu = () => { const h = location.hash, tr = h.match(/^#traineau(?:-(\d+))?$/); if (tr) { history.replaceState(null, '', location.pathname + location.search); passage(tr[1]); return; } if (!['#voeux', '#rangement', '#petales', '#automne', '#lanternes', '#chercher', '#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) return; history.replaceState(null, '', location.pathname + location.search);
-    if (h === '#voeux') { const p = paris(); fete(p.month > 6 ? p.year + 1 : p.year); } else if (h === '#rangement') ranger(); else if (h === '#chercher') ouvrir(); else if (['#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) leNoel().then(f => { const n = { '#cheminee': 'alerte' }[h] || h.slice(1); if (n !== 'artifice') f[n](); else for (let i = 0; i < 6; i++) setTimeout(() => f.artifice(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .4)), i * 550); }).catch(() => {}); else { if (h === '#lanternes') toast(t('lune'), 6000); lesFetes().then(f => { const s = f[{ '#petales': 'petales', '#automne': 'feuilles', '#lanternes': 'lanternes' }[h]](); setTimeout(() => s.stop(), 20000); }).catch(() => {}); } };
+  { const L = window.JG_CAL.moments(); if (L.length) setTimeout(() => lesMoments().then(m => m.jour(L)).catch(() => {}), 1200); }
+  /* « En poste » : le changement s'affiche en direct pendant les 30 jours qui suivent (outils/mode-poste.py) */
+  { const d = document.documentElement.dataset.poste, p = paris(), C = window.JG_CAL; if (d && C.jour(p.year, p.month, p.day) - C.jour(+d.slice(0, 4), +d.slice(4, 6), +d.slice(6)) < 30) lesMoments().then(m => m.poste(d)).catch(() => {}); }
+  /* Terminal : « noel » dessine un sapin, seulement pendant les fêtes (et la commande apparaît alors dans « help ») */
+  const aideNoel = () => { const H = t('tHelp'); if (hiverLa() && Array.isArray(H) && !H.some(h => h[0] === 'noel')) H.push(['noel', t('noelCmd')]); }; aideNoel();
+  const commande = (nom, ligne) => { if (!/^(noel|noël|sapin|xmas|christmas)$/.test(nom) || !hiverLa()) return false; leNoel().then(f => f.arbre(ligne)).catch(() => {}); return true; };
+  /* Aperçus : /#voeux, /#rangement, /#petales, /#automne et /#lanternes montrent l'effet, à n'importe quelle date ; /#traineau fait passer le Père Noël (/#traineau-13 : le passage n° 13) ;
+     /#jour-galette, /#jour-crepe… ouvrent une scène du jour, /#jour-spring, /#jour-ete… posent un décor pendant 25 secondes */
+  const apercu = () => { const h = location.hash, tr = h.match(/^#traineau(?:-(\d+))?$/), jo = h.match(/^#jour-([a-z]+)$/); if (tr || jo) history.replaceState(null, '', location.pathname + location.search); if (tr) { passage(tr[1]); return; }
+    if (jo) { lesFetes().then(f => { if (!f.saisons.includes(jo[1])) return lesMoments().then(m => m.essai(jo[1])); const c = mk('div', 'season-fx'); c.id = 'essaiFx'; document.querySelectorAll('#essaiFx').forEach(e => e.remove()); document.body.append(c); const s = f.decor(jo[1], c); setTimeout(() => { s.stop(); c.remove(); }, 25000); }).catch(() => {}); return; } if (!['#voeux', '#rangement', '#petales', '#automne', '#lanternes', '#chercher', '#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) return; history.replaceState(null, '', location.pathname + location.search);
+    if (h === '#voeux') { const p = paris(); fete(p.month > 6 ? p.year + 1 : p.year); } else if (h === '#rangement') ranger(); else if (h === '#chercher') ouvrir(); else if (['#sapin', '#cheminee', '#bouchon', '#artifice', '#etincelles'].includes(h)) leNoel().then(f => { const n = { '#cheminee': 'alerte' }[h] || h.slice(1); if (n !== 'artifice') f[n](); else for (let i = 0; i < 6; i++) setTimeout(() => f.artifice(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .4)), i * 550); }).catch(() => {}); else { if (h === '#lanternes') toast(t('lune'), 6000); lesFetes().then(f => { const s = f.decor({ '#petales': 'spring', '#automne': 'autumn', '#lanternes': 'lunar' }[h]); setTimeout(() => s.stop(), 20000); }).catch(() => {}); } };
   setTimeout(apercu, 900); addEventListener('hashchange', apercu);
-  return { cercle, ouvrir, fiches, decor: (nomF, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f[nomF](hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, hiver, noel, langue: () => { if (atelier) atelier.langue(); } };
+  return { cercle, ouvrir, fiches, decor: (saison, hote) => { let s = null, arret = false; lesFetes().then(f => { if (!arret) s = f.decor(saison, hote); }).catch(() => {}); return { stop() { arret = true; if (s) s.stop(); }, needAsk: () => false }; }, commande, hiver, noel, langue: () => { aideNoel(); if (atelier) atelier.langue(); } };
 };
