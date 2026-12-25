@@ -12,25 +12,9 @@ window.JG_ATELIER = function (A) {
   const norme = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
   const lang = () => A.lang();
 
-  /* ---------- Petit constructeur : un texte balisé -> des éléments, avec une liste blanche de balises et d'attributs ---------- */
-  const SVG = new Set(['svg', 'path', 'rect', 'circle', 'g']), OKB = new Set(['b', 'i', 'p', 'div', 'span', 'br', 'code', 'h3', 's', 'label', 'input', 'select', 'option', 'textarea', 'button', ...SVG]);
-  const OKA = /^(class|id|for|type|value|min|max|step|placeholder|autocomplete|autocapitalize|spellcheck|maxlength|inputmode|accept|aria-[a-z]+|role|width|height|viewBox|d|x|y|rx|r|cx|cy|fill|stroke|stroke-width|lang)$/;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const brut = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[c]));
-  function aj(e, s) {
-    const pile = [e]; let i = 0, m; const re = /<(\/?)([a-zA-Z0-9]+)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*(\/?)>/g; s = String(s);
-    const txt = x => { if (x) pile[pile.length - 1].append(brut(x)); };
-    while ((m = re.exec(s))) {
-      txt(s.slice(i, m.index)); i = re.lastIndex; const [, fin, b, at, seul] = m; if (!OKB.has(b)) continue;
-      if (fin) { if (pile.length > 1) pile.pop(); continue; }
-      const n = SVG.has(b) ? document.createElementNS('http://www.w3.org/2000/svg', b) : document.createElement(b); if (b === 'button') n.type = 'button';
-      for (const [, k, v] of at.matchAll(/([a-zA-Z-]+)(?:="([^"]*)")?/g)) { if (k === 'style') n.style.cssText = v; else if (OKA.test(k)) n.setAttribute(k, brut(v || '')); }
-      pile[pile.length - 1].append(n); if (!seul && !['br', 'input'].includes(b)) pile.push(n);
-    }
-    txt(s.slice(i)); return e;
-  }
+  /* ---------- Petit constructeur commun (plus.js) : un texte balisé -> des éléments, avec une liste blanche de balises et d'attributs ---------- */
+  const { esc, balise: aj, mk } = A;
   const V = e => ({ set h(s) { e.textContent = ''; aj(e, s); } });
-  const mk = (b, c, x) => { const e = document.createElement(b); if (c) e.className = c; if (x != null) e.textContent = x; if (b === 'button') e.type = 'button'; return e; };
   const bt = (e, x, f, c = '') => { const b = mk('button', c); aj(b, x); b.addEventListener('click', () => f(b)); e.append(b); return b; };
   const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
 
@@ -48,7 +32,7 @@ window.JG_ATELIER = function (A) {
     };
     const k = {
       scene, get c() { scene(); return c; }, P,
-      later: (ms, f) => { tim.push(setTimeout(() => vit() && f(), ms)); }, every: (ms, f) => { const g = () => k.later(ms, () => { f(); g(); }); g(); },
+      actif: vit, later: (ms, f) => { tim.push(setTimeout(() => vit() && f(), ms)); }, every: (ms, f) => { const g = () => k.later(ms, () => { f(); g(); }); g(); },
       ov: (h, css = '') => { scene(); const e = mk('div'); e.style.cssText = 'position:absolute;' + css; aj(e, h); ov.append(e); return e; }, bk: (h, css) => k.ov(h, css),
       pan: h => { const e = mk('div', 'pan'); aj(e, h); zone.append(e); return e; },
       say: (x, ms) => toast(x, ms || 3000),
@@ -68,7 +52,7 @@ window.JG_ATELIER = function (A) {
   document.addEventListener('keydown', e => { if (clav && ouvert() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input,textarea,select')) clav(e); });
   const fixe = (k, f) => k.fixe(f), flou = k => k.scene(), encre = () => getComputedStyle(st).color;
   const texte = (k, x, a, b, s = 18, al = 'left') => { const c = k.c; c.fillStyle = encre(); c.font = `600 ${s}px Sora,system-ui,sans-serif`; c.textAlign = al; c.fillText(x, a, b); };
-  const juste = () => { SND.block(); vibre([18, 40, 18]); }, faux = () => { SND.wrong(); vibre(60); };
+  const juste = () => { SND.block(); vibre([18, 40, 18]); }, faux = () => { SND.wrong(); vibre(60); }, copier = x => copyText(x).then(o => { toast(t(o ? 'copied' : 'copyFail')); if (o) SND.key(); });
 
   /* ---------- Modèles ---------- */
   const pane = (k, ti, h = '') => { zone.querySelectorAll('.pan').forEach(e => e.remove()); return k.pan((ti ? `<h3>${ti}</h3>` : '') + h); };
@@ -77,13 +61,13 @@ window.JG_ATELIER = function (A) {
   const quiz = (ti, Q, opt = {}) => { if (!opt.libre) EXAM.push(...Q.map(x => [`<b>${ti}.</b> ${x[0]}`, ...x.slice(1)])); return k => { let i = 0, s = 0; const e = pane(k, ''), f = () => {
     if (i === Q.length) { V(e).h = `<h3>${ti}</h3><p class="res" role="status"><b>${s} sur ${Q.length}</b></p>`; if (opt.fin) opt.fin(k, s, e); return; }
     const [q, r, bon, ex] = Q[i]; V(e).h = `<h3>${ti}</h3><p>${Q.length > 1 ? `${i + 1}/${Q.length}. ` : ''}${q}</p>`; let vu = 0;
-    mel(r.map((x, j) => [x, j])).forEach(([x, j]) => { const b = bt(e, x, () => { if (vu) return; vu = 1; const o = j === bon; if (o) { s++; juste(); } else { faux(); e.querySelectorAll('button').forEach(z => { if (z.dataset.b) z.className = 'bon'; }); } b.className = o ? 'bon' : 'non'; const p = mk('div', 'res', (o ? 'Oui. ' : 'Pas encore. ') + ex); p.setAttribute('role', 'status'); e.append(p); bt(e, i + 1 < Q.length ? 'Suite' : 'Résultat', () => { i++; f(); }, 'suite').focus({ preventScroll: true }); p.scrollIntoView({ block: 'nearest' }); }); if (j === bon) b.dataset.b = '1'; }); }; f(); }; };
+    (opt.fixe ? x => x : mel)(r.map((x, j) => [x, j])).forEach(([x, j]) => { const b = bt(e, x, () => { if (vu) return; vu = 1; const o = j === bon; if (o) { s++; juste(); } else { faux(); e.querySelectorAll('button').forEach(z => { if (z.dataset.b) z.className = 'bon'; }); } b.className = o ? 'bon' : 'non'; const p = mk('div', 'res', (o ? 'Oui. ' : 'Pas encore. ') + ex); p.setAttribute('role', 'status'); e.append(p); bt(e, i + 1 < Q.length ? 'Suite' : 'Résultat', () => { i++; f(); }, 'suite').focus({ preventScroll: true }); p.scrollIntoView({ block: 'nearest' }); }); if (j === bon) b.dataset.b = '1'; }); }; f(); }; };
   const ordre = (ti, L, ex, fin) => k => { let n = 0; const e = pane(k, ti, '<p>Touchez dans le bon ordre.</p>'); mel(L).forEach(x => { const b = bt(e, x, () => { if (b.className === 'bon') return; if (x === L[n]) { b.className = 'bon'; b.textContent = `${++n}. ${x}`; SND.key(); if (n === L.length) { juste(); const p = mk('div', 'res', 'Dans le bon ordre ! ' + (ex || '')); p.setAttribute('role', 'status'); e.append(p); if (fin) fin(e); p.scrollIntoView({ block: 'nearest' }); } } else { b.className = 'non'; faux(); k.later(450, () => { b.className = ''; }); } }); }); };
   const paires = (ti, L) => k => { const e = pane(k, ti, '<p>Touchez un mot, puis son usage.</p><div class="g deux"></div>'), g = e.querySelector('.g'), X = mel(L), B = mel(L); let a = null, n = 0; X.forEach((x, i) => { bt(g, x[0], b => { g.querySelectorAll('.o').forEach(z => z.classList.remove('o')); b.className = 'o'; a = [x, b]; }); bt(g, B[i][1], b => { if (!a) { toast('Touchez d’abord un mot à gauche'); return; } if (a[0] === B[i]) { a[1].className = b.className = 'bon'; a[1].disabled = b.disabled = true; a = null; juste(); if (++n === L.length) toast('Tout est relié !', 2500); } else { b.className = 'non'; faux(); k.later(400, () => { b.className = ''; }); } }); }); };
   /* Calculatrice : champs [nom, valeur ou liste, type, min, max] -> résultat balisé */
   let nid = 0;
   const calc = (ti, F, fn) => k => { const id = 'atf' + ++nid + '-', e = pane(k, ti, F.map((f, i) => `<label for="${id + i}">${f[0]}</label>` + (Array.isArray(f[1]) ? `<select id="${id + i}">${f[1].map(o => `<option>${o}</option>`).join('')}</select>` : f[2] === 'zone' ? `<textarea id="${id + i}" spellcheck="false">${esc(f[1])}</textarea>` : `<input id="${id + i}" type="${f[2] || 'text'}" value="${esc(f[1])}" autocomplete="off" autocapitalize="off" spellcheck="false">`)).join('') + '<div class="res" role="status" aria-live="polite"></div>'), I = [...e.querySelectorAll('input,select,textarea')]; let n = 0;
-    const g = async () => { const moi = ++n; let r; try { if (I.some(x => x.type === 'number' && x.value === '')) throw 0; r = await fn(...I.map(x => x.type === 'number' ? +x.value : x.value)); } catch (x) { r = 'Vérifiez la saisie.'; } if (moi === n) V(e.querySelector('.res')).h = r; }; e.addEventListener('input', g); g(); bt(e, 'Copier le résultat', () => copyText(e.querySelector('.res').textContent).then(o => { toast(t(o ? 'copied' : 'copyFail')); if (o) SND.key(); })); };
+    const g = async () => { const moi = ++n; let r; try { if (I.some(x => x.type === 'number' && x.value === '')) throw 0; r = await fn(...I.map(x => x.type === 'number' ? +x.value : x.value)); } catch (x) { r = 'Vérifiez la saisie.'; } if (moi === n) V(e.querySelector('.res')).h = r; }; e.addEventListener('input', g); g(); bt(e, 'Copier le résultat', () => copier(e.querySelector('.res').textContent)); return e; };
   const liste = (ti, L, ph) => k => { const e = pane(k, ti, `<input id="atl${++nid}" type="search" placeholder="${ph}" aria-label="Chercher" autocomplete="off" autocapitalize="off" spellcheck="false"><div aria-live="polite"></div>`), z = e.querySelector('div'), i = e.querySelector('input'), f = () => { const v = norme(i.value).split(/\s+/).filter(Boolean), r = L.filter(l => { const h = norme(l.join(' ')); return v.every(x => h.includes(x)); }); V(z).h = r.map(l => `<div class="rg"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></div>`).join('') || '<p>Rien trouvé.</p>'; }; i.addEventListener('input', f); f(); };
   const cartes = (ti, L0) => k => { const L = mel(L0); let i = 0, v = 0; const e = pane(k, ti, '<p aria-live="polite"></p>'), c = bt(e, '', () => { v ^= 1; f(); }, 'carte'), g = mk('div', 'g deux'), f = () => { c.textContent = L[i][v]; c.classList.toggle('bon', !!v); e.querySelector('p').textContent = `${i + 1} sur ${L.length}. Touchez la carte pour la retourner.`; }; e.append(g); bt(g, 'Précédente', () => { i = (i + L.length - 1) % L.length; v = 0; f(); }); bt(g, 'Suivante', () => { i = (i + 1) % L.length; v = 0; f(); }); f(); };
   const grille = (k, ti, n, m, f, h = 44) => { const e = pane(k, ti, `<div class="g" style="--n:${n}"></div><p class="gp" aria-live="polite"></p>`), g = e.querySelector('.g'), B = Array.from({ length: m }, (_, i) => bt(g, '', b => f(i, b))); B.forEach(b => { b.style.minHeight = h + 'px'; }); return { e, B, p: x => { V(e.querySelector('.gp')).h = x; } }; };
@@ -246,14 +230,16 @@ window.JG_ATELIER = function (A) {
   ];
   /* ================= Fenêtre : recherche, favoris, puis la vue d'une idée ================= */
   const LANGS = ['fr', 'en', 'zh-Hans', 'zh-Hant', 'yue', 'ko'], UI = {
-    fr: { tout: 'Tout', fav: 'Favoris', f: 'Fêtes', m: 'Pratique', o: 'Outils', s: 'Simulations', j: 'Mini-jeux', site: 'Sur ce site', cmd: 'Commandes', mot: 'Jargon', ph: 'dns, imprimante, contact, jeu…', lbl: 'Chercher sur tout le site', n: n => `${n} résultat${n > 1 ? 's' : ''}`, rien: 'Rien trouvé. Essayez un autre mot.', nofav: 'Aucun favori. Touchez une étoile pour garder un outil ou une commande ici.', plus: 'Ajouter aux favoris', moins: 'Retirer des favoris', ret: '‹ Retour', enc: 'Recommencer', cop: 'Copier', note: '', rep: 'Reprendre', recent: 'Votre dernier passage' },
-    en: { tout: 'All', fav: 'Favourites', f: 'Festive', m: 'Practical', o: 'Tools', s: 'Simulations', j: 'Mini-games', site: 'On this site', cmd: 'Commands', mot: 'Jargon', ph: 'dns, printer, contact, game…', lbl: 'Search the whole site', n: n => `${n} result${n > 1 ? 's' : ''}`, rien: 'Nothing found. Try another word.', nofav: 'No favourites yet. Tap a star to keep a tool or a command here.', plus: 'Add to favourites', moins: 'Remove from favourites', ret: '‹ Back', enc: 'Restart', cop: 'Copy', note: 'This content is in French.', rep: 'Resume', recent: 'Your last visit' },
-    'zh-Hans': { tout: '全部', fav: '收藏', f: '节日', m: '实用', o: '工具', s: '模拟', j: '小游戏', site: '本站内容', cmd: '命令', mot: '术语', ph: 'dns、打印机、联系、游戏…', lbl: '搜索整个网站', n: n => `${n} 个结果`, rien: '没有找到，请换个词试试。', nofav: '还没有收藏。点一下星号，就能把工具或命令留在这里。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新开始', cop: '复制', note: '此内容为法语。', rep: '继续', recent: '您上次的内容' },
-    'zh-Hant': { tout: '全部', fav: '收藏', f: '節日', m: '實用', o: '工具', s: '模擬', j: '小遊戲', site: '本站內容', cmd: '指令', mot: '術語', ph: 'dns、印表機、聯絡、遊戲…', lbl: '搜尋整個網站', n: n => `${n} 個結果`, rien: '沒有找到，請換個詞試試。', nofav: '還沒有收藏。點一下星號，就能把工具或指令留在這裡。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新開始', cop: '複製', note: '此內容為法文。', rep: '繼續', recent: '您上次的內容' },
-    yue: { tout: '全部', fav: '收藏', f: '節日', m: '實用', o: '工具', s: '模擬', j: '小遊戲', site: '本站內容', cmd: '指令', mot: '術語', ph: 'dns、打印機、聯絡、遊戲…', lbl: '搜尋成個網站', n: n => `${n} 個結果`, rien: '搵唔到，試下第二個詞。', nofav: '未有收藏。撳一下星號，就可以將工具或者指令留喺度。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新開始', cop: '複製', note: '呢部分內容係法文。', rep: '繼續', recent: '你上次睇嘅內容' },
-    ko: { tout: '전체', fav: '즐겨찾기', f: '연말연시', m: '실용', o: '도구', s: '시뮬레이션', j: '미니게임', site: '이 사이트', cmd: '명령어', mot: '용어', ph: 'dns, 프린터, 연락, 게임…', lbl: '사이트 전체 검색', n: n => `결과 ${n}개`, rien: '결과가 없습니다. 다른 단어로 검색해 보세요.', nofav: '즐겨찾기가 없습니다. 별표를 누르면 도구나 명령어를 여기에 보관합니다.', plus: '즐겨찾기에 추가', moins: '즐겨찾기에서 제거', ret: '‹ 뒤로', enc: '다시 시작', cop: '복사', note: '이 내용은 프랑스어로 되어 있습니다.', rep: '이어서 하기', recent: '지난번에 본 내용' }
+    fr: { tout: 'Tout', fav: 'Favoris', f: 'Fêtes', m: 'Pratique', o: 'Outils', s: 'Simulations', q: 'S’entraîner', j: 'Mini-jeux', site: 'Sur ce site', cmd: 'Commandes', mot: 'Jargon', ph: 'dns, imprimante, contact, jeu…', lbl: 'Chercher sur tout le site', n: n => `${n} résultat${n > 1 ? 's' : ''}`, rien: 'Rien trouvé. Essayez un autre mot.', nofav: 'Aucun favori. Touchez une étoile pour garder un outil ou une commande ici.', plus: 'Ajouter aux favoris', moins: 'Retirer des favoris', ret: '‹ Retour', enc: 'Recommencer', cop: 'Copier', note: '', rep: 'Reprendre', recent: 'Votre dernier passage' },
+    en: { tout: 'All', fav: 'Favourites', f: 'Festive', m: 'Practical', o: 'Tools', s: 'Simulations', q: 'Practice', j: 'Mini-games', site: 'On this site', cmd: 'Commands', mot: 'Jargon', ph: 'dns, printer, contact, game…', lbl: 'Search the whole site', n: n => `${n} result${n > 1 ? 's' : ''}`, rien: 'Nothing found. Try another word.', nofav: 'No favourites yet. Tap a star to keep a tool or a command here.', plus: 'Add to favourites', moins: 'Remove from favourites', ret: '‹ Back', enc: 'Restart', cop: 'Copy', note: 'This content is in French.', rep: 'Resume', recent: 'Your last visit' },
+    'zh-Hans': { tout: '全部', fav: '收藏', f: '节日', m: '实用', o: '工具', s: '模拟', q: '练习', j: '小游戏', site: '本站内容', cmd: '命令', mot: '术语', ph: 'dns、打印机、联系、游戏…', lbl: '搜索整个网站', n: n => `${n} 个结果`, rien: '没有找到，请换个词试试。', nofav: '还没有收藏。点一下星号，就能把工具或命令留在这里。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新开始', cop: '复制', note: '此内容为法语。', rep: '继续', recent: '您上次的内容' },
+    'zh-Hant': { tout: '全部', fav: '收藏', f: '節日', m: '實用', o: '工具', s: '模擬', q: '練習', j: '小遊戲', site: '本站內容', cmd: '指令', mot: '術語', ph: 'dns、印表機、聯絡、遊戲…', lbl: '搜尋整個網站', n: n => `${n} 個結果`, rien: '沒有找到，請換個詞試試。', nofav: '還沒有收藏。點一下星號，就能把工具或指令留在這裡。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新開始', cop: '複製', note: '此內容為法文。', rep: '繼續', recent: '您上次的內容' },
+    yue: { tout: '全部', fav: '收藏', f: '節日', m: '實用', o: '工具', s: '模擬', q: '練習', j: '小遊戲', site: '本站內容', cmd: '指令', mot: '術語', ph: 'dns、打印機、聯絡、遊戲…', lbl: '搜尋成個網站', n: n => `${n} 個結果`, rien: '搵唔到，試下第二個詞。', nofav: '未有收藏。撳一下星號，就可以將工具或者指令留喺度。', plus: '加入收藏', moins: '取消收藏', ret: '‹ 返回', enc: '重新開始', cop: '複製', note: '呢部分內容係法文。', rep: '繼續', recent: '你上次睇嘅內容' },
+    ko: { tout: '전체', fav: '즐겨찾기', f: '특별한 날', m: '실용', o: '도구', s: '시뮬레이션', q: '연습', j: '미니게임', site: '이 사이트', cmd: '명령어', mot: '용어', ph: 'dns, 프린터, 연락, 게임…', lbl: '사이트 전체 검색', n: n => `결과 ${n}개`, rien: '결과가 없습니다. 다른 단어로 검색해 보세요.', nofav: '즐겨찾기가 없습니다. 별표를 누르면 도구나 명령어를 여기에 보관합니다.', plus: '즐겨찾기에 추가', moins: '즐겨찾기에서 제거', ret: '‹ 뒤로', enc: '다시 시작', cop: '복사', note: '이 내용은 프랑스어로 되어 있습니다.', rep: '이어서 하기', recent: '지난번에 본 내용' }
   };
-  const u = () => UI[lang()] || UI.fr, li = () => Math.max(0, LANGS.indexOf(lang())), CATS = ['tout', 'fav', 'm', 'o', 's', 'j'], RAYONS = ['m', 'o', 's', 'j'];
+  const u = () => UI[lang()] || UI.fr, li = () => Math.max(0, LANGS.indexOf(lang())), CATS = ['tout', 'fav', 'm', 'o', 's', 'q', 'j'], RAYONS = ['m', 'o', 's', 'q', 'j'];
+  /* Lot 120 : l'assistant d'appel, les mises en situation et les dix séries (metier.js) */
+  if (A.metier) try { const M = A.metier({ pane, bt, V, quiz, calc, mel, plur, nb, norme, esc, mk, juste, faux, copier, A }); IDEES.unshift(...M.filter(d => d[1] !== 'm')); IDEES.push(...M.filter(d => d[1] === 'm')); } catch (e) {}
   /* pendant les fêtes : un rayon de plus, en premier */
   if (A.fetes) try { IDEES.unshift(...A.fetes({ dim: () => [W, H], encre, plur, pane, bt, V, juste, faux, touches: f => { clav = f; } })); CATS.splice(2, 0, 'f'); RAYONS.unshift('f'); } catch (e) {}
   const titre = d => d[2].split('|')[li()] || d[2].split('|')[0];
@@ -282,6 +268,8 @@ window.JG_ATELIER = function (A) {
     const bloc = (n, L) => { if (!L.length) return; res.append(mk('h3', '', n), ...L); };
     function dessine() {
       res.textContent = ''; const M = norme(q).split(/\s+/).filter(Boolean), ok = s => { const h = norme(s); return M.every(m => h.includes(m)); }; let n = 0;
+      /* les moments du jour (moments.js) : seulement à leur date */
+      if (cat === 'tout' || cat === 'f') { const J = A.moments().filter(x => ok(x[2])); bloc(U.f, J.map(([, ic, x, f]) => ligneS(`${ic} ${x}`, () => { closePanels(); setTimeout(f, 60); }))); if (M.length) n += J.length; }
       if (!M.length && cat === 'tout') { const d = IDEES.find(x => x[0] === store.get('jg-at-dernier')); if (d) { const b = mk('button', 'btn-ghost at-rep', `${U.rep} : ${titre(d)}`); b.addEventListener('click', () => vue(d[0])); res.append(b); } }
       const I = IDEES.filter(d => (cat === 'tout' || (cat === 'fav' ? fav.has(d[0]) : d[1] === cat)) && ok(`${d[2]} ${d[3]} ${d[5] || ''} ${u()[d[1]]}`));
       if (M.length && cat === 'tout') { const S = reste().filter(x => ok(x[0])); bloc(U.site, S.map(x => ligneS(x[0], x[2]))); n += S.length; }
