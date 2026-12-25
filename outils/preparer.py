@@ -31,11 +31,12 @@ else:
 
 # Navigateurs visés : la syntaxe et les styles sont adaptés à ces versions et à toutes les suivantes
 CIBLES = 'chrome87,edge88,firefox78,safari14,ios14'
+# « destructuring » : ces navigateurs la comprennent, mais esbuild récent (0.28) croit que Safari 14 ne la connaît pas et refuse le fichier
 esbuild = shutil.which('esbuild')
 if esbuild:
     for f in sorted((DIST / 'assets').rglob('*')):
         if f.suffix in ('.js', '.css') and f.name != 'status.js':
-            subprocess.run([esbuild, str(f), '--minify', '--charset=utf8', '--target=' + CIBLES, '--legal-comments=none',
+            subprocess.run([esbuild, str(f), '--minify', '--charset=utf8', '--target=' + CIBLES, '--supported:destructuring=true', '--legal-comments=none',
                             '--log-level=warning', '--outfile=' + str(f), '--allow-overwrite'], check=True)
     print('Fichiers minifiés avec esbuild')
 else:

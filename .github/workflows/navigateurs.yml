@@ -47,7 +47,7 @@ jobs:
 
       - name: Préparer la version en ligne
         run: |
-          npm install --no-save --no-audit --no-fund esbuild@0.25.10
+          npm install --no-save --no-audit --no-fund esbuild@0.28.2
           export PATH="$PWD/node_modules/.bin:$PATH"
           python3 outils/preparer.py
 

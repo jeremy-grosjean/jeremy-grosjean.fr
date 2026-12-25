@@ -855,10 +855,10 @@ with sync_playwright() as p:
     pg.mouse.move(3, 3); pg.wait_for_timeout(2200)
     pg.mouse.move(bb[0] + bb[2] * .9, bb[1] - 4); pg.mouse.move(bb[0] + bb[2] * .7, bb[1] - 4, steps=6); n2 = pg.evaluate("NT.state()"); pg.mouse.move(3, 3)
     if not (n2['bits'] > 0 and n2['wind'] < 0): erreurs.append(f'neige discrète : balayée vers la gauche, elle ne part pas à gauche {n2}')
-    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:45,gamma:60}))")
+    pg.evaluate("window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:45,gamma:60}))")
     try: attendre("NT.state().right < 3 && NT.state().gx > .4", 30); verse = True
     except Exception: verse = False
-    pg.evaluate("window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:80,gamma:0}))"); attendre("NT.state().max > 4", 60)
+    pg.evaluate("window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:80,gamma:0}))"); attendre("NT.state().max > 4", 60)
     pg.evaluate("document.querySelector('.bootlog').click()")
     try: attendre("NT.state().max < 1", 20); fond = True
     except Exception: fond = False
@@ -870,7 +870,7 @@ with sync_playwright() as p:
     large = pg.evaluate("(()=>{const c=[...document.querySelectorAll('.neige-pile')].pop();c.style.left=(innerWidth-40)+'px';return document.documentElement.scrollWidth-innerWidth})()")
     if large > 0: erreurs.append(f'neige discrète : la page déborde de {large} px quand la toile est mal placée')
     # Téléphone presque à plat, à peine penché : la congère reste (elle se vidait sans fin sur iPhone)
-    pg.evaluate("window.__plat=setInterval(()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:5,gamma:12})),50)")
+    pg.evaluate("window.__plat=setInterval(()=>dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:5,gamma:12})),50)")
     try: attendre("NT.state().max > 9", 60)
     except Exception: erreurs.append('neige discrète : la congère se vide quand le téléphone est posé à plat')
     pg.evaluate("clearInterval(window.__plat)")
@@ -891,7 +891,7 @@ with sync_playwright() as p:
     ch = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); ph = ch.new_page(); ph.on('pageerror', lambda e: erreurs.append(f'hiver : {e}'))
     ph.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}});window.JG_TRAINEAU=()=>({ronde:()=>({stop(){}}),passe(){}})")  # sans le traîneau, qui ferait tomber sa propre neige
     ph.goto(BASE + '/'); ph.wait_for_timeout(9000); etat = lambda: ph.evaluate("NT.state()"); e0 = etat()
-    incline = lambda a: ph.evaluate("a=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:50,gamma:a}))", a)
+    incline = lambda a: ph.evaluate("a=>dispatchEvent(Object.assign(new Event('deviceorientation'),{alpha:0,beta:50,gamma:a}))", a)
     def attendre(cond, s):
         fin = time.time() + s
         while time.time() < fin:

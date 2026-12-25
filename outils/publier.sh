@@ -58,6 +58,9 @@ elif command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1
   else
     printf '%s! node absent : vérifications locales sautées (GitHub les fait quand même).%s\n' "$JAUNE" "$FIN"
   fi
+  # b2) Répétition de la préparation avec les outils de CET ordinateur : une erreur se voit tout de suite, avant l'attente de GitHub
+  if python3 "$ICI/preparer.py" > /tmp/jg-prep.txt 2>&1; then printf '%s✓%s Préparation essayée avec succès sur cet ordinateur\n' "$VERT" "$FIN"
+  else tail -n 8 /tmp/jg-prep.txt; arret "La préparation du site échoue sur cet ordinateur : rien n'a été envoyé."; fi
   # c) La vérification GitHub de ce commit est-elle verte ? (lecture publique, sans identifiant)
   SHA="$(git -C "$DEPOT" rev-parse HEAD)"
   git -C "$DEPOT" fetch -q 2>/dev/null
