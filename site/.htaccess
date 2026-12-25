@@ -4,6 +4,8 @@ Options -Indexes
 ServerSignature Off
 AddDefaultCharset utf-8
 AddType "text/plain; charset=utf-8" .txt
+AddType text/javascript .js
+AddType text/css .css
 AddType image/svg+xml .svg
 AddType image/x-icon .ico
 AddType application/manifest+json .webmanifest
@@ -11,6 +13,8 @@ AddType "text/vcard; charset=utf-8" .vcf
 AddType font/woff .woff
 AddType font/woff2 .woff2
 AddType image/webp .webp
+# Accents corrects partout, même quand un fichier est ouvert seul ou par le mode hors ligne
+AddCharset utf-8 .js .css .svg .webmanifest
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
 

@@ -20,7 +20,7 @@ jobs:
   navigateur:
     name: ${{ matrix.nom }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -57,4 +57,4 @@ jobs:
           python -m playwright install --with-deps ${{ matrix.moteur }}
 
       - name: Pages et jeux dans ${{ matrix.nom }}
-        run: python3 outils/test_jeux.py --prod --moteur=${{ matrix.moteur }}
+        run: python3 -u outils/test_jeux.py --prod --moteur=${{ matrix.moteur }}

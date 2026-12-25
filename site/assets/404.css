@@ -51,3 +51,7 @@ body { background: radial-gradient(1200px 700px at 50% 30%, var(--bg-1), var(--b
 .term { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }
 /* Écran court (téléphone, horizontale) : le haut de la page (logo, « 404 ») n'est plus coupé ; la page défile au lieu de déborder des deux côtés */
 body { height: auto; min-height: 100%; }
+/* Compatibilité : pas de texte regrossi à l'horizontale, encoche, barre d'adresse mobile, contraste élevé de Windows */
+html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-height: 100vh; min-height: 100dvh; padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+@media (forced-colors: active) { .btn, .term, .game, section, .g-opts button { border: 1px solid ButtonBorder; } :focus-visible { outline: 3px solid Highlight !important; } }
