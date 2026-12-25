@@ -124,7 +124,7 @@ window.JG_MOMENTS = function (A) {
   document.addEventListener('keydown', e => { if (touches && ouvert() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input, textarea')) touches(e); });
   { let l = innerWidth, h = innerHeight, t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (cours && ouvert() && (innerWidth !== l || Math.abs(innerHeight - h) > 160)) lance(cours); l = innerWidth; h = innerHeight; }, 250); }); }
   function ouvre(id) {
-    if (id === 'reflexe') { A.atelier('reflexes31'); return; } if (!SCENES[id]) return;
+    $('toast').classList.remove('show'); if (id === 'reflexe') { A.atelier('reflexes31'); return; } if (!SCENES[id]) return;
     vus.add(id); pastille(); cours = id; $('jourPanel').dataset.s = id; const X = tx(id); $('jourTitle').textContent = typeof X.t === 'function' ? X.t(anniversaire()) : X.t; $('jourAide').textContent = X.a; A.openPanel('jourPanel'); lance(id);
   }
   function lance(id) {

@@ -4,7 +4,7 @@
    Fichiers versionnés (?v=…) : copie locale d'abord, gardée seulement si son contenu correspond à son empreinte.
    Aucune donnée personnelle n'est stockée. */
 'use strict';
-const VERSION = 'cea2c277943d';
+const VERSION = 'e5c15162651f';
 const CACHE = 'jg-' + VERSION;
 const PRECACHE = ["/", "/mentions-legales.html", "/accessibilite.html", "/404.html", "/favicon.ico?v=207d79eba8", "/favicon.svg?v=3b2a8a60bb", "/apple-touch-icon.png?v=8f2070778e", "/site.webmanifest?v=f3b98af3eb", "/assets/fonts/sora.woff2?v=44c784d8e4", "/assets/depart.js?v=97201a381b", "/assets/app.css?v=6b8dbbf097", "/assets/i18n.js?v=6bfac1840d", "/assets/labs.js?v=20998f7cc8", "/assets/labs2.js?v=71b7a50b1e", "/assets/labs3.js?v=f30826f6e3", "/assets/labs4.js?v=adaf99e57b", "/assets/labs5.js?v=60720498d6", "/assets/labs6.js?v=7681b4e019", "/assets/labs7.js?v=1e1cde9f5f", "/assets/labs8.js?v=3d29f9578e", "/assets/labs9.js?v=a3c4788b31", "/assets/neige.js?v=024e700812", "/assets/plus.js?v=4ebad26aac", "/assets/news.js?v=5b80be41d3", "/assets/app.js?v=35f5b966fc", "/assets/status.js", "/assets/jg.webp?v=e6d93e3817", "/assets/metier.js?v=872c72cf3c", "/assets/atelier.js?v=a10f18481c", "/assets/fiches.js?v=216b4312e3", "/qr.svg?v=01808b37a7", "/assets/traineau.js?v=3b71b38290", "/assets/noel.js?v=453a97e3a4", "/assets/fetes.js?v=f9b5993f89", "/assets/hiver.js?v=8e9b0074f2", "/qr-contact.svg?v=149e618002", "/assets/legal.css?v=f9df81d693", "/assets/legal.js?v=e7f63e2a55", "/assets/a11y.js?v=c7a891bfeb", "/assets/404.css?v=ece785718c", "/assets/404.js?v=314ec3e13b", "/icon-192.png"];
 const LANGUES = [];

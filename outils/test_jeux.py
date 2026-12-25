@@ -902,11 +902,11 @@ with sync_playwright() as p:
         pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()"); pg.wait_for_timeout(600)
         term[cmd] = pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 10, 'os': 4, 'cmds': 265, 'total': True, 'admin': True, 'deborde': 0, 'dns': True, 'mots': True, 'vide': True, 'esc': True, 'memo': '3', 'osmemo': '3'}
+    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 16, 'os': 4, 'cmds': 265, 'total': True, 'admin': True, 'deborde': 0, 'dns': True, 'mots': True, 'vide': True, 'esc': True, 'memo': '3', 'osmemo': '3'}
     if any(r92.get(k) != v for k, v in attendu.items()) or not all(all(v) for v in jeux92.values()) or not all(term.values()):
         erreurs.append(f'lot 92 : boîte à outils {r92}, mises en situation {jeux92}, terminal {term}')
     else:
-        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 10 fiches, 265 commandes dans 4 systèmes, recherche, repère Admin) et 4 mises en situation jouables, aussi depuis le terminal')
+        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 16 fiches, 265 commandes dans 4 systèmes, recherche, repère Admin) et 4 mises en situation jouables, aussi depuis le terminal')
     # Lot 118 : « Une compétence, une preuve » et 6 fiches de dépannage à envoyer, dans les 6 langues, avec l'adresse directe /#panne-…
     mauvais = []
     for lg in ('en', 'zh-Hans', 'zh-Hant', 'yue', 'ko', 'fr'):
@@ -1173,11 +1173,12 @@ with sync_playwright() as p:
     if ecart < 2 or abs(r1 - r0[2]) > 1.5 or apres != [0, 'Jérémy Grosjean']: erreurs.append(f'lettres du nom : {ecart} écartées, largeur {r0[2]} puis {r1}, après {apres}')
     pn.close()
     for ancre in ('#voeux', '#petales', '#rangement', '#automne', '#lanternes'):
-        pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900)
-        if not pa.evaluate("document.querySelectorAll('.fete-toile').length"): erreurs.append(f'{ancre} : aucun effet')
+        pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900); fin = time.time() + 6; effet = lambda: pa.evaluate("document.querySelectorAll('.fete-toile, .mo-compteur').length")
+        while not effet() and time.time() < fin: pa.wait_for_timeout(150)
+        if not effet(): erreurs.append(f'{ancre} : aucun effet')
     pa.close()
-    # Dates : vœux du 1er au 3 janvier 2027, rangement le 4, pétales le 20 mars, plus rien le 1er février
-    for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', ''), ('2027-02-06T10:00:00Z', 'lunar'), ('2027-02-14T10:00:00Z', ''), ('2027-10-05T10:00:00Z', 'autumn'), ('2027-10-31T10:00:00Z', 'halloween'), ('2027-12-01T10:00:00Z', 'winter')):
+    # Dates : vœux du 1er au 3 janvier 2027, rangement le 4, pétales le 20 mars, plus rien le 1er février ni en juin
+    for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', ''), ('2027-02-06T10:00:00Z', 'lunar'), ('2027-02-14T10:00:00Z', 'valentine'), ('2027-06-08T10:00:00Z', ''), ('2027-10-05T10:00:00Z', 'autumn'), ('2027-10-31T10:00:00Z', 'halloween'), ('2027-12-01T10:00:00Z', 'winter')):
         cd = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR'); pd = cd.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dates : {e}'))
         pd.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
         pd.goto(BASE + '/'); pd.wait_for_timeout(5200)
@@ -1198,8 +1199,9 @@ with sync_playwright() as p:
     c1, p1 = le('2027-06-08T10:00:00Z'); p1.goto(BASE + '/'); p1.wait_for_timeout(2600)
     if p1.evaluate("!!document.querySelector('.fete-pin') || typeof JG_MOMENTS !== 'undefined' || typeof JG_METIER !== 'undefined' || typeof JG_SERIES !== 'undefined'"): erreurs.append('lot 120 : un jour ordinaire, rien ne doit être chargé ni affiché')
     def scene(nom):
-        p1.evaluate("n => { location.hash = '#jour-' + n; }", nom); fin = time.time() + 12
+        p1.evaluate("n => { document.getElementById('toast').classList.add('show'); location.hash = '#jour-' + n; }", nom); fin = time.time() + 12
         while time.time() < fin and p1.evaluate("n => !document.getElementById('jourPanel').classList.contains('open') || document.getElementById('jourPanel').dataset.s !== n", nom): p1.wait_for_timeout(80)
+        if p1.evaluate("document.getElementById('toast').classList.contains('show')"): erreurs.append(f'scène « {nom} » : le message du bas couvre son titre')
         p1.wait_for_timeout(350)
     def jusqua(cond, s=8):
         fin = time.time() + s
