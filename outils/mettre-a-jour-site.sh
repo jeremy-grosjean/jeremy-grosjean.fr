@@ -49,13 +49,13 @@ else
 fi
 
 # 2. Décompresser dans un dossier temporaire et vérifier -----------------------
-TMP="$(mktemp -d)"
-CP="$TMP/ctl"
+TMP="$(mktemp -d)"; SESSION=""
 nettoyer() {
-  ssh -o ControlPath="$CP" -O exit "$UTILISATEUR@$HOTE" >/dev/null 2>&1
+  if [ -n "$SESSION" ]; then exec 9>&-; kill "$SESSION" 2>/dev/null; wait "$SESSION" 2>/dev/null; [ ! -t 0 ] || stty echo; fi
   rm -rf "$TMP"
 }
 trap nettoyer EXIT
+trap 'printf "\n"; stop "Interrompu. Si l'"'"'envoi avait commencé, relance la même commande pour le terminer."' INT
 unzip -q -o "$ZIP" -d "$TMP/site" || stop "Le zip est illisible."
 # Droits standard d'un site : lecture pour tous, écriture pour le propriétaire seulement (644 / 755)
 chmod -R u=rwX,go=rX "$TMP/site"
@@ -172,15 +172,26 @@ ecrire_status
 ok "Supervision : HTTPS $HTTPS_CODE · certificat $( [ "$TLS_DAYS" = null ] && echo "?" || echo "$TLS_DAYS j") · MX $( [ -n "$MX_JSON" ] && echo OK || echo '?') · DMARC $( [ -n "$DMARC" ] && echo OK || echo '?') · DNSSEC $DNSSEC · CAA $( [ -n "$CAA" ] && echo OK || echo '?')$( [ "$UPTIME30" != null ] && echo " · disponibilité 30 j $UPTIME30 %")"
 
 # 3. Envoi par SFTP (le mot de passe est demandé ici) --------------------------
-SSHOPTS=(-o ControlMaster=auto -o ControlPath="$CP" -o ControlPersist=300 -o ConnectTimeout=15)
-# Étapes suivantes par la même connexion : le mot de passe n'est jamais redemandé
-encore() { sftp "${SSHOPTS[@]}" -o BatchMode=yes -q "$UTILISATEUR@$HOTE"; }
+# Une seule session, ouverte ici et gardée jusqu'à la fin : l'hébergeur coupe la connexion dès qu'une session se termine, et la suivante
+# redemanderait le mot de passe. Les ordres passent par un tube ; après chaque lot, « lpwd » ne répond que lorsque tout ce qui précède est fait.
+TUBE="$TMP/tube"; REPONSES="$TMP/reponses.txt"; : > "$TMP/lots"; : > "$REPONSES"; mkfifo "$TUBE"
+ordres() {  # lit des ordres SFTP et attend leur exécution. Avec un nombre : affiche l'avancement de l'envoi. Échoue si la connexion est coupée.
+  local lot; echo lot >> "$TMP/lots"; lot="$(wc -l < "$TMP/lots" | tr -d ' ')"; { cat; echo lpwd; } > "$TMP/lot.$lot"
+  cat "$TMP/lot.$lot" >&9 2>/dev/null &
+  while [ "$(grep -c '^Local working directory' "$REPONSES")" -lt "$lot" ]; do
+    kill -0 "$SESSION" 2>/dev/null || return 1
+    [ -z "${1:-}" ] || printf '\r  Envoi : %d/%d' "$(grep -c 'put "' "$REPONSES")" "$1"
+    sleep .3
+  done
+}
 printf '\n'
 info "Connexion à $HOTE (mot de passe FTP demandé, rien ne s'affiche pendant la saisie)"
-printf 'ls -1 www\nls -1 www/assets\nls -1 www/assets/l\nls -1 www/assets/fonts\n' | sftp "${SSHOPTS[@]}" -q "$UTILISATEUR@$HOTE" > "$TMP/serveur.txt" 2>"$TMP/sftp.txt" \
-  || { cat "$TMP/sftp.txt"; stop "Connexion impossible (mot de passe ou réseau). Rien n'a été envoyé."; }
+sftp -q -o ConnectTimeout=15 -o ServerAliveInterval=15 "$UTILISATEUR@$HOTE" < "$TUBE" > "$REPONSES" 2> "$TMP/sftp.txt" &
+SESSION=$!; exec 9> "$TUBE"
+printf 'ls -1 www\nls -1 www/assets\nls -1 www/assets/l\nls -1 www/assets/fonts\n' > "$TMP/liste"
+ordres < "$TMP/liste" || { cat "$TMP/sftp.txt"; stop "Connexion impossible (mot de passe ou réseau). Rien n'a été envoyé."; }
 # Ce qui est sur le serveur et n'existe pas dans la nouvelle version : restes des anciennes mises en ligne
-grep -E '^www/(assets/)?((l|fonts)/)?[A-Za-z0-9._-]+$' "$TMP/serveur.txt" | sed 's|^www/||' | sort -u | while IFS= read -r f; do [ -e "$TMP/site/$f" ] || printf '%s\n' "$f"; done > "$TMP/restes.txt"
+grep -E '^www/(assets/)?((l|fonts)/)?[A-Za-z0-9._-]+$' "$REPONSES" | sed 's|^www/||' | sort -u | while IFS= read -r f; do [ -e "$TMP/site/$f" ] || printf '%s\n' "$f"; done > "$TMP/restes.txt"
 
 # Ordre d'envoi : d'abord les fichiers, puis les pages qui s'en servent, les règles du serveur, et le service worker en dernier.
 # Un visiteur qui arrive pendant l'envoi reçoit ainsi l'ancienne version ou la nouvelle, pas un mélange.
@@ -194,8 +205,8 @@ CMDS="$TMP/cmds"
   [ "$AVEC_HTACCESS" = 1 ] && echo "put \"$TMP/site/.htaccess\" www/.htaccess"
   echo "put \"$TMP/site/sw.js\" www/sw.js"
 } > "$CMDS"
-encore < "$CMDS" 2>"$TMP/sftp.txt" | awk -v t="$(grep -c '^put' "$CMDS")" '/put "/ { n++; printf "\r  Envoi : %d/%d", n, t; fflush() } END { printf "\r%30s\r", "" }'
-[ "${PIPESTATUS[0]}" = 0 ] || { grep -Ev 'mkdir|File exists|Failure' "$TMP/sftp.txt"; stop "L'envoi s'est interrompu : relance la même commande."; }
+ordres "$(grep -c '^put' "$CMDS")" < "$CMDS" || { printf '\r%30s\r' ''; grep -Ev 'mkdir|File exists|Failure' "$TMP/sftp.txt"; stop "L'envoi s'est interrompu (connexion coupée) : relance la même commande."; }
+printf '\r%30s\r' ''
 ok "Fichiers envoyés"
 
 # 4. Vérifier le site en ligne --------------------------------------------------
@@ -207,7 +218,7 @@ else
   printf '%s✗ Le site ne répond pas correctement (code %s).%s\n' "$ROUGE" "$CODE" "$FIN"
   if [ "$AVEC_HTACCESS" = 1 ]; then
     info "Annulation automatique : suppression du .htaccess"
-    echo "rm www/.htaccess" | sftp "${SSHOPTS[@]}" -q "$UTILISATEUR@$HOTE" >/dev/null 2>&1
+    ordres <<< 'rm www/.htaccess'
     sleep 2
     CODE="$(curl -s -o /dev/null -w '%{http_code}' "$SITE/?v=$(date +%s)")"
     [ "$CODE" = "200" ] && ok "Site rétabli sans .htaccess (code $CODE)" || stop "Toujours en erreur (code $CODE)."
@@ -241,7 +252,7 @@ if [ "$AVEC_HTACCESS" = 1 ] && grep -q '^# >>> brotli' "$TMP/site/.htaccess" && 
   else
     info "Brotli mal servi par l'hébergeur : retour à la compression gzip habituelle (le site fonctionne normalement)"
     head -n 3 "$TMP/br.txt" | cut -d'|' -f1 | sed 's/^/    /'
-    sed '/^# >>> brotli/,/^# <<< brotli/d' "$TMP/site/.htaccess" > "$TMP/htaccess-gzip" && echo "put \"$TMP/htaccess-gzip\" www/.htaccess" | encore >/dev/null 2>&1 && ok "Règles du serveur remises en gzip"
+    sed '/^# >>> brotli/,/^# <<< brotli/d' "$TMP/site/.htaccess" > "$TMP/htaccess-gzip" && ordres <<< "put \"$TMP/htaccess-gzip\" www/.htaccess" && ok "Règles du serveur remises en gzip"
   fi
 fi
 
@@ -272,11 +283,11 @@ if [ "$AVEC_HTACCESS" = 1 ]; then
   # Compression : simple information (la règle de .htaccess est ignorée si le serveur n'a pas le module)
   GZ="$(curl -s -o /dev/null -m 15 -H 'Accept-Encoding: gzip' -w '%{size_download}' "$SITE/")"; RAW="$(curl -s -o /dev/null -m 15 -w '%{size_download}' "$SITE/")"
   if curl -sI -m 15 -H 'Accept-Encoding: gzip' "$SITE/" | grep -qi '^content-encoding: *gzip'; then ok "Compression gzip active (accueil : $((RAW / 1024)) Ko → $((GZ / 1024)) Ko)"; else printf '  ℹ Compression gzip non disponible sur le serveur (accueil envoyé en %s Ko)\n' "$((RAW / 1024))"; fi
-  # Mettre la supervision à jour avec ce nouveau relevé (même connexion, pas de nouveau mot de passe)
+  # Mettre la supervision à jour avec ce nouveau relevé (même session, pas de nouveau mot de passe)
   NEW_HDRS="$(lire_entetes)"; [ -n "$NEW_HDRS" ] || NEW_HDRS="$HDRS"
   if [ "$NEW_METHODS" != "$METHODS" ] || [ "$NEW_HDRS" != "$HDRS" ]; then
     METHODS="$NEW_METHODS"; HDRS="$NEW_HDRS"; ecrire_status
-    echo "put \"$TMP/site/assets/status.js\" www/assets/status.js" | encore >/dev/null 2>&1 && ok "Supervision mise à jour (en-têtes et méthodes HTTP)"
+    ordres <<< "put \"$TMP/site/assets/status.js\" www/assets/status.js" && ok "Supervision mise à jour (en-têtes et méthodes HTTP)"
   fi
 fi
 
@@ -286,7 +297,7 @@ if [ "$ECARTS" = 0 ]; then
   VIEUX="$(grep -E '^assets/([a-z]+/)?[A-Za-z0-9._-]+\.(js|css|svg|png|webp|jpg|woff2?|txt|br)$' "$TMP/restes.txt" | grep -v '\.br$')"; NBV="$(printf '%s' "$VIEUX" | grep -c .)"
   if [ "$NBV" -gt 60 ]; then info "$NBV fichiers inconnus dans assets/ : trop pour être de simples restes, rien n'a été effacé"
   elif [ "$NBV" -gt 0 ]; then
-    printf '%s\n' "$VIEUX" | sed 's|.*|rm "www/&"|' | encore >/dev/null 2>&1; RESTE=0
+    printf '%s\n' "$VIEUX" | sed 's|.*|rm "www/&"|' > "$TMP/menage"; ordres < "$TMP/menage"; RESTE=0
     for f in $VIEUX; do [ "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")" = 404 ] || RESTE=$((RESTE + 1)); done
     if [ "$RESTE" = 0 ]; then ok "Ménage : $NBV ancien(s) fichier(s) effacé(s) du serveur ($(printf '%s' "$VIEUX" | sed 's|.*/||' | tr '\n' ' ' | sed 's/ $//'))"; else info "Ménage : $RESTE ancien(s) fichier(s) encore là, nouvel essai à la prochaine mise en ligne"; fi
   fi

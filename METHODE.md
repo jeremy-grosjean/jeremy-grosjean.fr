@@ -101,10 +101,11 @@ Aucun mot de passe ni clé n'est confié à GitHub.
 2. **Vérifications locales** : si elles échouent, rien n'est envoyé.
 3. **Vérification GitHub de ce commit** :
    - rouge : rien n'est envoyé ;
-   - en cours, ou commit pas encore envoyé sur GitHub : confirmation demandée.
+   - en cours : le script attend son résultat. Si le commit ne change que la documentation ou les scripts d'envoi, le résultat du commit précédent compte : le site est exactement le même ;
+   - commit pas encore envoyé sur GitHub : confirmation demandée.
 4. **Liste des commits depuis la dernière mise en ligne** : pour relire ce qui va changer.
 
-Ensuite, le script envoie par SFTP le fichier qu'il vient de préparer (son empreinte est comparée), les pages en dernier pour qu'un visiteur ne reçoive jamais un mélange de deux versions. Puis il contrôle en ligne :
+Ensuite, le script envoie par SFTP, dans une seule connexion gardée ouverte jusqu'à la fin, le fichier qu'il vient de préparer (son empreinte est comparée), les pages en dernier pour qu'un visiteur ne reçoive jamais un mélange de deux versions. Puis il contrôle en ligne :
 
 - chaque fichier, relu et comparé octet par octet à celui de l'ordinateur ;
 - la compression Brotli, telle que la reçoit un navigateur ;

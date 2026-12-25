@@ -75,7 +75,7 @@ elif command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1
     # GitHub Pages (page MTA-STS), Dependabot et la surveillance du site en ligne sont ignorés.
     # 1re ligne : « état terminés total secondes_écoulées durée_totale » ; puis une ligne par test : « statut|nom|secondes ».
     lire_ci() {
-      curl -s -m 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/commits/$SHA/check-runs" > "$TMPCI.json" 2>/dev/null
+      curl -s -m 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/commits/${1:-$SHA}/check-runs" > "$TMPCI.json" 2>/dev/null
       python3 - "$TMPCI.json" > "$TMPCI.txt" 2>/dev/null <<'PY' || echo "inconnu 0 0 0 0" > "$TMPCI.txt"
 import json, sys, time, calendar
 try: runs = json.load(open(sys.argv[1])).get("check_runs", [])
@@ -140,15 +140,26 @@ PY
       printf '\r  %-76s\r' ''
       ATTENDU=1
     }
-    TMPCI="$(mktemp -t jg-ci.XXXXXX)"; ATTENDU=0; vus='|'
+    TMPCI="$(mktemp -t jg-ci.XXXXXX)"; ATTENDU=0; vus='|'; DEJA=""
     lire_ci
+    # Commit pas encore testé, mais qui ne change que la documentation ou les scripts d'envoi (*.sh) : le site et ses outils sont, au caractère
+    # près, ceux d'un commit précédent. Si GitHub l'a déjà validé, inutile d'attendre un quart d'heure de plus.
+    if [ "${CI[0]}" = encours ] || [ "${CI[0]}" = aucun ]; then
+      for C in $(git -C "$DEPOT" rev-list -n 5 --skip=1 "$SHA"); do
+        git -C "$DEPOT" diff --quiet "$C" "$SHA" -- site outils .github ':(exclude)outils/*.sh' || break
+        lire_ci "$C"; [ "${CI[0]}" != vert ] || DEJA="$C"
+        case "${CI[0]}" in vert|rouge) break ;; esac
+      done
+      [ -n "$DEJA" ] || lire_ci
+    fi
     if [ "${CI[0]}" = encours ] || [ "${CI[0]}" = aucun ]; then
       if [ "$ESSAI" = 1 ]; then printf '%s! Vérification GitHub encore en cours (en vrai, le script attendrait son résultat).%s\n' "$JAUNE" "$FIN"; CI[0]=essai
       else attendre_ci; fi
     fi
-    [ "${CI[0]}" = vert ] && noter_duree
+    [ "${CI[0]}" = vert ] && [ -z "$DEJA" ] && noter_duree
     case "${CI[0]}" in
-      vert) printf '%s✓%s Vérification GitHub réussie pour ce commit (%s)\n' "$VERT" "$FIN" "${SHA:0:7}"
+      vert) if [ -n "$DEJA" ]; then printf '%s✓%s Vérification GitHub déjà réussie pour ce site (%s) : depuis, seuls l'"'"'envoi ou la documentation ont changé\n' "$VERT" "$FIN" "${DEJA:0:7}"
+            else printf '%s✓%s Vérification GitHub réussie pour ce commit (%s)\n' "$VERT" "$FIN" "${SHA:0:7}"; fi
             [ "$ATTENDU" = 1 ] && notifier "Vérification réussie" "Reviens dans le Terminal pour envoyer le site." "Glass" ;;
       rouge) [ "$ATTENDU" = 1 ] && notifier "Vérification échouée" "Rien n’a été envoyé. Regarde l’onglet Actions sur GitHub." "Basso"
              arret "La vérification GitHub de ce commit a échoué : corrigez d'abord (onglet Actions du dépôt)." ;;
