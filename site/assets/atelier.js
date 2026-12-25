@@ -265,6 +265,7 @@ window.JG_ATELIER = function (A) {
     const L = [], o = (n, g, f) => { if (n) L.push([String(n).trim(), g, f]); }, clic = id => () => { closePanels(); setTimeout(() => $(id).click(), 60); };
     A.pages().forEach(([n, f]) => o(n, 'site', () => { closePanels(); setTimeout(f, 60); }));
     document.querySelectorAll('#gamesPanel .pick').forEach(p => { const b = p.querySelector('b'); if (b) o(b.textContent, 'site', clic(p.id)); });
+    if (A.pannes) A.pannes().forEach(([n, f]) => o(n, 'site', f));
     [...(t('tbTpl') || []), ...(t('tbSheets') || [])].forEach(x => o(x[0], 'site', clic('openTools')));
     return L;
   }

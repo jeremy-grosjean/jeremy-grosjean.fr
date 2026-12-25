@@ -407,8 +407,8 @@ with sync_playwright() as p:
           out.mail = decodeURIComponent($('slotMail').href); out.gmail = $('slGmail').href.startsWith('https://mail.google.com/');
           $('slotPanel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); $('slotPanel').click(); await w(60); out.slotClosed = !$('slotPanel').classList.contains('open');
           $('briefSkills').click(); await w(80);
-          out.skills = $('skList').querySelectorAll('.sk-block').length; out.chips = $('skList').querySelectorAll('.chip-btn').length;
-          $('skList').querySelector('.chip-btn').click(); await w(150); out.chipGame = $('supportPanel').classList.contains('open');
+          out.skills = $('skList').querySelectorAll('.sk-block').length; out.chips = $('skList').querySelectorAll('.sk-block .chip-btn').length;
+          $('skList').querySelector('.sk-block .chip-btn').click(); await w(150); out.chipGame = $('supportPanel').classList.contains('open');
           document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
           $('briefShare').click(); await w(80);
           out.share = $('sharePanel').classList.contains('open') && $('shLinkedin').href.includes('linkedin.com/sharing') && $('shTeams').href.includes('teams.microsoft.com');
@@ -789,7 +789,7 @@ with sync_playwright() as p:
       out.wait = document.querySelector('.tb-res').textContent === T.tbKindWait;
       seg()[0].children[0].click(); seg()[1].children[0].click(); seg()[2].children[0].click(); await w(40); out.p1 = document.querySelector('.tb-res').classList.contains('p1') && /P1/.test(document.querySelector('.tb-verdict').textContent);
       seg()[0].children[1].click(); seg()[1].children[1].click(); seg()[2].children[1].click(); await w(40); out.p3 = document.querySelector('.tb-verdict').textContent.startsWith(T.kdOpts[1]) && /P3/.test(document.querySelector('.tb-verdict').textContent);
-      $('tbTab2').click(); await w(60); out.fiches = document.querySelectorAll('#tbBody details').length;
+      $('tbTab2').click(); for (let i = 0; i < 40 && !document.querySelector('.fi-pannes details'); i++) await w(50); out.fiches = document.querySelectorAll('#tbBody details').length;
       $('tbTab3').click(); await w(60);
       /* Lot 94 : 4 systèmes (chacun classé par thème), recherche dans les 4, repère « Admin », Échap vide la recherche sans fermer la fenêtre */
       const chips = () => [...document.querySelectorAll('#tbBody .tb-os button')]; out.os = chips().length; out.cmds = 0; out.deborde = 0; out.admin = 0;
@@ -824,11 +824,35 @@ with sync_playwright() as p:
         pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()"); pg.wait_for_timeout(600)
         term[cmd] = pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 4, 'os': 4, 'cmds': 265, 'total': True, 'admin': True, 'deborde': 0, 'dns': True, 'mots': True, 'vide': True, 'esc': True, 'memo': '3', 'osmemo': '3'}
+    attendu = {'open': True, 'tabs': 4, 'tpl': 6, 'copy': 6, 'wait': True, 'p1': True, 'p3': True, 'fiches': 10, 'os': 4, 'cmds': 265, 'total': True, 'admin': True, 'deborde': 0, 'dns': True, 'mots': True, 'vide': True, 'esc': True, 'memo': '3', 'osmemo': '3'}
     if any(r92.get(k) != v for k, v in attendu.items()) or not all(all(v) for v in jeux92.values()) or not all(term.values()):
         erreurs.append(f'lot 92 : boîte à outils {r92}, mises en situation {jeux92}, terminal {term}')
     else:
-        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 4 fiches, 265 commandes dans 4 systèmes, recherche, repère Admin) et 4 mises en situation jouables, aussi depuis le terminal')
+        ok('boîte à outils (4 onglets, copie, priorité P1/P3, 10 fiches, 265 commandes dans 4 systèmes, recherche, repère Admin) et 4 mises en situation jouables, aussi depuis le terminal')
+    # Lot 118 : « Une compétence, une preuve » et 6 fiches de dépannage à envoyer, dans les 6 langues, avec l'adresse directe /#panne-…
+    mauvais = []
+    for lg in ('en', 'zh-Hans', 'zh-Hant', 'yue', 'ko', 'fr'):
+        pg.evaluate("l => { localStorage.setItem('jg-lang', l); localStorage.setItem('jg-tour', '1'); }", lg); pg.goto(BASE + '/?f=' + lg + '#panne-email'); pg.wait_for_timeout(1300)
+        r = pg.evaluate("""(async () => {
+          const $ = i => document.getElementById(i), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, attendre = async f => { for (let i = 0; i < 60 && !f(); i++) await w(50); return !!f(); };
+          out.lien = await attendre(() => $('toolPanel').classList.contains('open') && $('panne-email') && $('panne-email').open); out.adresse = location.hash;
+          const F = [...document.querySelectorAll('.fi-pannes details')]; out.fiches = F.length; out.etapes = F.every(d => d.querySelectorAll('ol li').length === 5);
+          Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+          const d = $('panne-email'); d.querySelector('.fi-b').click(); const L = [...d.querySelectorAll('.fi-env a')].map(a => a.href); out.liens = L.length >= 2 && L[0].startsWith('mailto:?subject=') && L[1].startsWith('https://wa.me/?text=') && L.every(h => h.includes(encodeURIComponent('https://jeremy-grosjean.fr/#panne-email')) && h.length < 2000);
+          /* Partage du téléphone refusé (fenêtre intégrée) : les liens directs apparaissent ; annulé par le visiteur : rien ne s'affiche */
+          const tac = matchMedia; window.matchMedia = q => q === '(pointer: coarse)' ? { matches: true } : tac.call(window, q);
+          const partage = async nom => { const e = $('panne-wifi'), z = e.querySelector('.fi-env'); Object.defineProperty(navigator, 'share', { value: () => Promise.reject(Object.assign(new Error('x'), { name: nom })), configurable: true }); e.querySelector('.fi-b').click(); await w(120); return !z.hidden && z.children.length === 3; };
+          out.annule = await partage('AbortError'); out.refuse = await partage('NotAllowedError'); window.matchMedia = tac;
+          let copie = ''; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async s => { copie = s; } }, configurable: true }); d.querySelector('.tb-row .chip-btn').click(); await w(150); } catch (e) {} out.copie = /^.+\\n\\n1\\. [^]+\\n5\\. .+\\n\\nhttps:/.test(copie);
+          $('tbClose').click(); await w(200); location.hash = '#competences'; out.preuves = await attendre(() => document.querySelectorAll('#skillsPanel .pv').length === 8);
+          const V = [...document.querySelectorAll('#skillsPanel .pv')]; V.forEach(x => x.open = true); out.textes = V.every(x => x.querySelector('small').textContent && x.querySelector('.pv-l') && !/undefined/.test(x.textContent));
+          const c = document.querySelector('#skillsPanel .card'); out.deborde = c.scrollWidth > c.clientWidth + 1;
+          V[0].querySelector('button').click(); await w(250); out.jeu = !$('skillsPanel').classList.contains('open') && !!document.querySelector('.panel.open'); return out;
+        })()""")
+        if r != {'lien': True, 'adresse': '', 'fiches': 6, 'etapes': True, 'liens': True, 'annule': False, 'refuse': True, 'copie': True, 'preuves': True, 'textes': True, 'deborde': False, 'jeu': True}: mauvais.append((lg, r))
+        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+    if mauvais: erreurs.append(f'lot 118 : preuves et fiches de dépannage {mauvais}')
+    else: ok('« Une compétence, une preuve » (8) et 6 fiches de dépannage (envoyer, copier, adresse directe) dans les 6 langues')
     # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
     for lw in (960, 1100, 1220):
         pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)

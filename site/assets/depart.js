@@ -44,7 +44,7 @@
   }
 
   /* Trusted Types : les seules adresses de script ajoutées après coup (service worker, textes d'une langue, atelier, fêtes, fiches…) */
-  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(l\/(fr|en|ko|yue|zh-Hans|zh-Hant)|atelier|fetes|hiver|noel|traineau|bruits|voix)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
+  const scriptOk = u => { if (u === '/sw.js' || /^\/assets\/(l\/(fr|en|ko|yue|zh-Hans|zh-Hant)|atelier|fiches|fetes|hiver|noel|traineau|bruits|voix)\.js(\?v=[0-9a-f]{10})?$/.test(u)) return u; throw new TypeError('adresse refusée'); };
   let pol = null; try { if (window.trustedTypes && trustedTypes.createPolicy) pol = trustedTypes.createPolicy('jg', { createScriptURL: scriptOk }); } catch (e) {}
   const scriptSur = u => pol ? pol.createScriptURL(u) : scriptOk(u);
 

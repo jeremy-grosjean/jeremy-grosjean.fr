@@ -2214,6 +2214,7 @@ const lance = () => {
   function openSkills() {
     const box = $('skList'); box.textContent = '';
     if (t('skBriefTxt')) { const p = document.createElement('p'), b = document.createElement('b'); p.className = 'sk-brief'; b.textContent = t('skBrief') + ' · '; p.append(b, t('skBriefTxt')); box.append(p); }
+    if (PLUS) { const p = document.createElement('div'); box.append(p); PLUS.fiches(p, 'preuves'); }
     t('skBlocks').forEach(([title, items], i) => {
       const card = document.createElement('div'), h = document.createElement('h3'), ul = document.createElement('ul'), chips = document.createElement('p'), lbl = document.createElement('span');
       card.className = 'sk-block'; h.textContent = `${i + 1} · ${title}`;
@@ -2508,7 +2509,7 @@ const lance = () => {
   $('pickRefl').addEventListener('click', openRefl);
 
   /* Lot 92 : boîte à outils et 4 mises en situation (incident ou demande, OneDrive, double authentification, questions d'entretien) ; textes et logique dans labs8.js */
-  const X92 = typeof window.JG_LOT92 === 'function' ? window.JG_LOT92({ $, t, openPanel, closePanels, closeTerm, copyText, toast, SND, store, shuffle, optBtn, bestOf }) : null;
+  const X92 = typeof window.JG_LOT92 === 'function' ? window.JG_LOT92({ $, t, openPanel, closePanels, closeTerm, copyText, toast, SND, store, shuffle, optBtn, bestOf, fiches: (b, n) => PLUS && PLUS.fiches(b, n) }) : null;
 
   /* 7. Jeu « Sertis le câble RJ45 » : T568B, T568A, puis le testeur */
   const RJ_B = [0, 1, 2, 3, 4, 5, 6, 7], RJ_A = [2, 5, 0, 3, 4, 1, 6, 7];

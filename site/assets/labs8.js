@@ -809,7 +809,7 @@ window.JG_LOT92 = function (A) {
     upd();
   }
   function viewSheets(box) {
-    const list = mk('div', 'faq-list tb-list');
+    const pannes = mk('div'), list = mk('div', 'faq-list tb-list fi-list'); box.append(pannes); A.fiches(pannes, 'pannes');
     for (const [title, intro, steps] of t('tbSheets')) {
       const d = mk('details'), ul = mk('ul', 'tb-steps'), row = mk('p', 'tb-row');
       for (const x of steps) ul.append(mk('li', null, x));
