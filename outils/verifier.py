@@ -136,7 +136,7 @@ VOULUS = {'play', 'tourPlay', 'supLabels',
           'title', 'tWhoami', 'availLine', 'contactIntro', 'fmRole', 'mailBody', 'mailSubject', 'neo', 'shMailSubject', 'shText', 'slotIcsTitle', 'tourBrief', 'whoRole',
           # lot 89 : un jeu (« Protéger le serveur ») et 16 mises en situation, textes redéfinis exprès dans labs7.js
           'catLbl', 'endOther', 'gamesTitle',
-          # lot 91 : mode « en poste » (actif seulement si POSTE = true dans labs7.js)
+          # lot 91 : mode « en poste » (actif seulement si POSTE n'est pas à 0 dans labs7.js)
           'availTip', 'tWhoami', 'tPingReply', 'shText', 'shMailSubject', 'shMailBody', 'faqContact', 'fmRole', 'fmAvail', 'briefAvail', 'briefSub', 'ctDelay', 'ctDelayShort', 'recReply', 'tourBrief'}
 CODE2 = r"""
 const fs = require('fs'), vm = require('vm'), base = process.argv[1];
@@ -163,6 +163,82 @@ for f in ['legal.js', 'a11y.js', '404.js']:
     absentes = [l for l in LANGUES if not re.search(r'["\']?' + re.escape(l) + r'["\']?\s*:', texte)]
     if absentes:
         erreur(f'{f} : langues absentes {absentes}')
+
+etape('Moments de l’année (dates)')
+# Chaque surprise tombe à la bonne date, chaque année, à l'heure de Paris ; en dehors, rien. Heure lue : 11 h en temps universel, sauf mention contraire (les lucioles attendent la nuit)
+ATTENDUS = [  # (jour, décor de saison ou None, moments du jour)
+    ('2027-01-01', 'winter', 'compteur'), ('2027-01-03', 'winter', 'compteur'), ('2027-01-05', None, ''), ('2027-01-06', None, 'galette'), ('2027-01-20', None, ''), ('2027-01-28', None, 'zero'), ('2027-02-02', None, 'crepe'),
+    ('2027-02-06', 'lunar', 'enveloppes'), ('2027-02-09', 'lunar', 'masque enveloppes'), ('2027-03-20', 'spring', 'menage'), ('2027-03-27', 'spring', 'heure oeufs'), ('2027-03-28', 'spring', 'heure oeufs'), ('2027-03-29', 'spring', 'oeufs'), ('2027-03-31', 'spring', 'copies'),
+    ('2027-04-01', 'spring', 'envers'), ('2027-05-01', 'muguet', ''), ('2027-05-06', None, 'coffre'), ('2027-06-21', None, ''), ('2027-06-21T20:30', 'ete', ''), ('2027-07-14', 'juillet', ''), ('2027-08-02', None, 'eclipse'), ('2027-08-12', 'perseides', ''), ('2027-09-15', 'lune', ''), ('2027-09-26', None, 'bonjour'),
+    ('2027-10-12', 'autumn', 'reflexe'), ('2027-10-28', 'halloween', 'gateau torche reflexe'), ('2027-10-31', 'halloween', 'heure torche reflexe'), ('2027-11-26', 'autumn', 'promo'), ('2027-12-10', 'winter', ''), ('2027-12-31', 'winter', 'compteur'),
+    ('2028-02-29', None, 'masque'), ('2028-04-16', None, 'oeufs'), ('2028-05-04', None, 'coffre'), ('2029-04-01', 'spring', 'envers oeufs'), ('2030-10-27', 'halloween', 'heure torche reflexe'),
+]
+CODE3 = r"""
+const fs = require('fs'), vm = require('vm'), src = fs.readFileSync(process.argv[1] + '/assets/plus.js', 'utf8'), out = [];
+for (const j of JSON.parse(process.argv[2])) {
+  const w = { JG_I18N: { fr: {}, en: {}, 'zh-Hans': {}, 'zh-Hant': {}, yue: {}, ko: {} } }, ctx = vm.createContext({ window: w, Intl });
+  vm.runInContext(`{ const D = Date, t = D.parse('${j}${j.includes('T') ? '' : 'T11:00'}:00Z'); globalThis.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }; }`, ctx);
+  vm.runInContext(src, ctx); out.push([j, w.JG_CAL.decor(false) || null, w.JG_CAL.moments().join(' ')]);
+}
+console.log(JSON.stringify(out));
+"""
+r = subprocess.run(['node', '-e', CODE3, str(SITE), json.dumps([a[0] for a in ATTENDUS])], capture_output=True, text=True)
+if r.returncode:
+    erreur('calendrier de plus.js illisible : ' + r.stderr.strip()[-200:])
+else:
+    for (j, decor, moments), obtenu in zip(ATTENDUS, json.loads(r.stdout)):
+        if [j, decor, moments] != obtenu:
+            erreur(f'moments du {j} : {obtenu[1:]} au lieu de {[decor, moments]}')
+    print(f'  {len(ATTENDUS)} dates vérifiées de 2027 à 2030')
+
+etape('Séries, fiches et QR codes')
+# Séries : autant de questions que le titre l'annonce, toutes complètes, sans doublon
+src = (SITE / 'assets' / 'series.js').read_text(encoding='utf-8')
+metier = (SITE / 'assets' / 'metier.js').read_text(encoding='utf-8')
+CHAMPS = {'PANNES': (6, 'spannes'), 'PROCEDURES': (2, 'sprocedures'), 'COMMANDES': (3, 'scommandes'), 'MOTS': (2, 'smots'), 'VRAIFAUX': (3, 'svf'), 'MESSAGES': (4, 'smessages'), 'RACCOURCIS': (3, 'sraccourcis'), 'SIGLES': (3, 'ssigles'), 'DATES': (2, 'sdates')}
+for nom, (champs, vue) in CHAMPS.items():
+    lignes = re.search(r'const ' + nom + r' = (?:String\.raw)?`\n(.*?)`;', src, re.S)[1].split('\n')
+    annonce = int(re.search(r"\['" + vue + r"', 'q', '(\d+)", metier)[1])
+    if len(lignes) != annonce:
+        erreur(f'série {vue} : {len(lignes)} questions, {annonce} annoncées dans le titre')
+    for x in lignes:
+        if len(x.split('|')) != champs or not all(y.strip() for y in x.split('|')):
+            erreur(f'série {vue} : ligne incomplète « {x[:60]} »')
+    if len(set(lignes)) != len(lignes):
+        erreur(f'série {vue} : question en double')
+# Titres des outils et des séries : six langues
+for ident, titres in re.findall(r"^    \['(\w+)', '[mosq]', '([^\n]*?)', '", metier, re.M):
+    if len(titres.split('|')) != 6:
+        erreur(f'metier.js : titre de « {ident} » incomplet ({len(titres.split("|"))} langues)')
+# Fiches : même forme dans les six langues, et chaque QR code imprimé mène bien à sa fiche
+CODE4 = r"""
+const fs = require('fs'), vm = require('vm'), w = {}, ctx = vm.createContext({ window: w });
+vm.runInContext(fs.readFileSync(process.argv[1] + '/assets/fiches.js', 'utf8').replace('const tx = ()', 'window.F = { TX, IDS, IC, ARBRE, QR }; const tx = ()'), ctx);
+w.JG_FICHES({ lang: () => 'fr' }); const forme = v => Array.isArray(v) ? '[' + v.map(forme).join() + ']' : typeof v;
+console.log(JSON.stringify({ ...w.F, TX: Object.fromEntries(Object.entries(w.F.TX).map(([l, t]) => [l, Object.fromEntries(Object.entries(t).map(([k, v]) => [k, forme(v)]))])) }));
+"""
+r = subprocess.run(['node', '-e', CODE4, str(SITE)], capture_output=True, text=True)
+if r.returncode:
+    erreur('fiches.js : lecture impossible ' + r.stderr.strip()[-200:])
+else:
+    F = json.loads(r.stdout)
+    for l in LANGUES[1:]:
+        for k in F['TX']['fr']:
+            if F['TX'].get(l, {}).get(k) != F['TX']['fr'][k]:
+                erreur(f'fiches.js : « {k} » n’a pas la même forme en {l}')
+    ids = [i for branche in F['ARBRE'] for i in branche[1:]]
+    if sorted(ids) != sorted(F['IDS']) or len(F['IC']) != len(F['IDS']):
+        erreur('fiches.js : l’arbre de dépannage ne mène pas à chaque fiche une seule fois')
+    import base64
+    import qr
+    for i in F['IDS']:
+        m = qr.encode('https://jeremy-grosjean.fr/#panne-' + i)[0]
+        bits = ''.join('1' if x else '0' for ligne in m for x in ligne)
+        bits += '0' * (-len(bits) % 8)
+        if base64.b64encode(bytes([len(m)] + [int(bits[k:k + 8], 2) for k in range(0, len(bits), 8)])).decode().rstrip('=') != F['QR'].get(i):
+            erreur(f'fiches.js : le QR code de « {i} » ne correspond pas à son adresse')
+    print(f"  {len(CHAMPS)} séries, {len(F['IDS'])} fiches et leurs QR codes vérifiés")
+print('  mode « en poste » : ' + ('ACTIVÉ' if re.search(r'const POSTE = [1-9]', (SITE / 'assets' / 'labs7.js').read_text(encoding='utf-8')) else 'arrêté'))
 
 etape('Typographie')
 # Apostrophes typographiques (’) dans tous les textes affichés : voir outils/apostrophes.py (--corriger pour réparer)
@@ -218,8 +294,8 @@ print(f'  {nb} commits vérifiés : un seul auteur autorisé, {AUTEUR[0]}')
 etape('Poids')
 total = sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file())
 print(f'  site complet : {total // 1024} Ko')
-if total > 2450 * 1024:  # 2 450 Ko depuis le lot 111 (vrais enregistrements de Noël : téléchargés seulement si le visiteur active le son) ; 1 950 Ko depuis le lot 110 (traîneau du Père Noël, chargé seulement pendant les fêtes) ; 1 850 Ko depuis le lot 102 (atelier chargé seulement à la demande) ; 1 650 Ko depuis le lot 94 (265 commandes de la boîte à outils dans les 6 langues ; 1 500 Ko depuis le lot 92, 1 350 Ko depuis le lot 84) ; environ 2,5 fois moins une fois compacté
-    erreur(f'le site dépasse 1 950 Ko ({total // 1024} Ko)')
+if total > 2800 * 1024:  # 2 800 Ko depuis le lot 120 : tout ce qui s'est ajouté (moments de l'année, séries, outils) ne se télécharge qu'à la demande ; la page d'accueil, elle, garde le même poids
+    erreur(f'le site dépasse 2 800 Ko ({total // 1024} Ko)')
 # Fichiers source (commentés) : 300 Ko au plus chacun ; la version en ligne est minifiée par esbuild (environ 2,5 fois plus légère)
 for f in (SITE / 'assets').glob('*'):
     if f.is_file() and f.stat().st_size > 300 * 1024:

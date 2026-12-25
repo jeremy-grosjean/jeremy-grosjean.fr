@@ -7,7 +7,7 @@
 #   (nécessite : pip install playwright && python -m playwright install chromium webkit firefox)
 import faulthandler, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, functools, http.server
 _L7 = (pathlib.Path(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')
-POSTE = 'const POSTE = true;' in _L7 or ('const POSTE = Date.now()' in _L7 and time.time() >= 1799017200)  # mode « en poste » : automatique le 4 janvier 2027
+POSTE = not re.search(r'const POSTE = 0;', _L7)  # mode « en poste » (outils/mode-poste.py)
 from playwright.sync_api import sync_playwright
 
 PROD = '--prod' in sys.argv
@@ -927,10 +927,10 @@ with sync_playwright() as p:
           const c = document.querySelector('#skillsPanel .card'); out.deborde = c.scrollWidth > c.clientWidth + 1;
           V[0].querySelector('button').click(); await w(250); out.jeu = !$('skillsPanel').classList.contains('open') && !!document.querySelector('.panel.open'); return out;
         })()""")
-        if r != {'lien': True, 'adresse': '', 'fiches': 6, 'etapes': True, 'liens': True, 'annule': False, 'refuse': True, 'copie': True, 'preuves': True, 'textes': True, 'deborde': False, 'jeu': True}: mauvais.append((lg, r))
+        if r != {'lien': True, 'adresse': '', 'fiches': 12, 'etapes': True, 'liens': True, 'annule': False, 'refuse': True, 'copie': True, 'preuves': True, 'textes': True, 'deborde': False, 'jeu': True}: mauvais.append((lg, r))
         pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
     if mauvais: erreurs.append(f'lot 118 : preuves et fiches de dépannage {mauvais}')
-    else: ok('« Une compétence, une preuve » (8) et 6 fiches de dépannage (envoyer, copier, adresse directe) dans les 6 langues')
+    else: ok('« Une compétence, une preuve » (8) et 12 fiches de dépannage (envoyer, copier, adresse directe) dans les 6 langues')
     # Lot 90 : de 901 à 1279 px, les liens du bas ne passent plus sous les boutons ; neige qui tient (décor d'hiver)
     for lw in (960, 1100, 1220):
         pg.set_viewport_size({'width': lw, 'height': 700}); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
@@ -1078,6 +1078,8 @@ with sync_playwright() as p:
         pf.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');localStorage.setItem('jg-bouchon','2027');localStorage.setItem('jg-cheminee','2027');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
         pf.goto(BASE + '/'); pf.wait_for_timeout(5500); v = pf.evaluate("[!!document.querySelector('.btn.sucre'),!!document.querySelector('.noel-glace'),typeof JG_NOEL,document.documentElement.scrollWidth-innerWidth]")
         if v != ([True, True, 'function', 0] if la else [False, False, 'undefined', 0]): erreurs.append(f'fêtes : {jour} {v}')
+        pf.evaluate("(()=>{const i=document.getElementById('termInput');i.value='noel';document.getElementById('termForm').requestSubmit()})()"); pf.wait_for_timeout(2200 if la else 300)
+        if pf.evaluate("/★/.test(document.querySelector('.term-out').textContent)") != la: erreurs.append(f'fêtes : commande « noel » du terminal le {jour}')
         pf.evaluate("document.getElementById('findBtn').click()"); pf.wait_for_selector('.at-l', timeout=15000); f = pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].some(b=>b.textContent==='Fêtes')")
         if f != la: erreurs.append(f'fêtes : rayon « Fêtes » visible={f} le {jour}')
         if la:
@@ -1127,8 +1129,8 @@ with sync_playwright() as p:
     if pa.evaluate("typeof JG_ATELIER") != 'undefined': erreurs.append('atelier : chargé trop tôt (il doit attendre la demande)')
     pa.keyboard.press('/'); pa.wait_for_selector('.at-l', timeout=15000)
     n = pa.evaluate("document.querySelectorAll('.at-l').length")
-    langues = pa.evaluate("(()=>{const r=[];const f=x=>r.push(x);const A=JG_ATELIER.toString();for(const m of A.matchAll(/^    \\[['\"]([a-z0-9]+)['\"], ['\"][mosj]['\"], ['\"]([^\\n]*?\\|[^\\n]*?)['\"],/gm))if(m[2].split('|').length!==6)f(m[1]);return r})()")
-    if n < 94 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
+    langues = pa.evaluate("(()=>{const r=[];const f=x=>r.push(x);const A=JG_ATELIER.toString();for(const m of A.matchAll(/^    \\[['\"]([a-z0-9]+)['\"], ['\"][mosqj]['\"], ['\"]([^\\n]*?\\|[^\\n]*?)['\"],/gm))if(m[2].split('|').length!==6)f(m[1]);return r})()")
+    if n < 111 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
     pa.fill('#atQ', 'dns'); pa.wait_for_timeout(200)
     if pa.evaluate("document.querySelectorAll('.at-liste h3').length") < 4: erreurs.append('recherche « dns » : il manque des rayons (exercices, commandes, jargon)')
     pa.fill('#atQ', ''); pa.wait_for_timeout(100)
@@ -1140,7 +1142,7 @@ with sync_playwright() as p:
     pa.evaluate("[...document.querySelectorAll('.at-l')].filter(l=>/0x8|Erreurs Windows|Windows errors/.test(l.textContent))[0].querySelector('.at-et').click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
     if pa.evaluate("document.querySelectorAll('.at-l').length") != 1 or 'windows' not in (pa.evaluate("localStorage['jg-favoris']") or ''): erreurs.append('atelier : le favori n’est pas gardé')
     # Lot 104 : les quatre exercices du support, joués jusqu'au bout
-    def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();document.querySelectorAll('.at .g-tabs button')[0].click();[...document.querySelectorAll('.at-l .at-j')].find(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent)).click()}", nom); pa.wait_for_timeout(80)
+    def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();document.querySelectorAll('.at .g-tabs button')[0].click();[...document.querySelectorAll('.at-l .at-j')].find(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent.replace(/\\u00a0/g,' '))).click()}", nom); pa.wait_for_timeout(80)
     for nom, nq in (('Premier réflexe|First response', 7), ('Piège ou pas ?|Trap or not?', 6)):
         exo(nom); fini = pa.evaluate("async n=>{const z=document.querySelector('.at-zone'),vus=new Set();for(let i=0;i<n;i++){vus.add(z.querySelector('.pan p').textContent.replace(/^\\d+\\/\\d+\\. /,''));z.querySelector('button[data-b]').click();z.querySelector('.suite').click();await new Promise(r=>setTimeout(r,20))}return [vus.size,z.textContent]}", nq)
         if fini[0] != nq or f'{nq} sur {nq}' not in fini[1]: erreurs.append(f'exercice « {nom} » : {fini}')
@@ -1183,9 +1185,112 @@ with sync_playwright() as p:
         vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else ('petales' if e[5] == 'spring' else e[5]) if e[2] or e[5] == 'winter' else ''
         if vu != attendu or (vu == 'voeux' and '2027' not in e[0]): erreurs.append(f'moments de l’année : {jour} {e} (attendu : {attendu or "rien"})')
         cd.close()
-    ok('recherche et atelier : 94 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
+    ok('recherche et atelier : 111 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
     ctx.close()
     ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
+    # Lot 120 : moments de l'année (scènes jouées jusqu'au bout, pastille seulement à sa date), séries, outils du métier, arbre de dépannage, fiche imprimée ; « en poste » reste arrêté
+    nb = len(erreurs)
+    def le(jour, langue='fr-FR', taille=(390, 760), avant=''):
+        c = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}, locale=langue); p = c.new_page(); p.on('pageerror', lambda e: erreurs.append(f'lot 120, {jour} : {e}'))
+        p.on('console', lambda m: erreurs.append(f'lot 120, {jour} : {m.text[:160]}') if m.type == 'error' and 'Service Worker' not in m.text else None)
+        p.add_init_script("if(!sessionStorage.vu){sessionStorage.vu=1;localStorage.setItem('jg-tour','1');%s}{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % (avant, jour))
+        return c, p
+    c1, p1 = le('2027-06-08T10:00:00Z'); p1.goto(BASE + '/'); p1.wait_for_timeout(2600)
+    if p1.evaluate("!!document.querySelector('.fete-pin') || typeof JG_MOMENTS !== 'undefined' || typeof JG_METIER !== 'undefined' || typeof JG_SERIES !== 'undefined'"): erreurs.append('lot 120 : un jour ordinaire, rien ne doit être chargé ni affiché')
+    def scene(nom):
+        p1.evaluate("n => { location.hash = '#jour-' + n; }", nom); fin = time.time() + 12
+        while time.time() < fin and p1.evaluate("n => !document.getElementById('jourPanel').classList.contains('open') || document.getElementById('jourPanel').dataset.s !== n", nom): p1.wait_for_timeout(80)
+        p1.wait_for_timeout(350)
+    def jusqua(cond, s=8):
+        fin = time.time() + s
+        while time.time() < fin:
+            if p1.evaluate(cond): return True
+            p1.wait_for_timeout(100)
+        return False
+    clic = "e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))"; Z = "document.getElementById('jourZone')"; DIT = Z + ".querySelector('.jour-dit').textContent"
+    JEUX = {
+        'galette': ("(async()=>{for(const g of [...%s.querySelectorAll('.part')]){(%s)(g);await new Promise(r=>setTimeout(r,650));if(!g.isConnected)return}})()" % (Z, clic), Z + ".querySelectorAll('.mo-pop').length===2"),
+        'zero': ("(async()=>{const b=%s.querySelector('.cadenas');for(let i=0;i<4;i++){b.click();await new Promise(r=>setTimeout(r,40))}})()" % Z, "[...%s.querySelectorAll('li b')].map(b=>b.textContent).join('')==='0000'" % Z),
+        'crepe': ("0", "[...%s.querySelector('canvas').getContext('2d').getImageData(0,0,390,900).data].some((v,i)=>i%%4===3&&v)" % Z),
+        'enveloppes': ("%s.querySelectorAll('.enveloppe')[1].click()" % Z, Z + ".querySelector('.mo-voeu b').lang==='zh-Hant'"),
+        'menage': ("0", "[...%s.querySelector('canvas').getContext('2d').getImageData(0,0,390,900).data].some((v,i)=>i%%4===3&&v)" % Z),
+        'heure': ("0", Z + ".querySelectorAll('.mo-voeu > *').length===2"),
+        'copies': ("(async()=>{const C=[...%s.querySelectorAll('.mo-carte')];C.forEach(b=>b.click());%s.querySelector('.jour-ov > .btn').click()})()" % (Z, Z), "/1/.test(%s)&&%s.length>40" % (DIT, DIT)),
+        'coffre': ("(()=>{const i=document.getElementById('moMdp');i.value='a';i.dispatchEvent(new Event('input'));window.__a=%s;%s.querySelector('.mo-champ button').click()})()" % (DIT, Z), "/^0 /.test(window.__a)&&/^8 /.test(%s)" % DIT),
+        'eclipse': ("(()=>{const i=document.getElementById('moEc');i.value='60';i.dispatchEvent(new Event('input'))})()", "/11\\s?h\\s?01.*51/.test(%s.querySelector('.mo-heure').textContent)" % Z),
+        'gateau': (Z + ".querySelector('.btn').click()", Z + ".querySelector('.mo-voeu b')!==null"),
+        'torche': (None, Z + ".querySelector('.btn')!==null"),
+        'promo': ("(async()=>{for(let i=0;i<3;i++){%s.querySelector('[data-b]').click();await new Promise(r=>setTimeout(r,60));%s.querySelector('.suite').click();await new Promise(r=>setTimeout(r,60))}})()" % (Z, Z), "/3/.test(%s.querySelector('.res b').textContent)" % Z)}
+    for nom, (geste, attendu) in JEUX.items():
+        scene(nom)
+        if geste is None:
+            p1.wait_for_timeout(700)
+            for x, y in ((.16, .3), (.84, .52), (.28, .86)): p1.mouse.move(390 * x, 760 * y); p1.wait_for_timeout(450)
+        else: p1.evaluate(geste)
+        gagne = jusqua(attendu); etat = p1.evaluate("(()=>{const p=document.getElementById('jourPanel');return [/undefined|NaN|\\[object/.test(p.textContent),p.scrollWidth-p.clientWidth,document.getElementById('jourTitle').textContent.length>3]})()")
+        p1.keyboard.press('Escape'); p1.wait_for_timeout(250); ferme = p1.evaluate("!document.getElementById('jourPanel').classList.contains('open')")
+        if not gagne or etat[0] or etat[1] > 0 or not etat[2] or not ferme: erreurs.append(f'scène « {nom} » : jouée={gagne} {etat} fermée={ferme} {p1.evaluate(DIT) if gagne is False else ""}')
+    # Séries : une bonne réponse compte et reste après un rechargement, une mauvaise revient ; assistant d'appel, journée, niveaux
+    def ouvre_idee(debut):
+        p1.evaluate("(()=>{const a=document.getElementById('atPanel');if(!a.classList.contains('open'))document.getElementById('findBtn').click()})()"); p1.wait_for_selector('#atBack, .at-l', state='attached', timeout=15000); p1.wait_for_timeout(400)
+        p1.evaluate("n=>{const b=document.getElementById('atBack');if(!b.hidden)b.click();const e=[...document.querySelectorAll('.at-l .at-j')].find(x=>x.firstChild.textContent.startsWith(n));if(e)e.click()}", debut); p1.wait_for_timeout(300)
+    ZA = "document.querySelector('.at-zone')"
+    for serie_, bonnes in (('83 pannes', "b=>document.querySelector('.se-q')"), ('58 vrai', ''), ('36 messages', ''), ('200 raccourcis', ''), ('200 sigles', ''), ('100 dates', ''), ('80 mots', '')):
+        ouvre_idee(serie_)
+        if not jusqua(ZA + ".querySelector('.se-n')!==null"): erreurs.append(f'série « {serie_} » : ne se charge pas'); continue
+        r = p1.evaluate("""(async()=>{const z=document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms)),n=()=>parseInt(z.querySelector('.se-n').textContent),B=()=>[...z.querySelectorAll('.pan > button')].filter(b=>!b.classList.contains('suite'));let bon=0,non=0;
+          for(let i=0;i<14&&!(bon>1&&non);i++){const a=n(),L=B();(L[i%L.length]).click();await w(30);const juste=L[i%L.length].className==='bon';if(juste){bon++;if(n()!==a+1)return 'compte '+a+' '+n()}else{non++;if(n()!==a||!L.some(b=>b.className==='bon'))return 'mauvaise réponse mal traitée'}if(!z.querySelector('.res').textContent)return 'pas d’explication';z.querySelector('.suite').click();await w(30)}
+          const g=n();z.querySelector('.ap-tete button').click();await w(60);const l=z.querySelectorAll('.se-liste > *').length;const i=z.querySelector('.pan input');i.value='zzqqxx';i.dispatchEvent(new Event('input'));const v=z.querySelectorAll('.se-liste > *').length;return [bon>0,l,v,g]})()""")
+        if not isinstance(r, list) or not r[0] or r[1] != int(serie_.split()[0]) or r[2]: erreurs.append(f'série « {serie_} » : {r}')
+    garde = p1.evaluate("localStorage['jg-at-sdates']"); ouvre_idee('100 dates'); jusqua(ZA + ".querySelector('.se-n')!==null")
+    if not garde or not garde.startswith('100.') or p1.evaluate("parseInt(document.querySelector('.se-n').textContent)") < 1: erreurs.append(f'série : les réussites ne sont pas gardées ({garde})')
+    ouvre_idee('42 proc'); jusqua(ZA + ".querySelector('.se-n')!==null")
+    r = p1.evaluate("""(async()=>{const z=document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms));for(let g=0;g<80&&!z.querySelector('.res');g++){for(const x of [...z.querySelectorAll('.pan > button')].filter(b=>b.className!=='bon')){x.click();if(x.className==='bon')break}}const p=z.querySelector('.res')?.textContent;z.querySelector('.suite')?.click();await w(60);return !!p&&!z.querySelector('.res')&&z.querySelectorAll('.pan > button').length>3})()""")
+    if r is not True: erreurs.append(f'procédures à remettre dans l’ordre : {r}')
+    ouvre_idee('37 calculs'); jusqua(ZA + ".querySelector('.se-liste')!==null")
+    r = p1.evaluate("""(async()=>{const z=()=>document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms)),M=[];for(let i=0;i<37;i++){z().querySelectorAll('.se-liste .at-j')[i].click();await w(12);const x=z().querySelector('.res').textContent;if(!/\\d|Oui|Non|Aucune/.test(x)||/NaN|undefined|Infinity|Vérifiez/.test(x))M.push(i+' '+x);for(const c of z().querySelectorAll('input[type=number]')){c.value='0';c.dispatchEvent(new Event('input',{bubbles:true}))}await w(8);if(/NaN|undefined|Infinity|∞/.test(z().querySelector('.res').textContent))M.push(i+' zéro '+z().querySelector('.res').textContent);[...z().querySelectorAll('.pan > button')].pop().click();await w(8)}return M})()""")
+    if r: erreurs.append(f'calculs du métier : {r}')
+    ouvre_idee('70 commandes'); jusqua(ZA + ".querySelector('.se-liste')!==null"); p1.evaluate(ZA + ".querySelectorAll('.se-liste .at-j')[5].click()")
+    if not jusqua("/Perdus = 0/.test(document.querySelector('.se-term')?.textContent)&&!!document.querySelector('.at-zone .res')"): erreurs.append('commandes simulées : la réponse n’arrive pas')
+    ouvre_idee('L’assistant'); r = p1.evaluate("""(async()=>{const z=document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms));[...z.querySelectorAll('button')].find(b=>/exemple/.test(b.textContent)).click();for(let i=0;i<7;i++){z.querySelector('.suite').click();await w(20)}return z.querySelector('.ap-ticket')?.textContent})()""")
+    if not r or not re.match(r'\[P4\] Teams', r) or 'Suite : résolu' not in r or 'durée' not in r: erreurs.append(f'assistant d’appel : {r}')
+    ouvre_idee('Une journée'); r = p1.evaluate("""(async()=>{const z=document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<9;i++){z.querySelector('.pan > button').click();await w(20);z.querySelector('.suite').click();await w(20)}return z.querySelector('.res b').textContent})()""")
+    if not r or 'ournée' not in r: erreurs.append(f'une journée au support : {r}')
+    ouvre_idee('Ticket avant'); r = p1.evaluate("(()=>{const r=document.getElementById('atav');r.value=100;r.dispatchEvent(new Event('input'));return [getComputedStyle(document.querySelector('.av-b')).clipPath,document.querySelectorAll('.av-p').length]})()")
+    if not r[0].startswith('inset(0') or r[1] < 3: erreurs.append(f'ticket avant / après : {r}')
+    p1.evaluate("document.getElementById('atClose').click()"); p1.wait_for_timeout(200)
+    # Arbre de dépannage : chaque chemin ouvre la bonne fiche, puis demande si c'est réglé ; la fiche s'imprime seule sur sa page
+    p1.evaluate("window.print=()=>{};document.getElementById('openTools').click();document.getElementById('tbTab2').click()"); jusqua("document.querySelectorAll('.fi-ch').length===6")
+    r = p1.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),V=[],C=()=>[...document.querySelectorAll('.fi-ch')],o=()=>[...document.querySelectorAll('.fi-pannes details[open]')].map(d=>d.id+(d.querySelector('.fi-ok')?'':' sans question')).join();
+      for(let i=0;i<6;i++){C()[i].click();await w(20);if(C().length===6){V.push(o());continue}const n=C().length;for(let j=0;j<n;j++){if(j){C()[i].click();await w(20)}C()[j].click();await w(20);V.push(o())}}return V})()""")
+    if r != ['panne-' + x for x in ('wifi', 'vpn', 'onedrive', 'motdepasse', 'code', 'teams', 'camera', 'ecran', 'pclent', 'miseajour', 'imprimante', 'email')]: erreurs.append(f'arbre de dépannage : {r}')
+    if hasattr(p1, 'emulate_media'):
+        p1.evaluate("document.querySelectorAll('#panne-vpn .tb-row button')[2].click()"); p1.wait_for_timeout(120); p1.emulate_media(media='print')
+        if p1.evaluate("matchMedia('print').matches"): # tous les moteurs ne savent pas imiter l'impression
+            r = p1.evaluate("(()=>{const v=[...document.body.children].filter(e=>getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0).map(e=>e.id||e.nodeName),z=document.getElementById('fichePrint');return [v,z.querySelectorAll('li').length,z.querySelector('svg path').getAttribute('d').length>800,/#panne-vpn/.test(z.textContent)]})()")
+            if r != [['fichePrint'], 5, True, True]: erreurs.append(f'fiche imprimée : {r}')
+        p1.emulate_media(media='screen')
+    c1.close()
+    # À la bonne date : la pastille du jour ; six œufs au plus, jamais sur un bouton ; page remise à l'endroit le 1er avril ; et le 5 janvier, le site cherche toujours un emploi
+    for jour, moment in (('2027-01-06T10:00:00Z', 'galette'), ('2027-01-05T10:00:00Z', None), ('2027-03-29T10:00:00Z', None), ('2027-04-01T10:00:00Z', None), ('2027-10-28T10:00:00Z', 'gateau')):
+        c1, p1 = le(jour); p1.goto(BASE + '/'); p1.wait_for_timeout(2600 if 'T' in jour and '04-01' not in jour else 11000)
+        r = p1.evaluate("(()=>{const p=document.querySelector('.fete-pin'),r=p&&p.getBoundingClientRect();return [p&&p.dataset.m,document.documentElement.scrollWidth-innerWidth,!p||(r.left>=0&&r.right<=innerWidth)]})()")
+        if r != [moment, 0, True]: erreurs.append(f'le {jour[:10]} : pastille {r} au lieu de {moment}')
+        if '01-05' in jour and p1.evaluate("[!!document.documentElement.dataset.poste, /mode-poste/.test(document.documentElement.className), !/[Rr]echerche/.test(JG_I18N.fr.boot[1][1])]") != [False, False, False]: erreurs.append('mode « en poste » : il s’est activé tout seul')
+        if '03-29' in jour:
+            r = p1.evaluate("""(async()=>{const O=[...document.querySelectorAll('.oeuf')],B=[...document.querySelectorAll('main button:not(.oeuf), main a, .topbar button, .dock button')].filter(b=>!b.checkVisibility||b.checkVisibility({visibilityProperty:true,opacityProperty:true})).map(b=>b.getBoundingClientRect()).filter(r=>r.width),t=O.filter(o=>{const r=o.getBoundingClientRect();return B.some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)}).length;const n=O.length;O[0].click();await new Promise(r=>setTimeout(r,700));return [n,t,document.querySelectorAll('.oeuf').length]})()""")
+            if not 3 <= r[0] <= 6 or r[1] or r[2] != r[0] - 1: erreurs.append(f'œufs de Pâques : {r}')
+        if '04-01' in jour and p1.evaluate("document.documentElement.classList.contains('envers')"): erreurs.append('1er avril : la page reste à l’envers')
+        c1.close()
+    # Les scènes dans les cinq autres langues : aucun texte manquant
+    for l in ('en', 'zh-Hans', 'zh-Hant', 'yue', 'ko'):
+        c1, p1 = le('2027-06-08T10:00:00Z', avant=f"localStorage.setItem('jg-lang','{l}');"); p1.goto(BASE + '/'); p1.wait_for_timeout(1500)
+        for nom in JEUX:
+            scene(nom); r = p1.evaluate("(()=>{const p=document.getElementById('jourPanel');return [/undefined|NaN|\\[object/.test(p.textContent),p.scrollWidth-p.clientWidth,document.getElementById('jourTitle').textContent]})()")
+            if r[0] or r[1] > 0 or not r[2] or re.search('[éèà]', r[2]): erreurs.append(f'scène « {nom} » en {l} : {r}')
+            p1.keyboard.press('Escape'); p1.wait_for_timeout(120)
+        c1.close()
+    if len(erreurs) == nb: ok('moments de l’année : 12 scènes jouées et fermées au clavier, dans 6 langues, seulement à leur date ; 10 séries, assistant, journée, arbre de dépannage et fiche imprimée ; mode « en poste » arrêté')
     # Lot 119 : derrière une fenêtre, la neige tombe au ralenti (fond flou) et le réseau de points attend ; vue recruteur ouverte, plus rien n'est dessiné (batterie)
     cx = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); g = cx.new_page(); suivre(g, 'décors au repos'); nb = len(erreurs)
     g.add_init_script("localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-cheminee', '2026'); " + DECEMBRE + """ window.N = {}; { const P = CanvasRenderingContext2D.prototype, o = P.clearRect;
