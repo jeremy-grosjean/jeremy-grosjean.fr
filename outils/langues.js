@@ -11,12 +11,11 @@ const FICHIERS = ['i18n', 'labs', 'labs2', 'labs3', 'labs4', 'labs5', 'labs6', '
 const COMMUNS = ['JG_CMDS', 'JG_LOT92'];
 // Ces deux fichiers restent, mais leurs textes rejoignent le fichier de chaque langue
 const A_VIDER = ['neige', 'plus'], TEXTES_ICI = /^\((?:function \(L\)|L =>) \{\n  const D = \{[\s\S]*?\n\}\)\(window\.JG_I18N \|\| \{\}\);\n?/m;
-const DEBUT = Date.UTC(2027, 0, 3, 23); // mode « en poste » (labs7.js) : les deux versions des textes partent en ligne, la date choisit
-const monde = quand => { const w = {}; class D extends Date { constructor(...a) { a.length ? super(...a) : super(quand); } static now() { return quand; } } return { w, c: vm.createContext({ window: w, Intl, Date: D, Math }) }; };
+const monde = () => { const w = {}; return { w, c: vm.createContext({ window: w, Intl, Date, Math }) }; };
 
-const o = monde(DEBUT - 1), apres = monde(DEBUT);
-for (const z of [o, apres]) for (const f of [...FICHIERS, ...A_VIDER]) vm.runInContext(fs.readFileSync(path.join(A, f + '.js'), 'utf8'), z.c, { filename: f + '.js' });
-const T = o.w.JG_I18N, U = apres.w.JG_I18N, LANGUES = Object.keys(T);
+const o = monde();
+for (const f of [...FICHIERS, ...A_VIDER]) vm.runInContext(fs.readFileSync(path.join(A, f + '.js'), 'utf8'), o.c, { filename: f + '.js' });
+const T = o.w.JG_I18N, LANGUES = Object.keys(T);
 
 const ecrit = v => typeof v === 'function' ? '(' + v.toString() + ')'
   : Array.isArray(v) ? '[' + v.map(ecrit).join(',') + ']'
@@ -35,17 +34,16 @@ function pareil(a, b, ou) {
 
 fs.mkdirSync(path.join(A, 'l'), { recursive: true });
 const sortie = {};
-for (const l of LANGUES) sortie['l/' + l + '.js'] = '(window.JG_I18N=window.JG_I18N||{})[' + JSON.stringify(l) + ']=' + ecrit(T[l]) + ';\n'
-  + (k => k.length ? 'if(Date.now()>=' + DEBUT + ')Object.assign(window.JG_I18N[' + JSON.stringify(l) + '],{' + k.map(x => JSON.stringify(x) + ':' + ecrit(U[l][x])).join(',') + '});\n' : '')(Object.keys(U[l]).filter(x => ecrit(U[l][x]) !== ecrit(T[l][x])));
+for (const l of LANGUES) sortie['l/' + l + '.js'] = '(window.JG_I18N=window.JG_I18N||{})[' + JSON.stringify(l) + ']=' + ecrit(T[l]) + ';\n';
 sortie['outils.js'] = COMMUNS.map(n => 'window.' + n + '=' + ecrit(o.w[n]) + ';\n').join('');
 for (const f of A_VIDER) {
   const s = fs.readFileSync(path.join(A, f + '.js'), 'utf8'), v = s.replace(TEXTES_ICI, '');
   if (v.length === s.length || TEXTES_ICI.test(v)) throw new Error(f + '.js : textes introuvables');
   sortie[f + '.js'] = v;
 }
-const r = monde(DEBUT - 1), r2 = monde(DEBUT);
-for (const z of [r, r2]) for (const f in sortie) vm.runInContext(sortie[f], z.c, { filename: f });
-pareil(T, r.w.JG_I18N, 'textes'); pareil(U, r2.w.JG_I18N, 'textes en poste');
+const r = monde();
+for (const f in sortie) vm.runInContext(sortie[f], r.c, { filename: f });
+pareil(T, r.w.JG_I18N, 'textes');
 pareil(o.w.JG_CMDS, r.w.JG_CMDS, 'commandes');
 if (Object.keys(o.w).sort().join() !== Object.keys(r.w).sort().join()) throw new Error('fichiers communs : ' + Object.keys(o.w) + ' ≠ ' + Object.keys(r.w));
 

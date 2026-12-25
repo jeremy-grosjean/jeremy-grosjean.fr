@@ -1242,14 +1242,15 @@
   }
 })(window.JG_I18N || {});
 
-/* Lot 91 : mode « en poste » (préparé le 19/12/2026, PAS ACTIVÉ). Pour l'activer ou le retirer en une seule fois :
+/* Lot 91 : mode « en poste » (préparé, PAS ACTIVÉ : aucune date, il attend un ordre). Pour l'activer ou le retirer en une seule fois :
    python3 outils/mode-poste.py on   |   python3 outils/mode-poste.py off
    (le script change la ligne POSTE ci-dessous, la description du site, l'image de partage et la fiche contact).
+   Lot 120 : pendant les 30 jours qui suivent l'activation, la ligne « Recherche un CDI… » de l'accueil se barre puis se réécrit, une fois par visiteur.
    Version discrète : l'employeur n'est pas nommé (« une université parisienne »). */
 (function (L) {
-  const POSTE = Date.now() >= Date.UTC(2027, 0, 3, 23); /* 4 janvier 2027 à minuit, heure de Paris : bascule toute seule */
+  const POSTE = 0; /* 0 : en recherche ; sinon la date d'activation, 20270104 par exemple */
   if (!POSTE) return;
-  if (typeof document !== 'undefined') document.documentElement.classList.add('mode-poste');
+  if (typeof document !== 'undefined') { document.documentElement.classList.add('mode-poste'); document.documentElement.dataset.poste = POSTE; }
   const D = {
     fr: { availLine: 'En poste · support et assistance informatiques', availTip: 'Je suis en poste dans une université parisienne. Cliquez pour ma fiche en 30 s.', tWhoami: 'Jérémy Grosjean, technicien de support et d’assistance informatiques, en poste dans une université parisienne. Tapez boot ou contact.', tPingReply: 'Réponse reçue : joignable par e-mail. Tapez contact.', shText: 'Jérémy Grosjean, technicien de support et d’assistance informatiques', shMailSubject: 'Profil de Jérémy Grosjean, technicien support', shMailBody: u => `Bonjour,\n\nVoici le profil de Jérémy Grosjean, technicien de support et d’assistance informatiques :\n${u}\n`, faqContact: 'Par e-mail, depuis ce site.', fmRole: 'Technicien de support et d’assistance informatiques', fmAvail: 'En poste · université parisienne', briefAvail: 'En poste', briefSub: 'Technicien de support et d’assistance informatiques', ctDelay: 'Réponse sous quelques jours', ctDelayShort: 'Réponse sous quelques jours', recReply: 'Sous quelques jours', tourBrief: 'Mon profil en 30 secondes : poste actuel, expérience, titre.',
       boot1: 'En poste : support informatique en université', bootShort2: 'En poste (université)', goalV: 'technicien de support et d’assistance informatiques', availV: 'en poste', availK: 'Statut',
@@ -1292,8 +1293,7 @@
   for (const k of Object.keys(D)) {
     const T = L[k], d = D[k]; if (!T) continue;
     for (const key of KEYS) T[key] = d[key];
-    if (Array.isArray(T.boot) && T.boot[1]) T.boot[1] = ['ok', d.boot1];
-    if (Array.isArray(T.bootShort) && T.bootShort[2]) T.bootShort[2] = ['ok', d.bootShort2];
+    T.bootAvant = [T.boot[1][1], T.bootShort[2][1]]; T.boot[1] = ['ok', d.boot1]; T.bootShort[2] = ['ok', d.bootShort2];
     if (T.neo) Object.assign(T.neo, { goalV: d.goalV, availV: d.availV, avail: d.availK });
     if (Array.isArray(T.brief)) { T.brief[1] = d.brief1; T.brief[2] = d.brief2; }
     if (Array.isArray(T.briefTiles)) { T.briefTiles[0] = d.tile0; T.briefTiles[1] = d.tile1; }

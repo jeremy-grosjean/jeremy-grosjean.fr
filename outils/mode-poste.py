@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Mode « en poste » : le site bascule tout seul le 4 janvier 2027 à minuit (heure de Paris), sans nommer l'employeur.
+"""Mode « en poste » : prêt, mais éteint. Le site reste « en recherche » tant que « on » n'est pas lancé ; aucune date ne le fait basculer.
 
-    python3 outils/mode-poste.py auto    # réglage normal : bascule à la date (dans le navigateur du visiteur)
-    python3 outils/mode-poste.py on      # force « en poste » dès maintenant
-    python3 outils/mode-poste.py off     # force « en recherche » (si la date change ou si le poste est annulé)
-    python3 outils/mode-poste.py etat    # affiche le réglage et le mode actuel
+    python3 outils/mode-poste.py on      # passe « en poste », sans nommer l'employeur
+    python3 outils/mode-poste.py off     # repasse « en recherche »
+    python3 outils/mode-poste.py etat    # affiche le mode actuel
 
-Les textes affichés changent à la date, même sans nouvelle mise en ligne. L'aperçu de partage (LinkedIn, Teams), la fiche
-contact et la description suivent à la première publication faite après cette date (outils/preparer.py).
+Les textes affichés, l'aperçu de partage (LinkedIn, Teams), la fiche contact et la description changent ensemble, à la publication suivante.
+Pendant 30 jours, chaque visiteur voit une fois la ligne « Recherche un CDI… » se barrer puis se réécrire (moments.js).
 """
-import shutil, sys, time
+import datetime, re, shutil, sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-DEBUT = 1799017200  # 4 janvier 2027, 0 h, heure de Paris
 SITE, DOSSIER = RACINE / 'site', RACINE / 'outils' / 'mode-poste'
 
 # (fichier, texte en mode recherche, texte en mode poste)
@@ -33,23 +31,21 @@ REMPLACEMENTS = [
 ]
 
 
-LIGNES = {'auto': '  const POSTE = Date.now() >= Date.UTC(2027, 0, 3, 23);', 'on': '  const POSTE = true;', 'off': '  const POSTE = false;'}
+LIGNE = re.compile(r'  const POSTE = (\d+);')  # 0 : en recherche ; sinon la date d'activation (AAAAMMJJ)
 
 
-def reglage():
-    t = (SITE / 'assets/labs7.js').read_text(encoding='utf-8')
-    return next((k for k, v in LIGNES.items() if v in t), 'auto')
+def depuis():
+    return int(LIGNE.search((SITE / 'assets/labs7.js').read_text(encoding='utf-8'))[1])
 
 
 def etat():
-    r = reglage()
-    return 'poste' if r == 'on' or (r == 'auto' and time.time() >= DEBUT) else 'recherche'
+    return 'poste' if depuis() else 'recherche'
 
 
 def appliquer(dossier):
     """Textes écrits dans la page, image de partage et fiche contact d'une copie du site (appelé par preparer.py)."""
     erreurs = []
-    for fichier, avant, apres in REMPLACEMENTS:
+    for fichier, avant, apres in [*REMPLACEMENTS, ('index.html', '<html lang="fr">', f'<html lang="fr" class="mode-poste" data-poste="{depuis()}">')]:
         p = Path(dossier) / fichier
         texte = p.read_text(encoding='utf-8')
         if avant not in texte:
@@ -59,17 +55,16 @@ def appliquer(dossier):
     return erreurs
 
 
-def regler(mode):
+def regler(jour):
     p = SITE / 'assets/labs7.js'
-    t = p.read_text(encoding='utf-8')
-    p.write_text(t.replace(LIGNES[reglage()], LIGNES[mode]), encoding='utf-8')
-    print('✓ Réglage', mode, ': le site s’affiche en mode', 'en poste' if etat() == 'poste' else 'en recherche')
+    p.write_text(LIGNE.sub(f'  const POSTE = {jour};', p.read_text(encoding='utf-8')), encoding='utf-8')
+    print('✓ Le site s’affichera en mode', 'en poste' if jour else 'en recherche', 'à la prochaine publication')
     print('  Ensuite : python3 outils/empreintes.py site && python3 outils/verifier.py, puis les tests et la publication habituelle.')
 
 
 if __name__ == '__main__':
     arg = sys.argv[1] if len(sys.argv) > 1 else 'etat'
-    if arg in LIGNES:
-        regler(arg)
+    if arg in ('on', 'off'):
+        regler(f'{datetime.date.today():%Y%m%d}' if arg == 'on' else 0)
     else:
-        print('Réglage :', reglage(), '· mode actuel :', 'en poste' if etat() == 'poste' else 'en recherche')
+        print('Mode actuel :', 'en poste' if etat() == 'poste' else 'en recherche')
