@@ -1,0 +1,11 @@
+{
+  "name": "outils-de-verification",
+  "description": "Outils utilisés par GitHub Actions pour préparer et vérifier le site. Rien de tout cela n'est envoyé aux visiteurs. Versions et empreintes exactes : package-lock.json.",
+  "private": true,
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-no-unsanitized": "4.1.5"
+  }
+}

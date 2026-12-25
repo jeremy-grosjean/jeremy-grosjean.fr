@@ -15,3 +15,6 @@ dist/
 *.rev
 *secret*.asc
 *private*.asc
+
+# Outils installés pour les vérifications (outils/ci)
+node_modules/

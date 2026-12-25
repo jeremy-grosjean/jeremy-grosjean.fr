@@ -2,6 +2,7 @@
 # HTML, liens, JavaScript, traductions, secrets, poids, puis pages et jeux dans un vrai navigateur,
 # dans trois fuseaux horaires, et sur la version en ligne (minifiée, avec les en-têtes du .htaccess).
 # Aucun mot de passe ni clé n'est utilisé. Méthode complète : METHODE.md
+# Chaque outil est désigné par son empreinte exacte (et non par un simple numéro de version, qu'on peut faire pointer ailleurs).
 name: Vérifier le site
 
 on:
@@ -32,26 +33,32 @@ jobs:
       TZ: ${{ matrix.tz }}
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Installer Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: Installer Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
       - name: HTML, liens, JavaScript, traductions, secrets et poids
         run: python3 outils/verifier.py
 
+      - name: Analyse du JavaScript (nom inconnu, code mort, écriture dangereuse dans la page)
+        if: matrix.tz == 'UTC'
+        run: |
+          npm ci --prefix outils/ci --ignore-scripts --no-audit --no-fund
+          outils/ci/node_modules/.bin/eslint --max-warnings 0 -c outils/ci/eslint.config.mjs site/assets site/sw.js outils
+
       - name: Installer le navigateur de test
         run: |
-          python -m pip install --disable-pip-version-check playwright==1.63.0
+          python -m pip install --disable-pip-version-check --require-hashes -r outils/ci/requirements.txt
           python -m playwright install --with-deps chromium
 
       - name: Pages et jeux dans un vrai navigateur
@@ -63,30 +70,35 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 40
 
       - name: Installer Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: Installer Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
       - name: Préparer la version en ligne (comme publier.sh)
         run: |
-          npm install --no-save --no-audit --no-fund esbuild@0.28.2
-          export PATH="$PWD/node_modules/.bin:$PATH"
+          npm ci --prefix outils/ci --ignore-scripts --no-audit --no-fund
+          export PATH="$PWD/outils/ci/node_modules/.bin:$PATH"
           python3 outils/preparer.py
+
+      - name: Règles du serveur (.htaccess) sur un vrai Apache
+        run: |
+          command -v apache2 > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends apache2; }
+          python3 outils/test_serveur.py
 
       - name: Installer le navigateur de test
         run: |
-          python -m pip install --disable-pip-version-check playwright==1.63.0
+          python -m pip install --disable-pip-version-check --require-hashes -r outils/ci/requirements.txt
           python -m playwright install --with-deps chromium
 
       - name: Pages et jeux sur la version en ligne
