@@ -58,6 +58,10 @@ Il échoue à la moindre erreur JavaScript.
 | Débordement de la page sur un écran de 200 px de large | 18 tailles d'écran testées |
 | Horloge qui chevauchait le nom quand la date passe sur deux lignes | test dans trois fuseaux horaires (Paris, UTC, New York) |
 | Indice qui donnait directement la réponse chiffrée | indices testés jeu par jeu |
+| Bandeau « Nouvelle version du site » qui ne s'affichait jamais | mise en ligne simulée pendant qu'un onglet est ouvert |
+| Serveur en panne ou réseau muet : page d'erreur, alors qu'une copie du site est gardée sur l'appareil | coupure, panne et silence du serveur simulés |
+
+`outils/test_serveur.py` fait la même chose pour les règles du serveur : il lance un vrai Apache avec le `.htaccess` du site, relit chaque fichier comme le ferait un navigateur, et contrôle la compression, la durée de cache, les en-têtes de sécurité, les redirections, les méthodes refusées et la page 404.
 
 ## 4. Tester ce qui est réellement publié
 
@@ -76,7 +80,16 @@ La version en ligne est minifiée et servie avec une politique de sécurité str
 - à chaque demande de fusion ;
 - chaque lundi, pour détecter un problème venu d'une mise à jour du navigateur ou d'un outil.
 
-Les tests tournent dans trois fuseaux horaires, plus sur la version en ligne. Dependabot signale par une simple alerte les actions GitHub à mettre à jour, sans jamais écrire de commit : chaque commit est signé par Jérémy Grosjean seul, ce que vérifient le crochet commit-msg, outils/verifier.py à chaque envoi et la surveillance de chaque matin (liste des contributeurs sur GitHub).
+Les tests tournent dans trois fuseaux horaires, plus sur la version en ligne, dont les règles du serveur sont essayées sur un vrai Apache.
+
+Deux outils relisent aussi le code à chaque envoi :
+
+- **ESLint** (réglages dans `outils/ci/eslint.config.mjs`) refuse un nom inconnu, du code mort ou toute écriture non sûre dans la page ;
+- **CodeQL** (`.github/workflows/codeql.yml`), l'analyse de sécurité de GitHub, cherche des failles dans le JavaScript, les scripts Python et les automatisations elles-mêmes.
+
+Les outils utilisés par GitHub Actions sont désignés par leur **empreinte exacte** : les actions par leur commit, les paquets par `outils/ci/package-lock.json` et `outils/ci/requirements.txt`. Un outil remplacé ou modifié par quelqu'un d'autre est donc refusé.
+
+Dependabot signale par une simple alerte les actions GitHub à mettre à jour, sans jamais écrire de commit : chaque commit est signé par Jérémy Grosjean seul, ce que vérifient le crochet commit-msg, outils/verifier.py à chaque envoi et la surveillance de chaque matin (liste des contributeurs sur GitHub).
 
 Aucun mot de passe ni clé n'est confié à GitHub.
 
@@ -91,14 +104,15 @@ Aucun mot de passe ni clé n'est confié à GitHub.
    - en cours, ou commit pas encore envoyé sur GitHub : confirmation demandée.
 4. **Liste des commits depuis la dernière mise en ligne** : pour relire ce qui va changer.
 
-Ensuite, le script envoie le site par SFTP et contrôle en ligne :
+Ensuite, le script envoie par SFTP le fichier qu'il vient de préparer (son empreinte est comparée), les pages en dernier pour qu'un visiteur ne reçoive jamais un mélange de deux versions. Puis il contrôle en ligne :
 
-- les fichiers ;
-- les en-têtes de sécurité ;
-- les redirections ;
-- la page 404.
+- chaque fichier, relu et comparé octet par octet à celui de l'ordinateur ;
+- la compression Brotli, telle que la reçoit un navigateur ;
+- les en-têtes de sécurité, les redirections et la page 404.
 
-Si le site ne répond plus, le `.htaccess` est retiré automatiquement.
+Si le site ne répond plus, le `.htaccess` est retiré automatiquement. Si l'hébergeur envoie mal les fichiers Brotli, le site revient tout seul à la compression gzip.
+
+Enfin, il fait le ménage : les fichiers des anciennes versions restés dans `assets/` sont effacés du serveur, et un fichier inconnu à la racine est signalé. L'empreinte SHA-256 de chaque fichier en ligne est rangée dans l'étiquette de version.
 
 En cas d'urgence seulement : `bash outils/publier.sh --forcer` ignore les garde-fous.
 
@@ -112,6 +126,8 @@ Chaque matin, `.github/workflows/surveiller.yml` lance `outils/surveiller.py` : 
 
 - Il vérifie la page d'accueil, les fichiers principaux et la page 404.
 - Il vérifie les en-têtes de sécurité, le certificat HTTPS (au moins 14 jours) et `security.txt` (au moins 30 jours).
+- Il compare chaque fichier en ligne à l'empreinte rangée dans l'étiquette de version : un fichier modifié sur le serveur par quelqu'un d'autre se voit.
+- Il vérifie que le domaine n'a pas bougé : DNSSEC, serveurs de noms, messagerie, SPF, DMARC, autorité de certification (CAA).
 - Il ouvre les fenêtres, joue le jeu « Plus d'Internet » jusqu'au bout et contrôle qu'il n'y a aucune erreur dans le navigateur.
 
 En cas de problème (hébergeur, certificat, fichier abîmé), la vérification échoue et GitHub envoie un e-mail. C'est de la surveillance synthétique : on détecte la panne avant les visiteurs.
@@ -132,6 +148,8 @@ Le script affiche les versions archivées, propose la précédente et la remet e
   - l'hôte et l'identifiant SFTP sont dans un fichier privé, hors du dépôt ;
   - le mot de passe est demandé à chaque fois et n'est jamais enregistré.
 - Moindre privilège :
-  - l'intégration continue ne peut que lire le dépôt (`permissions: contents: read`) ;
+  - l'intégration continue ne peut que lire le dépôt (`permissions: contents: read`) ; seule l'analyse CodeQL peut en plus déposer ses résultats ;
   - la clé UptimeRobot est en lecture seule.
 - Politique de sécurité stricte : pas de script ni de style en ligne, Trusted Types, serveur en lecture seule.
+- Les adresses inventées des exercices utilisent des domaines réservés (`.example`), qui ne peuvent appartenir à personne.
+- Signaler une faille : voir [SECURITY.md](SECURITY.md).

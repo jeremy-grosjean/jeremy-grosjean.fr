@@ -39,7 +39,7 @@ Le même code sert sur Windows, macOS, Linux (Debian, Ubuntu), Android, iPhone e
 - **Quoi de neuf** : journal des évolutions, généré automatiquement depuis les commits à chaque mise en ligne.
 - **Rapport de sécurité imprimable** (ou en PDF) : notes externes, protections, relevés DNS et e-mail, en-têtes HTTP.
 - **Audit de sécurité animé**, mesures réelles de poids et de chargement, réglages d'accessibilité (taille du texte, contraste).
-- Fonctionne **hors ligne** après une première visite, et s'installe comme une application.
+- Fonctionne **hors ligne** après une première visite, et s'installe comme une application. La copie prend aussi le relais si le serveur est en panne ou si le réseau ne répond pas en 3 secondes.
 
 ## Choix de sécurité et de confidentialité
 
@@ -48,6 +48,7 @@ Le même code sert sur Windows, macOS, Linux (Debian, Ubuntu), Android, iPhone e
 - Aucun script en ligne. La feuille de style est intégrée à la page d'accueil au moment de la préparation (affichage plus rapide) et autorisée **uniquement par son empreinte SHA-256** dans la CSP : tout autre style injecté est bloqué.
 - Aucune bibliothèque externe : **HTML, CSS et JavaScript écrits à la main**, sans framework ni dépendance.
 - Adresse e-mail assemblée par le script (non lisible par les robots qui lisent le HTML).
+- **Intégrité** : chaque fichier en ligne est comparé chaque matin à l'empreinte SHA-256 de celui qui a été publié ; la copie hors ligne refuse un fichier dont l'empreinte ne correspond pas.
 - Serveur en **lecture seule** : seules les requêtes `GET` et `HEAD` sont acceptées, tout le reste est refusé (`405`).
 - Domaine : **DNSSEC**, **SPF**, **DKIM**, **DMARC** (`quarantine`), **TLS-RPT**, **MTA-STS** (e-mails reçus obligatoirement chiffrés), **CAA** (seul Let's Encrypt peut émettre un certificat), fichier [`security.txt`](https://jeremy-grosjean.fr/.well-known/security.txt) dont la date d'expiration est contrôlée à chaque mise en ligne.
 
@@ -59,7 +60,11 @@ Ma façon de travailler (tests, contrôles avant publication, retour arrière) e
 
 - `outils/verifier.py` : HTML (langue, titre, identifiants uniques, textes alternatifs, aucun script ni style en ligne, comme l'exige la CSP), liens internes, syntaxe JavaScript, traductions complètes dans les 6 langues (et aucun texte écrasé par erreur), apostrophes typographiques, recherche de mots de passe, jetons ou clés privées, poids du site ;
 - `outils/test_jeux.py` : les pages, les fenêtres et tous les jeux joués jusqu'au bout dans un vrai navigateur (Chromium), sur ordinateur, mobile et téléphone à l'horizontale, 18 tailles d'écran, plusieurs fréquences d'écran, et dans trois fuseaux horaires ;
-- `outils/test_jeux.py --prod` : les mêmes tests sur la **version en ligne** (minifiée), avec les vrais en-têtes de sécurité du `.htaccess` (CSP, Trusted Types).
+- `outils/test_jeux.py --prod` : les mêmes tests sur la **version en ligne** (minifiée), avec les vrais en-têtes de sécurité du `.htaccess` (CSP, Trusted Types) ;
+- `outils/test_serveur.py` : le `.htaccess` essayé sur un vrai Apache (compression, cache, en-têtes, redirections, méthodes refusées) ;
+- **CodeQL** et **ESLint** : analyse de sécurité et relecture automatique du code.
+
+Une faille à signaler ? Voir [SECURITY.md](SECURITY.md).
 
 Les mêmes vérifications tournent aussi sur l'ordinateur avant chaque commit (`.githooks/`), et `publier.sh` refuse d'envoyer une version dont la vérification GitHub a échoué.
 
@@ -79,7 +84,8 @@ site/                     le site, tel qu'il est publié (version lisible)
 .githooks/                vérifications avant chaque commit et format des messages de commit
 docs/                     politique MTA-STS, publiée par GitHub Pages sur mta-sts.jeremy-grosjean.fr
 outils/
-  preparer.py             minifie, intègre la feuille de style (empreinte CSP), versionne et crée le zip
+  preparer.py             minifie, intègre la feuille de style (empreinte CSP), versionne, compresse et crée le zip
+  brotli.js               compresse d'avance les textes en Brotli (17 % plus léger que gzip)
   empreintes.py           empreintes ?v=… anti-cache + génération du service worker
   publier.sh              tout en une commande : garde-fous, préparer, envoyer, vérifier, archiver
   restaurer.sh            retour à une version précédente du site (10 versions archivées)
@@ -89,6 +95,8 @@ outils/
   surveiller.py           surveillance du site en ligne (lancée chaque matin par GitHub Actions)
   apostrophes.py          apostrophes typographiques dans les textes affichés (--corriger pour réparer)
   test_jeux.py            test des pages et des jeux dans un navigateur
+  test_serveur.py         test des règles du serveur (.htaccess) sur un vrai Apache
+  ci/                     outils des vérifications : versions et empreintes exactes, réglages d'ESLint
   signer-security-txt.sh  signe security.txt avec ma clé PGP (source : outils/security.txt)
   cle-uptime.sh           enregistre la clé UptimeRobot en lecture seule (vérifiée, jamais affichée)
 ```
@@ -101,7 +109,7 @@ Une seule commande :
 bash outils/publier.sh
 ```
 
-Avant d'envoyer quoi que ce soit, elle vérifie que tout est enregistré dans Git, relance les vérifications locales, contrôle que la vérification GitHub de ce commit est verte, et affiche ce qui a changé depuis la dernière mise en ligne. Ensuite, elle prépare la version en ligne (minification avec esbuild si présent, empreintes anti-cache, service worker), l'envoie par **SFTP** (le mot de passe est demandé à chaque fois et n'est jamais enregistré), relève la supervision, puis vérifie en ligne les fichiers, les en-têtes, les redirections, la page 404 et le refus des requêtes autres que `GET`/`HEAD`. En cas de panne, le `.htaccess` est retiré automatiquement. Pour finir, elle archive la version envoyée et signale si GitHub n'est pas à jour.
+Avant d'envoyer quoi que ce soit, elle vérifie que tout est enregistré dans Git, relance les vérifications locales, contrôle que la vérification GitHub de ce commit est verte, et affiche ce qui a changé depuis la dernière mise en ligne. Ensuite, elle prépare la version en ligne (minification avec esbuild si présent, empreintes anti-cache, service worker), l'envoie par **SFTP** (le mot de passe est demandé à chaque fois et n'est jamais enregistré), relève la supervision, puis relit chaque fichier en ligne et le compare octet par octet, vérifie les en-têtes, les redirections, la page 404 et le refus des requêtes autres que `GET`/`HEAD`, et efface les restes des anciennes versions. En cas de panne, le `.htaccess` est retiré automatiquement. Pour finir, elle archive la version envoyée et signale si GitHub n'est pas à jour.
 
 Si la vérification GitHub est encore en cours, le script patiente en affichant l'avancement test par test et le temps restant, puis prévient par une **notification sur le Mac**. Chaque mise en ligne reçoit un **numéro de version** (`v2026.10.30.1`, …) : étiquette dans Git, affichée en bas du site avec un lien vers le code correspondant.
 
