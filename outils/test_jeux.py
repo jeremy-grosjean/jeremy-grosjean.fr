@@ -863,7 +863,7 @@ with sync_playwright() as p:
     try: attendre("NT.state().max < 1", 20); fond = True
     except Exception: fond = False
     attendre("NT.state().max > 4", 60)
-    pg.evaluate("window.dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))")
+    pg.evaluate("window.dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:{x:22,y:18,z:9}}))")
     try: attendre("NT.state().max < 1", 20); secousse = True
     except Exception: secousse = False
     # toile mal placée exprès : la page ne doit jamais déborder à droite
@@ -904,7 +904,7 @@ with sync_playwright() as p:
     else:
         incline(50); nue = attendre(lambda: etat()['volume'] == 0, 30); incline(0); sol1 = attendre(lambda: etat()['bas']['moyenne'] > e0['bas']['moyenne'] + 2, 8)
         # secouée en pleine glissade : elle tombe et ne réapparaît pas d'un coup
-        attendre(lambda: etat()['volume'] > 1500, 20); incline(50); attendre(lambda: 0 < etat()['volume'] < 1400, 8); ph.evaluate("dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:22,y:18,z:9}}))"); incline(0); nue2 = attendre(lambda: etat()['volume'] < 20, 8); ph.wait_for_timeout(250); nue2 = nue2 and etat()['volume'] < 700
+        attendre(lambda: etat()['volume'] > 1500, 20); incline(50); attendre(lambda: 0 < etat()['volume'] < 1400, 8); ph.evaluate("dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:{x:22,y:18,z:9}}))"); incline(0); nue2 = attendre(lambda: etat()['volume'] < 20, 8); ph.wait_for_timeout(250); nue2 = nue2 and etat()['volume'] < 700
         if not nue2: erreurs.append(f'hiver : secouée pendant la glissade, la neige réapparaît {etat()}')
         ph.mouse.click(200, 5); attendre(lambda: etat()['bas']['acteur'], 12); attendre(lambda: not etat()['bas']['acteur'], 120)
         for _ in range(3):  # machine lente : la neige tombée entre-temps peut faire venir la souffleuse à la place, on recommence
