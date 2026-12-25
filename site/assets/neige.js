@@ -125,6 +125,7 @@ window.JG_NEIGE = function (o) {
   }
   
   function move(cx, cy, down) {
+    if (down && w && o.still() && o.reveil && !(o.pause && o.pause())) { const x = cx + scrollX - bx, y = cy + scrollY - by; if (y > -HMAX - 14 && y < 0 && x > 0 && x < w) o.reveil(); return; }
     if (!w || pile.hidden || o.still() || o.busy() || (o.pause && o.pause())) { finger = null; return; }
     const x = cx + scrollX - bx, y = cy + scrollY - by, now = performance.now(), reach = down ? 14 : 2;
     const f = finger && now - finger.t < 200 ? finger : null, room = f ? 60 : 12; /* le geste peut finir au-delà du bord : la neige tombe dans le vide */
@@ -256,12 +257,12 @@ window.JG_NEIGE = function (o) {
 /* Lot 95 : textes du bouton flocon (6 langues) */
 (function (L) {
   const D = {
-    'fr': { snowBtn: 'Neige', snowOff: 'Arrêter la neige', snowOn: 'Faire tomber la neige', snowIsOff: 'Neige arrêtée', snowIsOn: 'Il neige', snowTilt: 'Inclinez le téléphone : la neige suit', snowSon: 'Activez le son : vous entendrez la neige' },
-    'en': { snowBtn: 'Snow', snowOff: 'Stop the snow', snowOn: 'Let it snow', snowIsOff: 'Snow stopped', snowIsOn: 'It’s snowing', snowTilt: 'Tilt your phone: the snow follows', snowSon: 'Turn the sound on to hear the snow' },
-    'zh-Hans': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '开始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '倾斜手机，雪花会跟着飘', snowSon: '打开声音，就能听到雪声' },
-    'zh-Hant': { snowBtn: '下雪', snowOff: '停止下雪', snowOn: '開始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '傾斜手機，雪花會跟著飄', snowSon: '打開聲音，就能聽到雪聲' },
-    'yue': { snowBtn: '落雪', snowOff: '停雪', snowOn: '開始落雪', snowIsOff: '雪停咗', snowIsOn: '落雪喇', snowTilt: '側一側部電話，雪會跟住飄', snowSon: '開咗聲，就聽到雪聲' },
-    'ko': { snowBtn: '눈', snowOff: '눈 멈추기', snowOn: '눈 내리기', snowIsOff: '눈이 멈췄습니다', snowIsOn: '눈이 내립니다', snowTilt: '휴대폰을 기울이면 눈이 따라 움직입니다', snowSon: '소리를 켜면 눈 소리가 들립니다' }
+    'fr': { snowFige: 'Neige immobile : l’animer', a11yFige: ', immobile : votre appareil réduit les animations', sonIos: 'Son activé. Rien ? Vérifiez le mode silencieux', snowBtn: 'Neige', snowOff: 'Arrêter la neige', snowOn: 'Faire tomber la neige', snowIsOff: 'Neige arrêtée', snowIsOn: 'Il neige', snowTilt: 'Inclinez le téléphone : la neige suit', snowSon: 'Activez le son : vous entendrez la neige' },
+    'en': { snowFige: 'Still snow: animate it', a11yFige: ', still: your device reduces motion', sonIos: 'Sound on. Nothing? Check silent mode', snowBtn: 'Snow', snowOff: 'Stop the snow', snowOn: 'Let it snow', snowIsOff: 'Snow stopped', snowIsOn: 'It’s snowing', snowTilt: 'Tilt your phone: the snow follows', snowSon: 'Turn the sound on to hear the snow' },
+    'zh-Hans': { snowFige: '雪是静止的：让它动起来', a11yFige: '，静止：您的设备减少动态效果', sonIos: '声音已打开。没有声音？请检查静音模式', snowBtn: '下雪', snowOff: '停止下雪', snowOn: '开始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '倾斜手机，雪花会跟着飘', snowSon: '打开声音，就能听到雪声' },
+    'zh-Hant': { snowFige: '雪是靜止的：讓它動起來', a11yFige: '，靜止：您的裝置減少動態效果', sonIos: '聲音已開啟。沒有聲音？請檢查靜音模式', snowBtn: '下雪', snowOff: '停止下雪', snowOn: '開始下雪', snowIsOff: '雪停了', snowIsOn: '下雪了', snowTilt: '傾斜手機，雪花會跟著飄', snowSon: '打開聲音，就能聽到雪聲' },
+    'yue': { snowFige: '雪而家唔郁：令佢郁起嚟', a11yFige: '，唔郁：你部機減少咗動態效果', sonIos: '聲音開咗。冇聲？睇下靜音模式', snowBtn: '落雪', snowOff: '停雪', snowOn: '開始落雪', snowIsOff: '雪停咗', snowIsOn: '落雪喇', snowTilt: '側一側部電話，雪會跟住飄', snowSon: '開咗聲，就聽到雪聲' },
+    'ko': { snowFige: '멈춘 눈: 움직이게 하기', a11yFige: ', 정지: 기기에서 동작 줄이기 사용 중', sonIos: '소리 켜짐. 안 들리나요? 무음 모드를 확인하세요', snowBtn: '눈', snowOff: '눈 멈추기', snowOn: '눈 내리기', snowIsOff: '눈이 멈췄습니다', snowIsOn: '눈이 내립니다', snowTilt: '휴대폰을 기울이면 눈이 따라 움직입니다', snowSon: '소리를 켜면 눈 소리가 들립니다' }
   };
   for (const k of Object.keys(D)) if (L[k]) Object.assign(L[k], D[k]);
 })(window.JG_I18N || {});

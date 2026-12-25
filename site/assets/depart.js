@@ -67,7 +67,7 @@
       /* L'accueil est centré : le nom se montre quand tout l'accueil est lu, pour ne pas glisser au fil du téléchargement */
       const n = document.getElementById('nameFx'); if (!n || !document.querySelector('.site-foot ~ *')) { if (document.readyState === 'loading') requestAnimationFrame(cherche); else { H.dataset.nom = '1'; fin(); } return; }
       H.dataset.nom = '1';
-      const plein = n.textContent, tx = n.firstChild; if (!plein || !tx) { fin(); return; }
+      const plein = n.textContent, tx = n.firstChild; if (!plein || !tx || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { fin(); return; } /* animations réduites : le nom, tout de suite */
       let k = 0; const total = plein.length * 3, large = () => { n.style.width = ''; tx.data = plein; const w = n.getBoundingClientRect().width; if (w) n.style.width = Math.ceil(w * 100) / 100 + 'px'; };
       const tourne = () => { const t = tx.data; large(); tx.data = t; }; addEventListener('resize', tourne); /* téléphone tourné pendant l'effet */
       n.classList.add('dechiffre'); large();

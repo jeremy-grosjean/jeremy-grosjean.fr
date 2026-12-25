@@ -2145,3 +2145,13 @@ html[data-contrast] .pending { opacity: 1 !important; }
 /* Très petits écrans, texte au plus grand : le cadre du journal reste dans l'écran, ses lignes passent à la ligne */
 .bootlog { max-width: 100%; } .bootlog li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 340px) { html[data-size="xl"] .bootlog { font-size: .56rem; padding-left: .45rem; padding-right: .45rem; } }
+
+/* Lot 113 : messages sur une ligne quand ils tiennent, sous les boutons du bas sur téléphone ; même couleur que la page quand on tire au-delà des bords (iPhone) */
+.toast { width: max-content; max-width: calc(100vw - 24px); text-align: center; }
+@media (max-width: 720px) and (orientation: portrait) { body:where(:not(.playing):not(.term-open)) .toast { bottom: max(10px, env(safe-area-inset-bottom)); } }
+html { background-color: var(--bg-2); }
+.fx-now { overflow-wrap: anywhere; }
+/* iPhone avec la barre du navigateur (hauteur utile de 640 à 700 px) : l'accueil tient sans défiler ; la date ne laisse jamais un mot seul */
+#cDate { display: block; text-wrap: balance; }
+@media (max-width: 720px) and (min-height: 600px) and (max-height: 700px) { html:not([data-size]):not([data-font]) .play-wrap .play-link, html[data-size="m"]:not([data-font]) .play-wrap .play-link { min-height: 36px; } html .stack .scores-m { margin-top: 0; } html .stack .scores-m > * { min-height: 36px; padding-top: 0; padding-bottom: 0; } main { padding-bottom: 6px; } }
+@media (max-width: 560px) and (min-height: 701px) and (max-height: 800px) { html .stack .cta { margin-top: .8rem; } html .stack .avail-wrap + .bootlog { margin-top: .5rem; } main { padding-bottom: 6px; } }

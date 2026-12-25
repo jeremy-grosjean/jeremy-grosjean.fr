@@ -352,6 +352,9 @@ with sync_playwright() as p:
             sz.append(pg.evaluate("document.documentElement.dataset.size || 'm'"))
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
         hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+        for _ in range(20):  # fondu de 0,4 s, plus long sur une machine lente
+            if hc == 'rgb(0, 0, 0)': break
+            pg.wait_for_timeout(200); hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
         pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
         if not (res['tabs'] == 5 and res['all'] == 20 and res['icons'] == 21 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
             erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
@@ -931,10 +934,25 @@ with sync_playwright() as p:
         pr.add_init_script("localStorage.setItem('jg-tour','1');" + (f"localStorage.setItem('jg-a11y','{{\"season\":{choix}}}');" if choix else '') + "{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}")
         pr.goto(BASE + '/'); pr.wait_for_timeout(5000); d = pr.evaluate("['#seasonFx','.neige-pile','.noel-glace','.sucre','.hiver-sol'].map(q=>!!document.querySelector(q))"); cr.close()
         if d != [True, True, True, True, not fige]: erreurs.append(f'décor par défaut, réglage={choix} : {d}')
+    # Lot 113 (vidéo iPhone du 25/12/2026) : animations réduites, la neige immobile propose de s'animer ; remise par défaut cohérente ; son relancé après une coupure d'iOS
+    ci = nav.new_context(viewport={'width': 393, 'height': 695}, locale='fr-FR', has_touch=True, is_mobile=True, reduced_motion='reduce'); pi = ci.new_page(); pi.on('pageerror', lambda e: erreurs.append(f'neige immobile : {e}'))
+    pi.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}")
+    pi.goto(BASE + '/'); pi.wait_for_selector('.neige-pile', state='attached', timeout=15000); pi.wait_for_timeout(1500)
+    etat_i = lambda: pi.evaluate("[document.getElementById('snowBtn').getAttribute('aria-pressed'), document.getElementById('seasonFx').dataset.cle, document.getElementById('toast').textContent, document.getElementById('nameFx').textContent, document.getElementById('fxSeasonNow').textContent]")
+    i0 = etat_i(); r_ = pi.evaluate("(()=>{const r=document.querySelector('.stack .avail').getBoundingClientRect();return [r.left+r.width/2,r.top-5]})()"); pi.evaluate("a=>{const e=new Event('touchstart');e.touches=[{clientX:a[0],clientY:a[1]}];window.dispatchEvent(e)}", r_); pi.wait_for_timeout(500); i1 = etat_i()
+    tb = pi.evaluate("(()=>{const r=document.getElementById('toast').getBoundingClientRect(),d=document.getElementById('sound').getBoundingClientRect();return [r.left>=0&&r.right<=innerWidth,r.height<48,r.top>=d.bottom-8]})()")
+    pi.evaluate("document.querySelector('.toast-btn').click()"); pi.wait_for_timeout(700); i2 = etat_i(); pi.evaluate("document.getElementById('a11yResetAll').click()"); pi.wait_for_timeout(500); i3 = etat_i()
+    if not (i0[0] == 'false' and i0[1] == 'winter|fige' and i0[3] == 'Jérémy Grosjean' and 'immobile' in i0[4] and 'animer' in i1[2] and all(tb) and i2[0] == 'true' and i2[1] == 'winter' and i3[1] == 'winter|fige' and i3[0] == 'false'): erreurs.append(f'neige immobile : {i0} {i1} {tb} {i2} {i3}')
+    ci.close()
+    cs = nav.new_context(viewport={'width': 393, 'height': 695}, locale='fr-FR', has_touch=True, is_mobile=True); ps = cs.new_page(); ps.on('pageerror', lambda e: erreurs.append(f'son interrompu : {e}'))
+    ps.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');window.__R=0;window.AudioContext=window.webkitAudioContext=class{constructor(){window.__A=this;this.state='interrupted';this.destination={};this.sampleRate=44100}get currentTime(){return this.state==='running'?performance.now()/1000:0}resume(){window.__R++;this.state='running';return Promise.resolve()}suspend(){this.state='suspended';return Promise.resolve()}createBuffer(){return{getChannelData:()=>new Float32Array(1)}}createBufferSource(){return{connect(){},start(){}}}}")
+    ps.goto(BASE + '/'); ps.wait_for_timeout(1200); ps.evaluate("window.dispatchEvent(new Event('touchend'))"); s1 = ps.evaluate("[window.__R, window.__A && __A.state]"); ps.evaluate("__A.state='interrupted'"); ps.evaluate("window.dispatchEvent(new Event('touchend'))"); s2 = ps.evaluate("[window.__R, __A.state]"); cs.close()
+    if not (s1 == [1, 'running'] and s2 == [2, 'running']): erreurs.append(f'son interrompu : {s1} {s2}')
+    else: ok('iPhone avec animations réduites : la neige immobile propose de s’animer, remise par défaut cohérente ; son relancé après une coupure')
     # Lot 106 : nouveautés des fêtes, présentes en décembre et à la reprise près, absentes le reste de l'année
     for jour, la in (('2026-12-24T17:00:00Z', True), ('2027-01-01T11:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
         cn = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pf = cn.new_page(); pf.on('pageerror', lambda e: erreurs.append(f'fêtes : {e}'))
-        pf.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');localStorage.setItem('jg-bouchon','2027');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
+        pf.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');localStorage.setItem('jg-bouchon','2027');localStorage.setItem('jg-cheminee','2027');{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}" % jour)
         pf.goto(BASE + '/'); pf.wait_for_timeout(5500); v = pf.evaluate("[!!document.querySelector('.btn.sucre'),!!document.querySelector('.noel-glace'),typeof JG_NOEL,document.documentElement.scrollWidth-innerWidth]")
         if v != ([True, True, 'function', 0] if la else [False, False, 'undefined', 0]): erreurs.append(f'fêtes : {jour} {v}')
         pf.evaluate("document.getElementById('findBtn').click()"); pf.wait_for_selector('.at-l', timeout=15000); f = pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].some(b=>b.textContent==='Fêtes')")
@@ -1019,6 +1037,9 @@ with sync_playwright() as p:
     if pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')"): erreurs.append('thème en cercle : le thème ne change pas ou l’effet reste bloqué')
     # Lot 103 : les lettres du nom s'écartent, reviennent, et le nom ne bouge pas d'un pixel au découpage
     pn = nav.new_page(viewport={'width': 1280, 'height': 800}); pn.on('pageerror', lambda e: erreurs.append(f'nom : {e}')); pn.add_init_script("localStorage.setItem('jg-tour','1')"); pn.goto(BASE + '/'); pn.wait_for_timeout(5000)
+    for _ in range(100):  # machine lente : on attend la fin du nom déchiffré
+        if pn.evaluate("document.getElementById('nameFx').textContent === 'Jérémy Grosjean' && !document.querySelector('.dechiffre')"): break
+        pn.wait_for_timeout(200)
     r0 = pn.evaluate("(()=>{const r=document.getElementById('nameFx').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
     pn.mouse.move(r0[0] - 60, r0[1] + 10); pn.wait_for_timeout(500); r1 = pn.evaluate("document.getElementById('nameFx').getBoundingClientRect().width")
     pn.mouse.move(r0[0] + r0[2] * .4, r0[1] + r0[3] * .7, steps=4); pn.wait_for_timeout(500); ecart = pn.evaluate("[...document.querySelectorAll('.nom-l')].filter(e=>e.style.transform).length")

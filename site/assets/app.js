@@ -317,9 +317,22 @@ const lance = () => {
   }
   function audio() {
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
-    if (ac.state === 'suspended') ac.resume();
+    /* « interrupted » : iPhone coupe le son pendant un appel, un enregistrement d'écran ou le verrouillage, et ne le relance pas seul */
+    if (ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
     return ac;
   }
+  /* Son activé : chaque vrai geste (toucher, clic, touche) l'autorise ou le relance ; un son « en marche » mais bloqué est redémarré */
+  let acT = -1, acV = 0, acPret = false;
+  const reveilSon = () => {
+    if (!soundOn) return; const a = audio(); if (!a) return;
+    if (!acPret) { acPret = true; try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch (e) {} }
+    const n = performance.now(); if (n - acV < 400) return;
+    if (a.state === 'running' && a.currentTime === acT) a.suspend().then(() => a.resume()).catch(() => {});
+    acV = n; acT = a.state === 'running' ? a.currentTime : -1;
+  };
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, reveilSon, { capture: true, passive: true });
+  /* Page cachée ou téléphone verrouillé : silence ; au retour, le son reprend */
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { if (ac.state === 'running') ac.suspend().catch(() => {}); acT = -1; } else if (soundOn) audio(); });
   function tone(freq, dur = .18, type = 'sine', vol = .06, slide = 0) {
     if (!soundOn) return;
     const a = audio(); if (!a) return;
@@ -350,7 +363,7 @@ const lance = () => {
     themeAuto: () => { tone(659, .25, 'sine', .04); setTimeout(() => tone(523, .35, 'sine', .035), 120); },
     langPick: i => { const n = [523, 587, 659, 784, 880, 1047][i % 6]; tone(n, .22, 'triangle', .045); setTimeout(() => tone(n * 1.5, .3, 'sine', .04), 70); setTimeout(() => tone(n * 2, .45, 'sine', .03), 150); }
   };
-  $('sound').addEventListener('click', () => { soundOn = !soundOn; store.set('jg-sound', soundOn ? '1' : '0'); setSoundUI(); if (soundOn) tone(660, .15, 'sine', .05); });
+  $('sound').addEventListener('click', () => { soundOn = !soundOn; store.set('jg-sound', soundOn ? '1' : '0'); setSoundUI(); if (soundOn) { tone(660, .15, 'sine', .05); if (isIOS()) toast(t('sonIos'), 4200); } });
 
   /* ================= Réseau animé ================= */
   const c = $('net'), x = c.getContext ? c.getContext('2d') : null;
@@ -2989,7 +3002,7 @@ const lance = () => {
   document.querySelectorAll('.seg [data-size]').forEach(b => b.addEventListener('click', () => { A11Y.size = b.dataset.size; applyA11y(); SND.key(); setup(); }));
   $('a11yContrast').addEventListener('change', e => { A11Y.contrast = e.target.checked; applyA11y(); requestAnimationFrame(readPalette); });
   $('a11yFont').addEventListener('change', e => { A11Y.font = e.target.checked; applyA11y(); });
-  $('a11yStill').addEventListener('change', e => { A11Y.still = e.target.checked; stillDone = false; applyA11y(); if (snow) snow.redraw(); try { store.set('jg-a11y', JSON.stringify(A11Y)); } catch (x) {} SND.key(); });
+  $('a11yStill').addEventListener('change', e => { A11Y.still = e.target.checked; stillDone = false; applyA11y(); seasonDraw(); if (snow) snow.redraw(); try { store.set('jg-a11y', JSON.stringify(A11Y)); } catch (x) {} SND.key(); });
 
 
   /* ================= Lot 16 : ergonomie et visuel des jeux ================= */
@@ -3394,7 +3407,7 @@ const lance = () => {
   /* Effets visuels sur demande (désactivés par défaut, gardés dans ce navigateur) */
   function fxUI() {
     $('fxSky').checked = !!A11Y.sky; $('fxJg').checked = !!A11Y.jg; $('fxSeason').checked = seasonOn(); $('fxJgPlay').hidden = !A11Y.jg;
-    const s = seasonNow(); $('fxSeasonNow').textContent = '(' + (s ? t('seasons')[s] : t('a11ySeasonNone')) + ')';
+    const s = seasonNow(); $('fxSeasonNow').textContent = '(' + (s ? t('seasons')[s] + (neigeCalme() ? t('a11yFige') : '') : t('a11ySeasonNone')) + ')';
     $('sizeResetDock').hidden = A11Y.size === 'm'; $('sizeResetDock').setAttribute('aria-label', t('a11ySizeReset')); $('sizeResetDock').title = t('a11ySizeReset'); snowUI();
   }
   const saveA11y = () => store.set('jg-a11y', JSON.stringify(A11Y));
@@ -3435,17 +3448,17 @@ const lance = () => {
     if (typeof window.JG_NEIGE !== 'function') return;
     const B = document.body.classList;
     snow = window.JG_NEIGE({ layer, target: () => document.querySelector('.stack .avail') || document.querySelector('.bootlog'), room: r => { const e = document.querySelector('.stack .rot-line'), q = e && e.getBoundingClientRect(); return q && q.height && q.bottom <= r.top + 2 ? r.top - q.bottom + 5 : 30; },
-      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
+      bas: l => PLUS && PLUS.hiver ? PLUS.hiver(l) : Promise.resolve(null), pause: () => !!document.querySelector('.panel.open') || B.contains('term-open'), still: decorFige, reveil: proposeNeige, leger: () => leger, busy: () => B.contains('rec-on') || B.contains('playing') || B.contains('forum-on') });
   }
   /* Décors affichés par défaut, avec le bouton pour les couper : saison -> début du nom de ses textes */
   const SAISON = { winter: 'snow', spring: 'pet', autumn: 'feu', halloween: 'feu', lunar: 'lan' };
   function snowUI() {
-    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w); document.documentElement.classList.toggle('sans-neige', !on);
-    b.setAttribute('aria-pressed', String(on)); if (pr) { b.setAttribute('aria-label', t(pr + 'Btn')); b.title = t(pr + (on ? 'Off' : 'On')); }
+    const b = $('snowBtn'), sn = seasonNow(), w = sn === 'winter', pr = SAISON[sn], on = seasonOn(), vif = on && !neigeCalme(); b.hidden = !pr; document.documentElement.classList.toggle('has-snow', w); document.documentElement.classList.toggle('sans-neige', !on);
+    b.setAttribute('aria-pressed', String(vif)); if (pr) { b.setAttribute('aria-label', t(pr + 'Btn')); b.title = t(pr + (vif ? 'Off' : 'On')); }
   }
   /* Bouton flocon. Sur iPhone, l'accès au mouvement se demande au toucher : le 1er toucher le demande et garde la neige si c'est accepté. */
   $('snowBtn').addEventListener('click', async () => {
-    const was = seasonOn(); SND.key();
+    const was = seasonOn(); SND.key(); if (was && neigeCalme()) { animeNeige(); return; }
     if (was && snow && snow.needAsk() && !A11Y.still) { if (await snow.sensor(true)) { toast(t('snowTilt'), 2600); return; } }
     A11Y.season = !was; saveA11y(); seasonDraw(); fxUI(); toast(t((SAISON[seasonNow()] || 'snow') + (was ? 'IsOff' : 'IsOn')));
     if (!was && snow && snow.needAsk() && !A11Y.still) snow.sensor(true);
@@ -3453,12 +3466,21 @@ const lance = () => {
   /* Le décor d'hiver est affiché par défaut ; les autres saisons seulement si le visiteur l'a demandé. Un choix du visiteur prime toujours. */
   function seasonOn() { return A11Y.season === true || (A11Y.season === undefined && (!reduce || seasonNow() === 'winter') && !!SAISON[seasonNow()]); }
   /* Appareil réglé sur « réduire les animations » : le décor d'hiver est là, mais immobile, sauf si le visiteur a lui-même allumé la neige */
+  const neigeCalme = () => reduce && !A11Y.still && A11Y.season === undefined && seasonNow() === 'winter';
+  function animeNeige() { A11Y.season = true; saveA11y(); seasonDraw(); fxUI(); toast(t('snowIsOn')); if (snow && snow.needAsk()) snow.sensor(true); }
+  /* Doigt sur la neige immobile : on propose de l'animer, au lieu de ne rien faire */
+  function proposeNeige() { if (neigeCalme() && !$('toast').classList.contains('show')) toastBouton(t('snowFige') + ' ›', animeNeige, 6000); }
+  function toastBouton(txt, fait, ms) {
+    const el = $('toast'); el.textContent = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = txt;
+    b.addEventListener('click', () => { el.classList.remove('show'); fait(); });
+    el.append(b); el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms);
+  }
   function decorFige() { return !!A11Y.still || (reduce && A11Y.season !== true); }
   function seasonDraw() {
-    let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null;
-    if (layer && layer.dataset.s === s) return; if (snow) { snow.stop(); snow = null; }
+    let layer = document.getElementById('seasonFx'); const s = seasonOn() ? seasonNow() : null, cle = s + (decorFige() ? '|fige' : '');
+    if (layer && layer.dataset.cle === cle) return; if (snow) { snow.stop(); snow = null; }
     if (layer) layer.remove(); if (!s) return;
-    layer = document.createElement('div'); layer.id = 'seasonFx'; layer.className = 'season-fx ' + s; layer.dataset.s = s; layer.setAttribute('aria-hidden', 'true');
+    layer = document.createElement('div'); layer.id = 'seasonFx'; layer.className = 'season-fx ' + s; layer.dataset.s = s; layer.dataset.cle = cle; layer.setAttribute('aria-hidden', 'true');
     const add = (txt, cls, css) => { const e = document.createElement('span'); e.textContent = txt; e.className = cls; for (const k in css) e.style.setProperty(k, css[k]); layer.append(e); };
     if (s === 'halloween' && A11Y.season === true) { add('🎃', 'sf-pk', { left: '3%', bottom: 'calc(4.5rem + 2vh)' }); add('🎃', 'sf-pk small', { right: '4%', top: '42%' }); for (let i = 0; i < 4; i++) add('🦇', 'sf-bat', { left: (12 + i * 22) + '%', top: (10 + (i % 2) * 9) + '%', '--d': (6 + i * 1.7) + 's', '--o': (-i * 1.3) + 's' }); }
     if (s === 'winter') { try { snowFx(layer); } catch (e) { snow = null; } if (snow && PLUS) { const f = PLUS.noel(layer), fin = snow.stop; snow.stop = () => { f.stop(); fin(); }; } }
@@ -3663,9 +3685,7 @@ const lance = () => {
     const h = $(id).querySelector('h2'); if (!h) return;
     setTimeout(() => {
       if (document.querySelector('.panel.open') || G.on || termOpen() || recOn()) return;
-      const el = $('toast'); el.textContent = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = t('lastPanel')(h.textContent) + ' ›';
-      b.addEventListener('click', () => { el.classList.remove('show'); OPEN[id](); });
-      el.append(b); el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 6000);
+      toastBouton(t('lastPanel')(h.textContent) + ' ›', () => OPEN[id](), 6000);
     }, 2500);
   } catch (e) {} })();
   window.addEventListener('hashchange', ouvrirDepuisAdresse);
