@@ -14,6 +14,7 @@
   --on-accent: #0A0F24; --shadow: 0 20px 60px rgba(0, 0, 0, .45);
   --term-bg: rgba(6, 10, 26, .94);
   color-scheme: dark;
+  --haut: calc(env(safe-area-inset-top, 0px) + 8px); /* barre d'état de l'app (0 dans un navigateur), avec un peu d'air en dessous */
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -61,7 +62,7 @@ canvas { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; hei
 main {
   position: relative; z-index: 1; min-height: 100%;
   display: grid; place-items: center;
-  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  padding: max(24px, var(--haut)) 16px max(24px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
 /* Démarrage : le nom est là dès la première image ; le reste se montre avec les textes et l'heure (1,2 s d'attente au plus).
@@ -187,12 +188,12 @@ a.btn-ghost { text-decoration: none; display: inline-flex; align-items: center; 
 
 /* Barre du haut */
 .clock {
-  position: fixed; z-index: 2; top: max(16px, env(safe-area-inset-top)); left: 16px; margin: 0;
+  position: fixed; z-index: 2; top: max(16px, var(--haut)); left: 16px; margin: 0;
   color: var(--dim); font-size: .85rem; line-height: 1.35; font-variant-numeric: tabular-nums;
   pointer-events: none; transition: opacity .3s ease;
 }
 .clock b { display: block; color: var(--ink); font-size: 1.05rem; font-weight: 600; letter-spacing: .01em; }
-.topbar { position: fixed; z-index: 2; top: max(16px, env(safe-area-inset-top)); right: 16px; display: flex; gap: .5rem; transition: opacity .3s ease; }
+.topbar { position: fixed; z-index: 2; top: max(16px, var(--haut)); right: 16px; display: flex; gap: .5rem; transition: opacity .3s ease; }
 .net-pill {
   pointer-events: auto; display: inline-flex; align-items: center; gap: .45rem; height: 2.2rem; padding: 0 .8rem;
   border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--dim);
@@ -275,7 +276,7 @@ body.playing .clock, body.playing .topbar, body.playing .dock, body.term-open .d
 
 /* HUD du jeu */
 .hud {
-  position: fixed; z-index: 2; top: max(16px, env(safe-area-inset-top)); left: 0; right: 0;
+  position: fixed; z-index: 2; top: max(16px, var(--haut)); left: 0; right: 0;
   display: flex; justify-content: center; gap: .5rem; flex-wrap: wrap; padding: 0 76px;
   opacity: 0; transform: translateY(-8px); transition: opacity .3s ease, transform .3s ease; pointer-events: none;
 }
@@ -287,7 +288,7 @@ body.playing .hud { opacity: 1; transform: none; }
 }
 .chip b { color: var(--ink); font-weight: 600; font-size: 1rem; }
 .chip.breach b { color: var(--threat); }
-.quit { position: fixed; z-index: 2; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: none; align-items: center; gap: .4rem; padding: .45rem .85rem; font-size: .85rem; }
+.quit { position: fixed; z-index: 2; top: max(16px, var(--haut)); right: max(16px, env(safe-area-inset-right)); display: none; align-items: center; gap: .4rem; padding: .45rem .85rem; font-size: .85rem; }
 .quit svg { width: .9rem; height: .9rem; flex: none; }
 body.playing .quit { display: inline-flex; }
 
@@ -475,7 +476,7 @@ html[data-font] .card p, html[data-font] .bootlog, html[data-font] .tk-msg { lin
 @media (max-width: 560px) { .loadt { display: none; } }
 
 /* htop */
-.htop { position: fixed; z-index: 5; top: calc(max(16px, env(safe-area-inset-top)) + 48px); right: 16px; width: min(17rem, calc(100% - 32px)); padding: .7rem .85rem .75rem; border-radius: 12px; background: var(--term-bg); color: #dfe6ff; border: 1px solid rgba(94, 231, 255, .3); box-shadow: var(--shadow); font-family: var(--mono); font-size: .78rem; }
+.htop { position: fixed; z-index: 5; top: calc(max(16px, var(--haut)) + 48px); right: 16px; width: min(17rem, calc(100% - 32px)); padding: .7rem .85rem .75rem; border-radius: 12px; background: var(--term-bg); color: #dfe6ff; border: 1px solid rgba(94, 231, 255, .3); box-shadow: var(--shadow); font-family: var(--mono); font-size: .78rem; }
 .htop-head { display: flex; justify-content: space-between; align-items: center; color: #5EE7FF; margin-bottom: .45rem; }
 .htop-head button { font: inherit; background: none; border: 0; color: #8790C2; cursor: pointer; padding: 0 .2rem; }
 .htop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; }
@@ -530,7 +531,7 @@ body.playing .hint, body.term-open .hint { display: none; }
 @media (hover: hover) { .touch { display: none; } }
 
 @media (max-width: 560px) {
-  .clock { top: calc(max(16px, env(safe-area-inset-top)) + 48px); }
+  .clock { top: calc(max(16px, var(--haut)) + 48px); }
   .pill .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .dock-mid { flex-direction: column; font-size: .7rem; }
   .dock-mid .sep { display: none; }
@@ -548,7 +549,7 @@ body.playing .hint, body.term-open .hint { display: none; }
 }
 /* petits téléphones : l'horloge occupe le haut, le logo de l'en-tête est masqué */
 @media (max-width: 560px) and (max-height: 700px) {
-  main { padding-top: calc(max(16px, env(safe-area-inset-top)) + 96px); padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 52px); }
+  main { padding-top: calc(max(16px, var(--haut)) + 96px); padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 52px); }
   .hint { display: none; }
   .domain { font-size: clamp(1.9rem, 9vw, 2.4rem); }
   .typeline { margin-top: .45rem; font-size: .8rem; }
@@ -564,7 +565,7 @@ body.playing .hint, body.term-open .hint { display: none; }
 }
 /* téléphone tenu à l'horizontale : on garde l'essentiel */
 @media (max-height: 500px) {
-  main { padding-top: calc(max(12px, env(safe-area-inset-top)) + 52px); padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); }
+  main { padding-top: calc(max(12px, var(--haut)) + 52px); padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); }
   .bootlog, .hint, .scores { display: none; }
   .avail-wrap { margin-top: .55rem; }
   .avail { padding: .28rem .75rem; font-size: .74rem; }
@@ -585,12 +586,12 @@ body.playing .hint, body.term-open .hint { display: none; }
 /* très petits écrans (iPhone SE 1re génération…) : les notes restent dans le panneau Sécurité */
 @media (max-width: 560px) and (max-height: 600px) { .scores { display: none; } }
 /* heure du visiteur affichée : on laisse la place sous l'horloge sur téléphone */
-@media (max-width: 560px) { html.has-local main { padding-top: calc(max(16px, env(safe-area-inset-top)) + 116px); } }
-@media (max-width: 560px) and (max-height: 700px) { html.has-local main { padding-top: calc(max(16px, env(safe-area-inset-top)) + 112px); padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 44px); } html.has-local .bootlog { margin-top: .5rem; } }
+@media (max-width: 560px) { html.has-local main { padding-top: calc(max(16px, var(--haut)) + 116px); } }
+@media (max-width: 560px) and (max-height: 700px) { html.has-local main { padding-top: calc(max(16px, var(--haut)) + 112px); padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 44px); } html.has-local .bootlog { margin-top: .5rem; } }
 
 /* Vue recruteur : une page sobre, lisible, imprimable */
 .rec { position: fixed; z-index: 2; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; background: var(--bg-2);
-  padding: max(76px, calc(env(safe-area-inset-top) + 60px)) 16px max(32px, env(safe-area-inset-bottom));
+  padding: max(76px, calc(var(--haut) + 60px)) 16px max(32px, env(safe-area-inset-bottom));
   cursor: auto; touch-action: auto; -webkit-user-select: text; user-select: text; }
 body.rec-on #net, body.rec-on main, body.rec-on .clock, body.rec-on .dock, body.rec-on .hint { display: none; }
 .rec-page { width: min(44rem, 100%); margin: 0 auto; padding: 1.8rem 1.6rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface-strong); }
@@ -734,11 +735,18 @@ html:lang(ko) .gl-list, html:lang(ko) .gl-tip, html:lang(ko) .ph-mail, html:lang
    L'heure et les boutons du haut défilent avec la page, la barre du bas vient après le contenu (en bas de l'écran s'il reste de la place). */
 html, body { height: auto; min-height: 100%; }
 body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; }
+/* App de l'écran d'accueil, sur iPhone : depuis iOS 26, l'écran annoncé est trop court, de la hauteur de la barre d'état, tant que la page
+   est plus courte que l'écran (WebKit 301108). Il restait une bande vide en bas, sous la neige. Une page aussi haute que le vrai écran
+   lui fait rendre la place. --ecran vient de depart.js (iPhone seulement) ; ailleurs, ces hauteurs sont égales et rien ne change. */
+@supports (height: 100dvh) {
+  html.app-mode:not(.ecran-court), html.app-mode:not(.ecran-court) body { min-height: min(max(100lvh, var(--ecran, 0px)), calc(100dvh + env(safe-area-inset-top, 0px))); }
+}
+html.ecran-court { --haut: env(safe-area-inset-top, 0px); } /* place non rendue : la mise en page serrée d'avant */
 body.playing { overflow: hidden; touch-action: none; }
 /* Lot 97 : pendant que le nom se décode, des lettres larges ne peuvent plus élargir la page */
 main { flex: 1 0 auto; min-height: 0; grid-template-columns: minmax(0, 1fr);
-  padding: calc(max(1rem, env(safe-area-inset-top)) + 4rem) max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left)); }
-html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.2rem); }
+  padding: calc(max(1rem, var(--haut)) + 4rem) max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left)); }
+html.has-local main { padding-top: calc(max(1rem, var(--haut)) + 5.2rem); }
 .clock, .topbar { position: absolute; }
 .clock { left: max(1rem, env(safe-area-inset-left)); }
 .topbar { right: max(1rem, env(safe-area-inset-right)); }
@@ -750,8 +758,8 @@ html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.
 /* Téléphones et fenêtres étroites (écran partagé) : la ligne des liens passe sous les boutons, sur toute la largeur,
    et le glossaire y retrouve sa place */
 @media (max-width: 560px) {
-  main, html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 6.4rem); }
-  html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 7.6rem); }
+  main, html.has-local main { padding-top: calc(max(1rem, var(--haut)) + 6.4rem); }
+  html.has-local main { padding-top: calc(max(1rem, var(--haut)) + 7.6rem); }
 }
 @media (max-width: 900px) {
   .dock { flex-wrap: wrap; row-gap: .35rem; }
@@ -761,8 +769,8 @@ html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.
 }
 /* Écran très bas (téléphone à l'horizontale, écran partagé) : moins de marge en haut */
 @media (max-height: 500px) and (min-width: 561px) {
-  main { padding-top: calc(max(.6rem, env(safe-area-inset-top)) + 3.4rem); }
-  html.has-local main { padding-top: calc(max(.6rem, env(safe-area-inset-top)) + 4.6rem); }
+  main { padding-top: calc(max(.6rem, var(--haut)) + 3.4rem); }
+  html.has-local main { padding-top: calc(max(.6rem, var(--haut)) + 4.6rem); }
   .pill .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .pill { padding: .45rem .65rem; }
   .dock-mid { font-size: .72rem; }
@@ -896,7 +904,7 @@ html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.
 .pick-daily { border-color: var(--line-accent); background: rgba(var(--cyan-rgb), .07); }
 .dy-streak { margin: 0 0 1rem !important; font-weight: 600; color: var(--cyan); }
 /* Mode forum (borne d'accueil) */
-.forum { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+.forum { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(16px, var(--haut)) 16px max(16px, env(safe-area-inset-bottom));
   background: radial-gradient(ellipse at top, var(--bg-1), var(--bg-2)); overflow: auto; }
 .forum[hidden] { display: none; }
 .forum-card { text-align: center; max-width: min(40rem, 100%); }
@@ -1256,7 +1264,7 @@ body.deja-vu .hint, body.deja-vu .keys { display: none; }
 }
 /* 14 · Lien d'évitement : visible seulement au clavier */
 .skip {
-  position: fixed; z-index: 30; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translate(-50%, -220%);
+  position: fixed; z-index: 30; left: 50%; top: max(10px, var(--haut)); transform: translate(-50%, calc(-100% - var(--haut) - 16px)); /* toujours au-dessus de l'écran, même sous une barre d'état haute */
   padding: .55rem 1rem; border-radius: 10px; background: var(--ink); color: var(--bg-1); font-weight: 600; font-size: .9rem; text-decoration: none; transition: transform .15s ease;
 }
 .skip:focus, .skip:focus-visible { transform: translate(-50%, 0); outline: 2px solid var(--cyan); outline-offset: 2px; }
@@ -1566,7 +1574,7 @@ body.playing .hero-photo, body.term-open .hero-photo { visibility: hidden; }
   .forum-fact { grid-area: fc; } .forum-scanbox { grid-area: qr; } .forum-tools { grid-area: tl; }
 }
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) and (max-height: 520px) {
-  .forum { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .forum { padding-top: max(10px, var(--haut)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .forum-qr { width: min(52vh, 15rem); } .forum-name { font-size: clamp(1.6rem, 8vh, 2.6rem); } .forum-role { font-size: .95rem; margin: .3rem 0 .6rem; }
   .forum-photo { width: 56px; height: 56px; margin-bottom: .4rem; } .forum-avail { font-size: .8rem; margin-bottom: .4rem; } .forum-fact { margin-top: .3rem; font-size: .88rem; min-height: 2.6em; }
   .forum-tools { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: .5rem; gap: .4rem; } .forum-open { min-height: 40px; padding: .4rem 1.1rem; font-size: .9rem; }
@@ -1650,8 +1658,8 @@ html[data-theme="dark"] .forum-li a { color: #70B5F9; }
 /* ================= Lot 50 : ordinateur et portable (audit du 2 novembre 2026) ================= */
 /* 01 · Portables avec la barre du navigateur (1366 × 657, 1280 × 600) : mode compact entre 501 et 720 px de haut, tout tient sans défiler */
 @media (min-width: 561px) and (min-height: 501px) and (max-height: 720px) {
-  main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 3.2rem); padding-bottom: .5rem; }
-  html.has-local main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 3.6rem); }
+  main { padding-top: calc(max(1rem, var(--haut)) + 3.2rem); padding-bottom: .5rem; }
+  html.has-local main { padding-top: calc(max(1rem, var(--haut)) + 3.6rem); }
   .domain { font-size: clamp(2.4rem, 5.2vw, 3.6rem); }
   .hero-photo, .who-line .hero-photo { width: 2.3em; height: 2.3em; }
   .typeline { margin-top: .45rem; } .who-line + .rot-line { margin-top: .15rem; }
@@ -1769,7 +1777,7 @@ html[data-theme="dark"] .forum-li a { color: #70B5F9; }
   .term-max { display: inline-grid; }
   .term.max { width: min(80rem, calc(100% - 32px)); height: calc(var(--vvh, 100dvh) - 32px); }
 }
-body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 8px); }
+body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(max(12px, var(--haut)) + 8px); }
 .toast-btn { pointer-events: auto; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 .toast:has(.toast-btn) { pointer-events: auto; }
 .toast:has(.toast-btn):hover { border-color: var(--cyan); }
@@ -1811,9 +1819,9 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 /* Lot 52 : téléphone, page d'accueil sans défilement (mesuré sur 402 × 676 px, la zone visible d'un iPhone dont le navigateur garde sa barre en bas).
    L'heure passe sur la même ligne que les boutons du haut ; si le réseau est coupé (pastille « Hors ligne » plus large), l'ancienne disposition revient. */
 @media (max-width: 560px) {
-  body:not(:has(.net-pill.off)) .clock { top: max(16px, env(safe-area-inset-top)); max-width: calc(100vw - 11.4rem); }
-  body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 3.9rem); }
-  html.has-local body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.6rem); padding-bottom: .75rem; }
+  body:not(:has(.net-pill.off)) .clock { top: max(16px, var(--haut)); max-width: calc(100vw - 11.4rem); }
+  body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, var(--haut)) + 3.9rem); }
+  html.has-local body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, var(--haut)) + 5.6rem); padding-bottom: .75rem; }
 }
 /* Écrans plus courts (iPhone SE, navigateur avec deux barres) : marges réduites, rien n'est retiré */
 @media (max-width: 560px) and (max-height: 640px) {
@@ -1973,7 +1981,7 @@ body:is(.morph, .dessin):not(.playing) #net { -webkit-mask-image: none !importan
 .noel-glace { transition: opacity .3s ease; }
 .bootlog li > * { transition: opacity .25s ease; }
 .bootlog .change { opacity: 0; }
-.noel-alerte { position: fixed; z-index: 40; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(26rem, calc(100vw - 24px)); display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .5rem .7rem 1rem; border: 1px solid #cdd6ef; border-radius: 16px; background: #fff; color: #121a3a; font-size: .95rem; line-height: 1.4; box-shadow: 0 12px 34px rgba(10, 16, 44, .3); transform: translate(-50%, -160%); transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.noel-alerte { position: fixed; z-index: 40; top: max(12px, var(--haut)); left: 50%; width: min(26rem, calc(100vw - 24px)); display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .5rem .7rem 1rem; border: 1px solid #cdd6ef; border-radius: 16px; background: #fff; color: #121a3a; font-size: .95rem; line-height: 1.4; box-shadow: 0 12px 34px rgba(10, 16, 44, .3); transform: translate(-50%, -160%); transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
 .noel-alerte.vu { transform: translate(-50%, 0); }
 .noel-alerte div { flex: 1; } .noel-alerte b, .noel-alerte span { display: block; }
 .noel-alerte button { font: inherit; font-size: 1.4rem; line-height: 1; min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
@@ -2141,8 +2149,8 @@ html.a-decor:not([data-ready]) #snowBtn[hidden] { display: inline-flex !importan
 @media (max-width: 560px) {
   .cta { row-gap: .6rem; }
   /* Texte espacé ou agrandi : l'heure prend plus de place, le nom descend d'autant */
-  html[data-font] body:not(:has(.net-pill.off)) main, html[data-size="l"] body:not(:has(.net-pill.off)) main, html[data-size="xl"] body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 5.2rem); }
-  html.has-local[data-font] body:not(:has(.net-pill.off)) main, html.has-local[data-size="l"] body:not(:has(.net-pill.off)) main, html.has-local[data-size="xl"] body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 6.6rem); }
+  html[data-font] body:not(:has(.net-pill.off)) main, html[data-size="l"] body:not(:has(.net-pill.off)) main, html[data-size="xl"] body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, var(--haut)) + 5.2rem); }
+  html.has-local[data-font] body:not(:has(.net-pill.off)) main, html.has-local[data-size="l"] body:not(:has(.net-pill.off)) main, html.has-local[data-size="xl"] body:not(:has(.net-pill.off)) main { padding-top: calc(max(1rem, var(--haut)) + 6.6rem); }
 }
 /* Petites tablettes, texte au plus grand : la photo reste dans l'écran et la date passe à la ligne avant les boutons */
 @media (min-width: 561px) and (max-width: 720px) {
@@ -2190,7 +2198,7 @@ body:is(.morph, .term-open, .playing) :is(.fete-pin, .sur-photo, .oeuf) { opacit
 /* La scène : une fenêtre qui prend tout l'écran, la page s'efface derrière */
 #jourPanel { padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink); }
 #jourPanel::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, var(--bg-1), var(--bg-2) 62%); opacity: .965; }
-#jourPanel .card { position: relative; width: 100%; height: 100%; max-height: none; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; }
+#jourPanel .card { position: relative; width: 100%; height: 100%; max-height: none; padding: max(14px, var(--haut)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; }
 #jourPanel .card::after { content: none; }
 #jourPanel .card > h2 { position: relative; top: 0; outline: none; z-index: 2; margin: .3rem 3.4rem .25rem; padding: 0; background: none; font-size: clamp(1.3rem, 4.6vw, 2rem); text-wrap: balance; pointer-events: none; }
 #jourPanel .card .jour-aide { position: relative; z-index: 2; margin: 0 auto; max-width: 34rem; font-size: .98rem; text-wrap: balance; pointer-events: none; }

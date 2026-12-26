@@ -4,6 +4,8 @@
   'use strict';
   const H = document.documentElement, lit = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   H.classList.add('js');
+  /* App de l'écran d'accueil : connue dès la première image. Sur iPhone, iOS peut annoncer un écran trop court : la vraie hauteur l'accompagne (voir app.css) */
+  try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) { H.classList.add('app-mode'); if (/iPhone|iPod/.test(navigator.userAgent)) H.style.setProperty('--ecran', Math.max(screen.width, screen.height) + 'px'); } } catch (e) {}
   /* Réglages gardés sur l'appareil : appliqués tout de suite, aucun changement d'aspect pendant le chargement */
   const th = lit('jg-theme'); if (th === 'light' || th === 'dark') H.dataset.theme = th;
   try { const a = JSON.parse(lit('jg-a11y') || '{}') || {}; if (/^(s|l|xl)$/.test(a.size)) H.dataset.size = a.size; if (a.contrast) H.dataset.contrast = '1'; if (a.font) H.dataset.font = '1'; H.classList.toggle('sans-neige', a.season === false); } catch (e) {}

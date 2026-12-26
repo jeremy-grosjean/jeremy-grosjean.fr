@@ -710,6 +710,39 @@ with sync_playwright() as p:
             erreurs.append(f'raccourci {ancre} : la fenêtre {panneau} ne s’ouvre pas')
     ctx.close()
     ok('application installable : manifeste complet (portrait et paysage), icônes, 5 raccourcis (#contact, #jeux, #recruteur, #fiche, carte de visite)')
+    # Lot 121 : app de l'écran d'accueil sur iPhone. Depuis iOS 26, l'écran annoncé est trop court, de la hauteur de la barre d'état, tant que la page
+    # est plus courte que le vrai écran : il restait une bande vide en bas. Le test rejoue ce défaut : la page doit être aussi haute que l'écran, iOS rend
+    # alors la place, et tout doit tomber juste. Si la place n'est jamais rendue, la page revient d'elle-même à la hauteur annoncée.
+    if MOTEUR == 'chromium':
+        def app_iphone(larg, haut, barre, bas, ancre='', avant=''):
+            c = nav.new_context(viewport={'width': larg, 'height': haut - barre}, screen={'width': larg, 'height': haut}, has_touch=True, is_mobile=True, locale='fr-FR', timezone_id='Europe/Paris',
+                                user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+            c.add_init_script("localStorage.setItem('jg-tour', '1'); Object.defineProperty(navigator, 'standalone', { get: () => true });" + avant); p = c.new_page(); suivre(p, f'app iPhone {larg}x{haut}')
+            c.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': barre, 'topMax': barre, 'bottom': bas, 'bottomMax': bas, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+            p.goto(BASE + '/' + ancre); return c, p
+        MESURE = """() => { const r = s => document.querySelector(s).getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.querySelector('.clock'));
+          return { page: document.documentElement.scrollHeight, vue: innerHeight, boutons: r('.topbar').top, saut: r('.skip').bottom, ecart: Math.min(r('h1').top, r('#heroPhoto').top) - t.getBoundingClientRect().bottom,
+            fixes: [...document.querySelectorAll('canvas, .season-fx')].filter(e => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().height > 5).map(e => Math.round(e.getBoundingClientRect().bottom)) }; }"""
+        for larg, haut, barre, bas in ((375, 667, 20, 0), (390, 844, 47, 34), (402, 874, 62, 34), (440, 956, 62, 34)):
+            ctx, pg = app_iphone(larg, haut, barre, bas); pg.wait_for_timeout(900)
+            if pg.evaluate('document.documentElement.scrollHeight') < haut: erreurs.append(f'app iPhone {larg}x{haut} : page plus courte que l’écran, une bande vide reste en bas')
+            pg.set_viewport_size({'width': larg, 'height': haut}); pg.wait_for_timeout(1600); v = pg.evaluate(MESURE)
+            if v['page'] != haut or any(f != haut for f in v['fixes']): erreurs.append(f'app iPhone {larg}x{haut} : décor ou page qui ne vont pas jusqu’en bas {v}')
+            if v['boutons'] < barre + 8 or v['ecart'] < 7 or v['saut'] > 0: erreurs.append(f'app iPhone {larg}x{haut} : haut de page collé à la barre d’état, date trop près du nom ou lien d’évitement visible {v}')
+            ctx.close()
+        ctx, pg = app_iphone(402, 874, 62, 34); pg.wait_for_timeout(4300); v = pg.evaluate(MESURE)
+        if v['page'] > 812 + 12: erreurs.append(f'app iPhone, place jamais rendue par iOS : la page devrait revenir à la hauteur annoncée {v}')
+        ctx.close()
+        # une bulle du traîneau ne cache ni l'heure, ni la date, ni le nom (le renne en retard : « Attendez-moi ! »)
+        ctx, pg = app_iphone(402, 874, 62, 34, '#traineau-19', """window.__bulles = []; { const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, x, y, ...z) {
+          if (this.canvas.className === 'traineau' && x === 0 && y === 1) { const m = this.getTransform(), d = this.canvas.width / this.canvas.getBoundingClientRect().width, w = this.measureText(s).width / 2 + 13; window.__bulles.push([m.e / d - w, m.f / d - 16, m.e / d + w, m.f / d + 16]); }
+          return f.call(this, s, x, y, ...z); }; }"""); pg.wait_for_timeout(700); pg.set_viewport_size({'width': 402, 'height': 874}); fin = time.time() + 20
+        while time.time() < fin and pg.evaluate('window.__bulles.length') < 5: pg.wait_for_timeout(200)
+        v = pg.evaluate("""() => { const t = e => { const r = document.createRange(); r.selectNodeContents(document.querySelector(e)); return r.getBoundingClientRect(); };
+          return [window.__bulles.length, window.__bulles.some(b => [t('.clock'), t('h1'), document.querySelector('#heroPhoto').getBoundingClientRect()].some(r => b[0] < r.right - 1 && r.left < b[2] - 1 && b[1] < r.bottom - 2 && r.top < b[3] - 2))]; }""")
+        if v[0] < 5 or v[1]: erreurs.append(f'bulle du renne : absente, ou posée sur la date ou le nom {v}')
+        ctx.close()
+        ok('app de l’écran d’accueil sur 4 iPhone, écran annoncé trop court comme sous iOS 26 : page et neige jusqu’en bas, haut de page dégagé, retour prévu si iOS ne rend pas la place, bulle à côté du nom')
     # Fenêtre « En 30 secondes » en tuiles : 8 tuiles, 6 domaines en pastilles, 2 boutons principaux, plus de « Fermer »
     # (la croix suffit) ; rien ne déborde, dans les 6 langues, du téléphone (320 px) à l'ordinateur
     for w, h in [(320, 568), (402, 874), (874, 402), (1280, 800)]:

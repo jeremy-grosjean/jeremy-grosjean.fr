@@ -58,6 +58,7 @@ Il échoue à la moindre erreur JavaScript.
 | Débordement de la page sur un écran de 200 px de large | 18 tailles d'écran testées |
 | Horloge qui chevauchait le nom quand la date passe sur deux lignes | test dans trois fuseaux horaires (Paris, UTC, New York) |
 | Indice qui donnait directement la réponse chiffrée | indices testés jeu par jeu |
+| App de l'iPhone : bande vide en bas depuis iOS 26, qui annonce un écran trop court | ce défaut rejoué sur 4 tailles d'iPhone |
 | Bandeau « Nouvelle version du site » qui ne s'affichait jamais | mise en ligne simulée pendant qu'un onglet est ouvert |
 | Serveur en panne ou réseau muet : page d'erreur, alors qu'une copie du site est gardée sur l'appareil | coupure, panne et silence du serveur simulés |
 

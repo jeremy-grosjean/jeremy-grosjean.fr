@@ -12,6 +12,15 @@ const lance = () => {
   /* Site ouvert depuis l'icône de l'écran d'accueil (« app web ») */
   const appMode = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
   document.documentElement.classList.toggle('app-mode', appMode());
+  /* iOS rend sa place à l'app juste après l'ouverture, parfois sans prévenir la page : les décors reprennent alors la bonne taille.
+     S'il ne la rend pas en 3 secondes, la page garde la hauteur annoncée : rien ne doit se retrouver caché en bas */
+  if (appMode()) {
+    const H = document.documentElement; let h = innerHeight; addEventListener('resize', () => { h = innerHeight; });
+    [300, 800, 1600, 3000].forEach((ms, i) => setTimeout(() => {
+      if (innerHeight !== h) window.dispatchEvent(new Event('resize'));
+      if (i === 3 && H.style.getPropertyValue('--ecran') && innerHeight > innerWidth && innerHeight < Math.max(screen.width, screen.height) - 10) { H.classList.add('ecran-court'); window.dispatchEvent(new Event('resize')); }
+    }, ms));
+  }
   /* Typographie française : espace insécable avant « : » et « ; ? ! », et à l'intérieur des guillemets,
      pour qu'aucun de ces signes ne commence une ligne. Appliqué une fois à tous les textes français, fonctions comprises. */
   function espacesFr(o) {
@@ -228,7 +237,7 @@ const lance = () => {
   let cleHeure = '';
   function placeHeure() {
     const c = document.querySelector('.clock'), s = $('stack'), H = document.documentElement; if (!c || !s.style) return;
-    const cle = [innerWidth, innerHeight, H.dataset.size, H.dataset.font, lang, $('cDate').textContent.length, $('cLocal').hidden, $('cTime').textContent.length].join(); if (cle === cleHeure) return; cleHeure = cle;
+    const cle = [innerWidth, innerHeight, H.dataset.size, H.dataset.font, lang, $('cDate').textContent.length, $('cLocal').hidden, $('cTime').textContent.length, H.classList.contains('ecran-court')].join(); if (cle === cleHeure) return; cleHeure = cle;
     s.style.marginTop = ''; if (innerWidth > 720) return;
     for (let i = 0, m = 0; i < 2; i++) { const b = c.getBoundingClientRect().bottom + scrollY + 8, h = Math.min(...['domain', 'heroPhoto'].map(q => $(q).getBoundingClientRect()).filter(q => q.width).map(q => q.top)) + scrollY; if (b <= h + 1) return; m += (b - h) * (i ? 2 : 1); s.style.marginTop = Math.ceil(m) + 'px'; }
   }
@@ -464,7 +473,7 @@ const lance = () => {
   const G = { on: false, active: false, lv: 0, score: 0, breach: 0, load: 0, time: 0, items: [], spawnIn: 0, last: 0, shake: 0, hit: 0 };
   const getBest = () => +store.get('jg-firewall-best') || 0;
   let toastT;
-  function toast(msg, ms) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms || 1500); }
+  function toast(msg, ms) { const el = $('toast'); el.style.bottom = ''; el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms || 1500); }
   function hud() {
     $('hLevel').textContent = `${G.lv + 1}/${LEVELS.length}`;
     $('hScore').textContent = G.score; $('hBreach').textContent = G.breach + '/3'; $('hTime').textContent = Math.ceil(G.time);
@@ -3466,10 +3475,16 @@ const lance = () => {
   function animeNeige() { A11Y.season = true; saveA11y(); seasonDraw(); fxUI(); toast(t('snowIsOn')); if (snow && snow.needAsk()) snow.sensor(true); }
   /* Doigt sur la neige immobile : on propose de l'animer, au lieu de ne rien faire */
   function proposeNeige() { if (neigeCalme() && !$('toast').classList.contains('show')) toastBouton(t('snowFige') + ' ›', animeNeige, 6000); }
+  /* Sur téléphone, un message à toucher va dans l'espace libre au-dessus des boutons du bas quand il y tient : les liens du bas restent visibles */
+  function placeEntre(el) {
+    el.style.bottom = ''; const d = document.querySelector('.dock'), c = [...document.querySelectorAll('.stack > *')].map(e => e.getBoundingClientRect()).filter(r => r.height), h = el.offsetHeight;
+    if (!d || !c.length || !matchMedia('(max-width: 720px) and (orientation: portrait)').matches || document.querySelector('.panel.open') || termOpen() || G.on) return;
+    const bas = Math.max(...c.map(r => r.bottom)), haut = d.getBoundingClientRect().top; if (haut - bas >= h + 8 && haut < innerHeight) el.style.bottom = Math.round(innerHeight - (bas + haut + h) / 2) + 'px';
+  }
   function toastBouton(txt, fait, ms) {
     const el = $('toast'); el.textContent = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = txt;
     b.addEventListener('click', () => { el.classList.remove('show'); fait(); });
-    el.append(b); el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms);
+    el.append(b); placeEntre(el); el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms);
   }
   function decorFige() { return !!A11Y.still || (reduce && A11Y.season !== true); }
   function seasonDraw() {
