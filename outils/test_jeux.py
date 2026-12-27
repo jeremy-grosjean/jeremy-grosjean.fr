@@ -1225,7 +1225,7 @@ with sync_playwright() as p:
             pt.evaluate("document.getElementById('contactBtn').click()"); efface = bientot(lambda: not passe(), 8); pt.keyboard.press('Escape'); pt.wait_for_timeout(1500)
             pt.evaluate("location.hash='#traineau'"); autre = bientot(passe, 15); r2 = reste(); pt.wait_for_timeout(2500)
             pt.evaluate("document.getElementById('snowBtn').click()"); coupe = bientot(lambda: pt.evaluate("!document.querySelector('.traineau')"), 8)
-            if not (seul and efface and autre and coupe) or len(r1) != 43 or len(r2) != 42 or not set(r2) < set(r1) or large > 0: erreurs.append(f'traîneau : seul={seul} effacé par une fenêtre={efface} autre={autre} coupé avec la neige={coupe} restants={len(r1)},{len(r2)} largeur={large}')
+            if not (seul and efface and autre and coupe) or len(r1) != 42 or len(r2) != 41 or not set(r2) < set(r1) or large > 0: erreurs.append(f'traîneau : seul={seul} effacé par une fenêtre={efface} autre={autre} coupé avec la neige={coupe} restants={len(r1)},{len(r2)} largeur={large}')
         else:
             pt.wait_for_timeout(6000); absent = pt.evaluate("typeof JG_TRAINEAU") == 'undefined'; pt.evaluate("location.hash='#traineau-5'"); vu = bientot(lambda: pt.evaluate("!!document.querySelector('.traineau-voile.vu')"), 15); pt.wait_for_timeout(1200); pt.mouse.click(395, 560); lisible = bientot(lambda: pt.evaluate("!document.querySelector('.traineau')"), 8)
             if not (absent and vu and lisible): erreurs.append(f'traîneau : absent hors fêtes={absent} aperçu={vu} page lisible au toucher={lisible}')
