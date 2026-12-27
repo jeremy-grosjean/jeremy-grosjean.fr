@@ -41,7 +41,7 @@ print(f'Surveillance de {URL} · {datetime.datetime.now(datetime.timezone.utc):%
 code, ent, corps = lire('/')
 if code == 200 and b'/assets/app.js' in corps: ok('page d’accueil (HTTP 200)')
 else: ko(f'page d’accueil : code {code}')
-for f in ['/assets/app.js', '/assets/app.css', '/assets/l/fr.js', '/assets/l/en.js', '/assets/outils.js', '/assets/plus.js', '/assets/atelier.js', '/assets/fiches.js', '/assets/fetes.js', '/assets/hiver.js', '/assets/noel.js', '/assets/traineau.js', '/assets/neige.js', '/assets/fonts/sora.woff2', '/qr-contact.svg', '/contact.vcf', '/sw.js']:
+for f in ['/assets/app.js', '/assets/app.css', '/assets/l/fr.js', '/assets/l/en.js', '/assets/outils.js', '/assets/plus.js', '/assets/atelier.js', '/assets/fiches.js', '/assets/fetes.js', '/assets/hiver.js', '/assets/bonhomme.js', '/assets/noel.js', '/assets/traineau.js', '/assets/neige.js', '/assets/fonts/sora.woff2', '/qr-contact.svg', '/contact.vcf', '/sw.js']:
     c, _, _ = lire(f)
     if c != 200: ko(f'{f} : code {c}')
 ok('fichiers principaux disponibles') if not any(p.startswith('/') for p in problemes) else None

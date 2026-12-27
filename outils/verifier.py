@@ -191,6 +191,15 @@ else:
             erreur(f'moments du {j} : {obtenu[1:]} au lieu de {[decor, moments]}')
     print(f'  {len(ATTENDUS)} dates vérifiées de 2027 à 2030')
 
+# Mots du bonhomme (bonhomme.js) : toujours six langues
+mots = re.findall(r"(?:^|[ {])(\w+): '((?:[^'\\]|\\.)*\|(?:[^'\\]|\\.)*)'", re.search(r'const MOTS = \{(.*?)\n  \}, LG', (SITE / 'assets' / 'bonhomme.js').read_text(encoding='utf-8'), re.S)[1])
+if len(mots) < 40:
+    erreur(f'bonhomme.js : liste des mots illisible ({len(mots)} trouvés)')
+for ident, m in mots:
+    if len(m.split('|')) != 6 or not all(x.strip() for x in m.split('|')):
+        erreur(f'bonhomme.js : « {ident} » incomplet ({len(m.split("|"))} langues)')
+print(f'  {len(mots)} répliques du bonhomme vérifiées en 6 langues')
+
 etape('Séries, fiches et QR codes')
 # Séries : autant de questions que le titre l'annonce, toutes complètes, sans doublon
 src = (SITE / 'assets' / 'series.js').read_text(encoding='utf-8')
@@ -294,8 +303,8 @@ print(f'  {nb} commits vérifiés : un seul auteur autorisé, {AUTEUR[0]}')
 etape('Poids')
 total = sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file())
 print(f'  site complet : {total // 1024} Ko')
-if total > 2800 * 1024:  # 2 800 Ko depuis le lot 120 : tout ce qui s'est ajouté (moments de l'année, séries, outils) ne se télécharge qu'à la demande ; la page d'accueil, elle, garde le même poids
-    erreur(f'le site dépasse 2 800 Ko ({total // 1024} Ko)')
+if total > 2900 * 1024:  # 2 900 Ko depuis le lot 124 : tout ce qui s'est ajouté (moments de l'année, séries, outils, bonhomme) ne se télécharge qu'à la demande ; la page d'accueil, elle, garde le même poids
+    erreur(f'le site dépasse 2 900 Ko ({total // 1024} Ko)')
 # Fichiers source (commentés) : 300 Ko au plus chacun ; la version en ligne est minifiée par esbuild (environ 2,5 fois plus légère)
 for f in (SITE / 'assets').glob('*'):
     if f.is_file() and f.stat().st_size > 300 * 1024:

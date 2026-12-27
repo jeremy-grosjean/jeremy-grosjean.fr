@@ -1140,6 +1140,39 @@ with sync_playwright() as p:
         if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
         else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle, la souffleuse et le chasse-neige la dégagent ; cachée avec le terminal')
     ch.close()
+    # Lot 124 : la vie du bonhomme : il vient tout seul, joue ses 50 scènes, répond aux gestes et à la page, et ne cache jamais un lien
+    cv = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', has_touch=True); pv = cv.new_page(); pv.on('pageerror', lambda e: erreurs.append(f'bonhomme : {e}'))
+    pv.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}});window.JG_TRAINEAU=()=>({ronde:()=>({stop(){}}),passe(){},encours:()=>0})")
+    pv.goto(BASE + '/'); VIE = '(NT.bas()&&NT.bas().etat().vie)'; vie = lambda: pv.evaluate(VIE) or {}
+    def voit(js, s=15):
+        try: pv.wait_for_function('()=>' + js, timeout=s * 1000); return True
+        except Exception: return False
+    joue = lambda n: pv.evaluate('n=>NT.bas().bonhomme(n)', n)
+    seul = voit(f"{VIE}&&{VIE}.la&&{VIE}.scene==='repos'", 60)  # personne ne touche à rien : il arrive et s'installe
+    if not seul: erreurs.append(f'bonhomme : il ne vient pas tout seul {vie()}')
+    else:
+        pv.wait_for_timeout(700)
+        caches = pv.evaluate("[...document.querySelectorAll('a[href],button')].filter(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return r.width>2&&y>0&&y<innerHeight&&!e.closest('.panel,#term')&&document.elementFromPoint(x,y)&&document.elementFromPoint(x,y).className==='bonhomme-prise'}).map(e=>e.id||e.textContent)")
+        lui = pv.evaluate(f"(()=>{{const e=document.elementFromPoint({VIE}.x,innerHeight-40);return e&&e.className}})()") == 'bonhomme-prise'
+        if caches or not lui: erreurs.append(f'bonhomme : liens cachés={caches}, on peut le toucher={lui}')
+        rates = []
+        for n in list(range(1, 51)) + ['langue', 'nuit', 'soleil', 'son', 'muet', 'copie', 'retour', 'bientot', 'bravo', 'montre', 'dort', 'coupe', 'revenu', 'oscille', 'lit', 'secoue', 'neige', 'abri', 'noel', 'bye', 'taille', 'surgit']:
+            joue(n)
+            if not voit(f"{VIE}.scene==={json.dumps(n)}&&{VIE}.t>.15", 12): rates.append(n)
+            f = vie().get('faute')
+            if f: rates.append([n, f])
+        if rates: erreurs.append(f'bonhomme : scènes ratées {rates}')
+        # gestes : le nez, puis on le soulève et on le lâche
+        def repos(): pv.evaluate('NT.bas().retire()'); pv.wait_for_timeout(150); joue('repos'); voit(f"{VIE}.scene==='repos'"); pv.wait_for_timeout(500); return vie()['x']
+        x = repos(); pv.mouse.move(x + 5, 760 - 61); pv.mouse.down(); pv.mouse.up(); nez = voit(f'{VIE}.scene===22', 3)
+        x = repos(); pv.mouse.move(x, 760 - 40); pv.mouse.down(); pv.mouse.move(x + 4, 700, steps=4); pv.mouse.move(x + 8, 420, steps=8); haut = voit(f'{VIE}.scene===29&&{VIE}.haut>150', 4); pv.mouse.up(); sol = voit(f'{VIE}.haut<1', 15)
+        # une fenêtre s'ouvre : il attend ; elle se ferme : il salue ; langue changée : il dit bonjour
+        repos(); pv.evaluate("document.getElementById('contactBtn').click()"); pv.wait_for_timeout(900); attend_ = pv.evaluate("document.querySelector('.bonhomme').hidden&&document.querySelector('.bonhomme-prise').hidden"); pv.keyboard.press('Escape'); salue = voit(f"{VIE}.scene==='bientot'", 6)
+        repos(); pv.evaluate("document.documentElement.lang='en'"); langue = voit(f"{VIE}.scene==='langue'", 4)
+        pv.evaluate('NT.stop()'); parti = pv.evaluate("document.querySelectorAll('.bonhomme,.bonhomme-prise').length") == 0
+        if not all((nez, haut, sol, attend_, salue, langue, parti)): erreurs.append(f'bonhomme : nez={nez} soulevé={haut} retombe={sol} attend={attend_} salue={salue} langue={langue} retiré={parti}')
+        elif not rates and not caches: ok('bonhomme : il vient tout seul, joue ses 50 scènes et 22 réactions, se laisse toucher et soulever, et ne cache aucun lien')
+    cv.close()
     # Lot 109 : décor d'hiver affiché par défaut, immobile quand l'appareil demande moins d'animations, animé si le visiteur l'allume lui-même
     for choix, fige in ((None, True), ('true', False)):
         cr = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', reduced_motion='reduce'); pr = cr.new_page(); pr.on('pageerror', lambda e: erreurs.append(f'décor par défaut : {e}'))
