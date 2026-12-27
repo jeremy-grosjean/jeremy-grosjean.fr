@@ -18,7 +18,7 @@ window.JG_NOEL = function (A) {
   let scene = null;
   function passage() {
     if (scene) return scene; const c = document.createElement('canvas'), x = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.className = 'fete-toile'; c.setAttribute('aria-hidden', 'true'); c.width = W * d; c.height = H * d; x.scale(d, d); document.body.append(c);
-    const S = scene = { x, W, H, P: [], F: [], fin() { c.remove(); if (scene === S) scene = null; } }; let l = 0;
+    const quitte = () => { if (innerWidth !== W) S.fin(); }, S = scene = { x, W, H, P: [], F: [], fin() { removeEventListener('resize', quitte); c.remove(); if (scene === S) scene = null; } }; let l = 0; addEventListener('resize', quitte); /* téléphone tourné : le spectacle s'arrête au lieu de s'étirer */
     const g = n => { if (scene !== S) return; const dt = Math.min(.05, l ? (n - l) / 1000 : .016); l = n; x.clearRect(0, 0, W, H); S.F = S.F.filter(f => f(dt, x)); grains(S.P, dt, x, H); if (!S.F.length && !S.P.length) { S.fin(); return; } requestAnimationFrame(g); }; requestAnimationFrame(g); return S;
   }
   function grains(P, dt, x, H) { for (let i = P.length; i--;) { const p = P[i]; p.vy += 260 * (p.g == null ? 1 : p.g) * dt; p.vx *= Math.exp(-dt); p.vy *= Math.exp(-.5 * dt); p.x += p.vx * dt; p.y += p.vy * dt; if ((p.l -= dt) <= 0 || p.y > H + 30) { P.splice(i, 1); continue; } x.globalAlpha = Math.max(0, Math.min(1, p.l * 1.5)); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1; }
@@ -61,6 +61,8 @@ window.JG_NOEL = function (A) {
     ecoute('click', e => { if (A.calme() || !deb || Math.hypot(e.clientX - deb[0], e.clientY - deb[1]) > 10) return; const X = e.clientX + scrollX - bx, Y = e.clientY + scrollY - by; if (X > -4 && X < bw + 4 && Y > -4 && Y < hm + 6 && !(e.target.closest && e.target.closest('button,a'))) { casse(X); return; } if (!vide(e)) return; if (minuit()) { const S = passage(); S.F.push(fusee(S.P, e.clientX, e.clientY, S.H)); } else if (!m) balade([e.clientX, e.clientY]); });
     /* grelots au toucher : un tintement et trois éclats dorés sur chaque bouton, seulement si le son du site est activé */
     ecoute('click', e => { const b = e.target.closest && e.target.closest('button, a'); if (!b || !A.grelot(e.clientX || innerWidth / 2)) return; if (A.calme() || !e.clientX) return; const S = passage(); for (let j = 0; j < 9; j++) S.P.push({ x: e.clientX, y: e.clientY, vx: R(-90, 90), vy: R(-130, 0), r: R(1.3, 2.6), c: '#ffc83d', l: .8 }); });
+    /* écran tourné ou fenêtre du navigateur resserrée, même derrière une fenêtre ouverte : la glace suit tout de suite, sinon la page devient plus large que l'écran */
+    const suit = () => { place(); setTimeout(() => { if (c.isConnected) place(); }, 400); }; addEventListener('resize', suit);
     let l = 0, raf = 0, pause = 0, verif = 0; const suite = () => { if (A.repos()) pause = setTimeout(suite, 120); else raf = requestAnimationFrame(image); }, image = n => { suite(); if (document.hidden || A.occupe() || n - l < 30) return; const dt = Math.min(.08, (n - l) / 1000); l = n; if (n - verif > 700) { verif = n; place(); }
       G.forEach(g => { if (g.k < 1) { g.k = Math.min(1, g.k + dt * (g.k < 0 ? 1 : .25)); sale = true; } else if (!A.calme() && Math.random() < dt * .035) P.push({ x: g.x, y: g.h, vx: 0, vy: 0, r: 1.8, c: '#6bb5e6', l: 1.4 }); });
       if (sale || P.length) { sale = P.length > 0; x.clearRect(0, 0, bw, HC); const L = A.clair(); G.forEach(g => { if (g.k <= 0) return; const h = g.h * g.k, q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, L ? '#cfe7f8' : '#e9f7ff'); q.addColorStop(1, L ? '#5fadde' : '#7fc3ee'); x.fillStyle = q; x.beginPath(); x.moveTo(g.x - g.w, 0); x.quadraticCurveTo(g.x - 1, h * .6, g.x, h); x.quadraticCurveTo(g.x + 1, h * .6, g.x + g.w, 0); x.fill(); }); grains(P, dt, x, HC); }
@@ -73,7 +75,7 @@ window.JG_NOEL = function (A) {
     if (p.month === 12 && p.day >= 20 && p.day <= 26) plus(24000, () => une('jg-cheminee', alerte));
     if (p.month === 12 && (p.day === 24 || p.day === 25)) { let vu = performance.now(); ecoute('pointerdown', () => { vu = performance.now(); }); plus(45000, () => { if (performance.now() - vu > 20000) une('jg-sapin', sapin); }); }
     if (minuit() || (p.month === 1 && p.day <= 3)) plus(6500, () => une('jg-bouchon', () => { const r = btn.getBoundingClientRect(), S = passage(); S.F.push(bouchon(S.P, r.left + r.width / 2, r.top)); }));
-    return { stop() { mort = true; D.forEach(clearTimeout); cancelAnimationFrame(raf); clearTimeout(pause); E.forEach(([n, f]) => document.removeEventListener(n, f)); removeEventListener('resize', taille); if (btn) btn.classList.remove('sucre'); c.remove(); cp.remove(); document.querySelectorAll('.noel-alerte').forEach(e => e.remove()); }, casse, balade };
+    return { stop() { mort = true; D.forEach(clearTimeout); cancelAnimationFrame(raf); clearTimeout(pause); E.forEach(([n, f]) => document.removeEventListener(n, f)); removeEventListener('resize', taille); removeEventListener('resize', suit); if (btn) btn.classList.remove('sucre'); c.remove(); cp.remove(); document.querySelectorAll('.noel-alerte').forEach(e => e.remove()); }, casse, balade };
   }
 
   /* ---------- Rayon « Fêtes » de l'atelier ---------- */

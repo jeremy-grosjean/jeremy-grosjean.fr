@@ -743,6 +743,83 @@ with sync_playwright() as p:
         if v[0] < 5 or v[1]: erreurs.append(f'bulle du renne : absente, ou posée sur la date ou le nom {v}')
         ctx.close()
         ok('app de l’écran d’accueil sur 4 iPhone, écran annoncé trop court comme sous iOS 26 : page et neige jusqu’en bas, haut de page dégagé, retour prévu si iOS ne rend pas la place, bulle à côté du nom')
+    # Lot 122 : tout reste atteignable au doigt. « Pause » est dans l'écran ; dans l'app, aucune fenêtre ne passe sous l'heure ; l'alerte de Noël ne se pose
+    # plus sur « Fermer » ; la pastille ↓ dit vrai ; « Tout immobile » se garde en toute saison ; le très grand texte et les petits écrans ne coupent rien.
+    nb = len(erreurs); DATE = "{const D=Date,k=new D('%s').getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}"
+    def doigt(w, h, avant='', ancre=''):
+        c = nav.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, locale='fr-FR', timezone_id='Europe/Paris'); p = c.new_page(); suivre(p, f'lot 122, {w}x{h}')
+        p.add_init_script("localStorage.setItem('jg-tour', '1');" + avant); p.goto(BASE + '/' + ancre); p.wait_for_timeout(900); return c, p
+    clic = lambda p, i, ms=450: (p.evaluate("i => document.getElementById(i).click()", i), p.wait_for_timeout(ms))
+    for w, h in ((402, 682), (360, 640), (820, 1180), (874, 402)):
+        ctx, pg = doigt(w, h)
+        for i in ('openGame', 'pickServer', 'start', 'lvGo'): clic(pg, i, 350)
+        r = pg.evaluate("(() => { const b = document.getElementById('pauseBtn'), r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom < innerHeight / 2 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))]; })()")
+        if not r[4]: erreurs.append(f'jeu « Protéger le serveur » {w}x{h} : bouton Pause hors de l’écran ou recouvert {r}')
+        ctx.close()
+    if MOTEUR == 'chromium':
+        for larg, haut, barre, bas in ((402, 874, 62, 34), (375, 667, 20, 0)):
+            ctx, pg = app_iphone(larg, haut, barre, bas); pg.wait_for_timeout(900); pg.set_viewport_size({'width': larg, 'height': haut}); pg.wait_for_timeout(500)
+            for i in ('availBtn', 'contactBtn', 'secBtn', 'supBtn', 'glossBtn', 'openGame', 'findBtn'):
+                clic(pg, i, 900 if i == 'findBtn' else 450); r = pg.evaluate("(() => { const p = [...document.querySelectorAll('.panel.open')].pop(); if (!p) return null; const c = p.querySelector('.card').getBoundingClientRect(), x = p.querySelector('.panel-x'); return [p.id, Math.round(c.top), Math.round(c.bottom), x ? Math.round(x.getBoundingClientRect().top) : 999]; })()")
+                if not r or r[1] < barre or r[3] < barre or r[2] > haut: erreurs.append(f'app iPhone {larg}x{haut}, fenêtre de {i} : sous l’heure ou hors de l’écran {r}')
+                pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+            ctx.close()
+        # le panneau du GPS (« Dans 200 mètres, tournez à droite ») laisse voir l'heure, la date et le nom
+        ctx, pg = app_iphone(402, 874, 62, 34, '#traineau-32', """window.__gps = []; { const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, x, y, ...z) {
+          if (this.canvas.className === 'traineau' && /tournez|demi-tour/.test(s)) window.__gps.push(y); return f.call(this, s, x, y, ...z); }; }"""); pg.wait_for_timeout(400); pg.set_viewport_size({'width': 402, 'height': 874}); fin = time.time() + 15
+        while time.time() < fin and pg.evaluate('window.__gps.length') < 5: pg.wait_for_timeout(200)
+        v = pg.evaluate("[window.__gps.length, Math.min(...window.__gps), document.querySelector('h1').getBoundingClientRect().bottom]")
+        if v[0] < 5 or v[1] < v[2]: erreurs.append(f'panneau du GPS : absent, ou posé sur l’heure ou le nom {v}')
+        ctx.close()
+    ctx, pg = doigt(402, 760, DATE % '2026-12-24T18:00:00', '#cheminee'); fin = time.time() + 12
+    while time.time() < fin and not pg.evaluate("!!document.querySelector('.noel-alerte.vu')"): pg.wait_for_timeout(200)
+    v1 = pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.noel-alerte'))"); clic(pg, 'contactBtn'); v2 = pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.noel-alerte'))")
+    if not v1 or v2: erreurs.append(f'alerte de Noël : absente, ou posée sur une fenêtre ouverte {v1} {v2}')
+    ctx.close()
+    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.locator('#atPanel input[type=search]').first.click(); pg.keyboard.type('test de clavier'); pg.wait_for_timeout(700)
+    r = pg.evaluate("(c => [c.classList.contains('more'), c.scrollHeight - c.scrollTop - c.clientHeight])(document.querySelector('#atPanel .card'))")
+    if r[0] or r[1] > 12: erreurs.append(f'pastille ↓ : encore là alors que toute la fenêtre est visible {r}')
+    ctx.close()
+    for jour in ('2027-02-06', '2027-03-27', '2027-10-31'):
+        ctx, pg = doigt(402, 760, DATE % (jour + 'T11:00:00')); pg.wait_for_timeout(500); clic(pg, 'dispBtn'); clic(pg, 'a11yStill')
+        if not pg.evaluate("JSON.parse(localStorage.getItem('jg-a11y') || '{}').still"): erreurs.append(f'réglage « Tout immobile » non gardé le {jour}')
+        ctx.close()
+    ctx, pg = doigt(360, 760, """localStorage.setItem('jg-a11y', '{"size":"xl"}');"""); LARGE = "(() => { const c = [...document.querySelectorAll('.panel.open')].pop().querySelector('.card'); return c.scrollWidth - c.clientWidth; })()"
+    for i in ('scoresBtn', 'newsBtn', 'supBtn', 'secBtn'):
+        clic(pg, i); r = pg.evaluate(LARGE); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        if r > 0: erreurs.append(f'très grand texte, fenêtre de {i} : dépasse de {r} px')
+    ctx.close()
+    ctx, pg = doigt(360, 640); clic(pg, 'findBtn', 1500)
+    pg.evaluate("[...document.querySelectorAll('.at-l .at-j')].find(b => /obtient son adresse/.test(b.textContent)).click()"); pg.wait_for_timeout(700)
+    r = pg.evaluate("(() => { const s = document.querySelector('.at-scene').getBoundingClientRect(); return [...document.querySelectorAll('.at-ov b')].map(b => { const t = document.createRange(); t.selectNodeContents(b); const r = t.getBoundingClientRect(); return [b.textContent, r.left >= s.left && r.right <= s.right]; }).filter(x => !x[1]); })()")
+    if r: erreurs.append(f'atelier, noms coupés au bord du cadre : {r}')
+    ctx.close()
+    # Écran tourné : la glace de Noël suit même derrière une fenêtre (la page devenait plus large que l'écran), et une scène dessinée repart à la bonne taille
+    ctx, pg = doigt(1180, 820, DATE % '2026-12-26T15:00:00'); pg.wait_for_timeout(1800); clic(pg, 'contactBtn'); pg.set_viewport_size({'width': 820, 'height': 1180}); pg.wait_for_timeout(900)
+    r = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
+    if r > 0: erreurs.append(f'tablette tournée pendant les fêtes, fenêtre ouverte : la page dépasse de {r} px')
+    ctx.close()
+    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.evaluate("[...document.querySelectorAll('.at-l .at-j')].find(b => /obtient son adresse/.test(b.textContent)).click()"); pg.wait_for_timeout(500)
+    pg.set_viewport_size({'width': 760, 'height': 402}); pg.wait_for_timeout(900); r = pg.evaluate("(() => { const s = document.querySelector('.at-scene'), c = s.querySelector('canvas'); return [s.clientWidth, c.width / c.height - s.clientWidth / s.clientHeight, s.innerText.includes('Discover')]; })()")
+    if abs(r[1]) > .03 or not r[2]: erreurs.append(f'scène de l’atelier étirée après avoir tourné le téléphone {r}')
+    ctx.close()
+    # Dates : le nom du décor du jour dans « Affichage » (il manquait le 1er mai, le 21 juin au soir, le 14 juillet et à la mi-automne), « C’est ce soir » le
+    # 31 décembre, et la Supervision d'un site pas remis en ligne depuis deux mois (le nombre de jours du certificat n'aurait plus de sens)
+    for lg in ('fr', 'en', 'zh-Hans', 'zh-Hant', 'yue', 'ko'):
+        v = []
+        for jour in ('2027-05-01T11:00:00', '2027-06-21T21:30:00', '2027-07-14T11:00:00', '2027-09-15T11:00:00'):
+            ctx, pg = doigt(402, 760, f"localStorage.setItem('jg-lang', '{lg}');" + DATE % jour); clic(pg, 'dispBtn', 250); v.append(pg.evaluate("document.getElementById('fxSeasonNow').textContent")); ctx.close()
+        if any('undefined' in x or len(x) < 3 for x in v): erreurs.append(f'décor du jour sans nom ({lg}) : {v}')
+    ctx, pg = doigt(402, 760, DATE % '2026-12-31T20:00:00'); fin = time.time() + 9; v = ''
+    while time.time() < fin and not v: v = pg.evaluate("(document.querySelector('.mo-compteur b') || {}).textContent || ''"); pg.wait_for_timeout(150)
+    if v != 'C’est ce soir': erreurs.append(f'compteur du Nouvel An, le soir du 31 décembre : « {v} »')
+    ctx.close()
+    ctx = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', timezone_id='Europe/Paris'); pg = ctx.new_page(); suivre(pg, 'vieux relevé'); pg.add_init_script("localStorage.setItem('jg-tour', '1');" + DATE % '2027-03-02T12:00:00')
+    pg.route('**/assets/status.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body="window.JG_STATUS = {checked: '2026-12-26T18:16:00Z', https: 200, tlsDays: 25, mx: ['mx0'], dnssec: true, uptime30: 100, uptimeDays: [100, 100]};"))
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200); clic(pg, 'supBtn'); v = pg.evaluate("document.getElementById('supPanel').innerText")
+    if 'encore 25' in v or 'renouvelé automatiquement' not in v or 'aujourd’hui' in v: erreurs.append('Supervision : un vieux relevé compte encore les jours du certificat, ou se dit « aujourd’hui »')
+    ctx.close()
+    if len(erreurs) == nb: ok('au doigt : bouton Pause dans l’écran, fenêtres jamais sous l’heure dans l’app, alerte de Noël cachée derrière une fenêtre, pastille ↓ juste, réglage gardé en toute saison, très grand texte sans débordement, décor du jour nommé dans les 6 langues, vieux relevé juste')
     # Fenêtre « En 30 secondes » en tuiles : 8 tuiles, 6 domaines en pastilles, 2 boutons principaux, plus de « Fermer »
     # (la croix suffit) ; rien ne déborde, dans les 6 langues, du téléphone (320 px) à l'ordinateur
     for w, h in [(320, 568), (402, 874), (874, 402), (1280, 800)]:

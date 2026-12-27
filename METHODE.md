@@ -59,6 +59,10 @@ Il échoue à la moindre erreur JavaScript.
 | Horloge qui chevauchait le nom quand la date passe sur deux lignes | test dans trois fuseaux horaires (Paris, UTC, New York) |
 | Indice qui donnait directement la réponse chiffrée | indices testés jeu par jeu |
 | App de l'iPhone : bande vide en bas depuis iOS 26, qui annonce un écran trop court | ce défaut rejoué sur 4 tailles d'iPhone |
+| Bouton « Pause » du jeu sorti de l'écran sur les appareils tactiles | place du bouton mesurée au doigt sur 4 tailles d'écran |
+| App de l'iPhone : haut des grandes fenêtres caché par l'heure et la batterie | 7 fenêtres ouvertes sous la barre d'état de 2 iPhone |
+| « undefined » à la place du nom du décor le 1er mai, le 21 juin, le 14 juillet et à la mi-automne | noms lus à ces dates dans les 6 langues |
+| Page plus large que l'écran, ou dessin étiré, après avoir tourné la tablette ou le téléphone | écran tourné avec une fenêtre ouverte, puis avec une scène dessinée |
 | Bandeau « Nouvelle version du site » qui ne s'affichait jamais | mise en ligne simulée pendant qu'un onglet est ouvert |
 | Serveur en panne ou réseau muet : page d'erreur, alors qu'une copie du site est gardée sur l'appareil | coupure, panne et silence du serveur simulés |
 

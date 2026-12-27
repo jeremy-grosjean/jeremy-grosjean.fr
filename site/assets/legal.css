@@ -44,3 +44,6 @@ html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-ad
 body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 @media (pointer: coarse) { .brand { position: relative; } .brand::after { content: ""; position: absolute; inset: -9px 0; } }
 @media (forced-colors: active) { .btn, .term, .game, section, .g-opts button { border: 1px solid ButtonBorder; } :focus-visible { outline: 3px solid Highlight !important; } }
+/* App de l'écran d'accueil : la page défile sous l'heure et la batterie, le même voile que sur l'accueil les garde lisibles (rien dans un navigateur) */
+@media (display-mode: standalone) { body::before { content: ""; position: fixed; z-index: 50; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); pointer-events: none; background: linear-gradient(rgba(10, 15, 36, .7), rgba(10, 15, 36, .45)); } }
+@media print { body::before { display: none; } }

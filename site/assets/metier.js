@@ -96,7 +96,7 @@ window.JG_METIER = function (K) {
   function reflexes(k) {
     const p = window.JG_CAL.paris(), oct = p.month === 10, max = oct ? p.day : 31, e = pane(k, '', `${oct ? '<p>Une case s’ouvre chaque matin.</p>' : ''}<div class="g" style="--n:7"></div><div class="res" role="status"></div>`), g = e.querySelector('.g'), r = e.querySelector('.res');
     const ouvre = i => { g.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('bon', j === i); }); V(r).h = `<b>${i ? i + 1 : '1er'} octobre</b>\n${REFLEXES[i]}`; };
-    for (let i = 0; i < 31; i++) { const b = bouton(g, i < max ? String(i + 1) : '🔒', () => { ouvre(i); A.SND.key(); }, i < max ? 'o' : ''); b.setAttribute('aria-label', i < max ? `Réflexe du ${i ? i + 1 : '1er'} octobre` : `Case du ${i + 1} octobre, encore fermée`); b.disabled = i >= max; } ouvre(oct ? max - 1 : Math.random() * 31 | 0);
+    for (let i = 0; i < 31; i++) { const b = bouton(g, i < max ? String(i + 1) : '🔒', () => { ouvre(i); A.SND.key(); }, i < max ? 'o' : ''); b.setAttribute('aria-label', i < max ? `${i + 1} octobre, voir le réflexe` : `Case du ${i + 1} octobre, encore fermée`); b.disabled = i >= max; } ouvre(oct ? max - 1 : Math.random() * 31 | 0);
   }
 
   const serie = cle => k => { const e = pane(k, '', '<p role="status">Chargement…</p>'); A.series().then(S => { if (k.actif()) S(K)[cle](k); }).catch(() => { if (k.actif()) V(e).h = `<p>${esc(A.t('atLoad'))}</p>`; }); };

@@ -12,8 +12,8 @@ const lance = () => {
   /* Site ouvert depuis l'icône de l'écran d'accueil (« app web ») */
   const appMode = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
   document.documentElement.classList.toggle('app-mode', appMode());
-  /* iOS rend sa place à l'app juste après l'ouverture, parfois sans prévenir la page : les décors reprennent alors la bonne taille.
-     S'il ne la rend pas en 3 secondes, la page garde la hauteur annoncée : rien ne doit se retrouver caché en bas */
+  /* iOS rend sa place à l'app juste après l'ouverture, parfois sans le dire : les décors reprennent alors la bonne taille.
+     Pas rendue en 3 secondes : la page garde la hauteur annoncée, rien ne reste caché en bas */
   if (appMode()) {
     const H = document.documentElement; let h = innerHeight; addEventListener('resize', () => { h = innerHeight; });
     [300, 800, 1600, 3000].forEach((ms, i) => setTimeout(() => {
@@ -378,9 +378,8 @@ const lance = () => {
   const c = $('net'), x = c.getContext ? c.getContext('2d') : null;
   const stack = $('stack'), domain = $('domain');
   const DRIFT = reduce ? 0.12 : 1;
-  /* Fluidité identique quel que soit l'écran (1 à 240 Hz et plus) : chaque mouvement est calculé selon le temps réellement écoulé.
-     FR = durée de l'image / 1/60 s (1 à 60 Hz, 0,25 à 240 Hz…). Vitesse exacte jusqu'à 8 images/s ; en dessous (écran 1 à 7 Hz, appareil très lent),
-     le jeu passe au ralenti au lieu de faire « sauter » les objets, ce qui le garde jouable */
+  /* Même fluidité de 1 à 240 Hz : chaque mouvement suit le temps réellement écoulé. FR = durée de l'image / 1/60 s.
+     Sous 8 images/s, le jeu ralentit au lieu de faire « sauter » les objets, ce qui le garde jouable */
   let FR = 1, lastFrame = 0;
   const decay = a => Math.pow(a, FR), ease = k => 1 - Math.pow(1 - k, FR);
   let W = 0, H = 0, dpr = 1, UIS = 1, nodes = [], packets = [], rings = [], trail = [], sparks = [], baseCount = 0;
@@ -548,8 +547,10 @@ const lance = () => {
   /* Fenêtre plus haute que l'écran : un fondu et une flèche ↓ montrent qu'il y a une suite, ils disparaissent une fois en bas */
   function suiteEnDessous(c) { c.classList.toggle('more', c.scrollHeight - c.scrollTop - c.clientHeight > 12); }
   document.querySelectorAll('.panel .card').forEach(c => c.addEventListener('scroll', () => suiteEnDessous(c), { passive: true }));
-  document.addEventListener('click', e => { const c = e.target && e.target.closest ? e.target.closest('.panel .card') : null; if (c) setTimeout(() => suiteEnDessous(c), 80); });
-  window.addEventListener('resize', () => document.querySelectorAll('.panel.open .card').forEach(suiteEnDessous), { passive: true });
+  /* le contenu change au toucher ou à la frappe, et l'élément touché a parfois déjà disparu : on regarde la fenêtre ouverte */
+  const suites = () => document.querySelectorAll('.panel.open .card').forEach(c => suiteEnDessous(c));
+  ['click', 'input'].forEach(n => document.addEventListener(n, () => { setTimeout(suites, 80); setTimeout(suites, 450); }));
+  window.addEventListener('resize', suites, { passive: true });
   /* Partie sauvegardée (dans ce navigateur uniquement) : à l'ouverture du jeu, on propose de la reprendre ou d'en commencer une nouvelle */
   const SAVE_KEY = 'jg-firewall-save';
   const readSave = () => { try { const s = JSON.parse(store.get(SAVE_KEY) || 'null'); return s && s.v === 1 && s.lv >= 0 && s.lv < LEVELS.length ? s : null; } catch (e) { return null; } };
@@ -1378,8 +1379,7 @@ const lance = () => {
   }
   function onLeave() { pointer = null; if (!G.on) stack.style.transform = ''; }
   const isUI = el => el.closest && el.closest('button, a, input, select, label, .panel, .term, .topbar, .dock');
-  /* Doigt (téléphone, tablette) : faire défiler la page ne pousse plus les points (avant : chaque défilement les repoussait
-     et les tassait en amas, d'où un fond différent de l'ordinateur) ; seule une vraie touche brève lance l'onde, comme un clic */
+  /* Doigt : faire défiler la page ne pousse pas les points ; seule une vraie touche brève lance l'onde, comme un clic */
   let tapStart = null;
   window.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse' || G.on) onMove(e);
@@ -1696,6 +1696,9 @@ const lance = () => {
 
   /* ================= Supervision : relevés faits par le script à chaque mise en ligne ================= */
   const ST = () => window.JG_STATUS || null;
+  /* Un relevé vieillit : après 3 jours, les jours restants du certificat ne veulent plus rien dire. Il se renouvelle tout seul,
+     et le navigateur vient de l'accepter : « valide » */
+  const ancien = (st, jours) => Date.now() - Date.parse(st.checked) > jours * 864e5;
   function fmtDate(iso, withTime) {
     try { return DTF(regionLocale(lang), withTime ? { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' } : { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date(iso)); } catch (e) { return iso; }
   }
@@ -1717,7 +1720,7 @@ const lance = () => {
     const st = ST(), S = t('supLabels'); if (!st) return null;
     const rows = [];
     rows.push([S.web, st.https === 200 ? 'OK (HTTPS)' : (st.https ? 'HTTP ' + st.https : '?'), st.https === 200 ? 'ok' : 'bad']);
-    if (typeof st.tlsDays === 'number') rows.push([S.tls, t('supDays')(st.tlsDays), st.tlsDays > 20 ? 'ok' : st.tlsDays > 0 ? 'warn' : 'bad']);
+    if (typeof st.tlsDays === 'number') rows.push(ancien(st, 3) ? [S.tls, t('supTlsAuto'), 'ok'] : [S.tls, t('supDays')(st.tlsDays), st.tlsDays > 20 ? 'ok' : st.tlsDays > 0 ? 'warn' : 'bad']);
     else rows.push([S.tls, '?', 'warn']);
     rows.push([S.mx, (st.mx || []).length ? st.mx.join(', ') : '?', (st.mx || []).length ? 'ok' : 'bad']);
     rows.push([S.spf, st.spf ? 'OK' : '?', st.spf ? 'ok' : 'bad']);
@@ -1738,7 +1741,7 @@ const lance = () => {
     const box = document.createElement('div'), bars = document.createElement('div'), cap = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span');
     box.id = 'upBox'; bars.className = 'up-bars'; bars.setAttribute('role', 'img'); bars.setAttribute('aria-label', t('supBarsAria')(days.filter(x => typeof x === 'number').length));
     for (const v of days) { const i = document.createElement('i'); i.className = typeof v !== 'number' ? 'none' : v >= 99.5 ? '' : v >= 98 ? 'warn' : 'bad'; i.title = typeof v === 'number' ? v + ' %' : '—'; bars.append(i); }
-    cap.className = 'up-cap'; a.textContent = t('supBars30'); b.textContent = t('supBarsToday'); cap.append(a, b);
+    cap.className = 'up-cap'; const vieux = ancien(st, 1.5); a.textContent = vieux ? '' : t('supBars30'); b.textContent = vieux ? fmtDate(st.checked, false) : t('supBarsToday'); cap.append(a, b);
     box.append(bars, cap); $('supList').after(box);
   }
   function openSup() {
@@ -2063,7 +2066,7 @@ const lance = () => {
     const rows = [[W.dom, DOM], [W.reg, W.regV], [W.rar, 'OVHcloud'], [W.host, 'OVHcloud'], [W.holder, W.holderV]];
     if (st.dnssec) rows.push([W.dnssec, W.signed]);
     if (st.a) rows.push([W.ip, st.a]);
-    if (typeof st.tlsDays === 'number') rows.push([W.cert, W.certV(st.tlsDays)]);
+    if (typeof st.tlsDays === 'number') rows.push([W.cert, ancien(st, 3) ? t('supTlsAuto') : W.certV(st.tlsDays)]);
     if ((st.mx || []).length) rows.push([W.mx, st.mx.join(', ')]);
     const w = Math.max(...rows.map(r => r[0].length)) + 2;
     for (const [k, v] of rows) line(`  ${(k + ' :').padEnd(w + 2)}${v}`, k === W.dom ? 'c' : undefined);
@@ -2303,8 +2306,7 @@ const lance = () => {
   }
   $('shCopy').addEventListener('click', async () => { if (await copyText(SHARE_URL)) toast(t('shCopied')); });
   /* Résumé en texte (pour un logiciel RH ou un e-mail) : uniquement les informations déjà publiées sur le site */
-  /* Résumé en texte (logiciel de recrutement) : deux-points de la langue, précisions après « · » comme sur la vue sur une page
-     (avant : parenthèses imbriquées « (niveau 4 (équivalent bac), …) » et « : » français dans toutes les langues) */
+  /* Résumé en texte (logiciel de recrutement) : deux-points de la langue, précisions après « · » comme sur la vue sur une page */
   function profileText() {
     const c = lang === 'fr' ? '\u00a0: ' : /^(zh|yue)/.test(lang) ? '：' : ': ', rows = [t('title') || 'Jérémy Grosjean'];
     for (const [k, v, sub] of (t('briefTiles') || [])) {
@@ -2506,8 +2508,8 @@ const lance = () => {
   });
   $('rfQuit').addEventListener('click', closePanels);
 
-  /* Jeux à choix (tickets, quiz, PowerShell, bons réflexes…) : une mauvaise réponse désactive son bouton ; s'il avait le focus clavier,
-     le focus tombait sur la page entière. Il passe maintenant à la réponse suivante encore possible, et le message « ce n'est pas la bonne réponse » est lu (lot 86). */
+  /* Jeux à choix : une mauvaise réponse désactive son bouton. Le focus clavier passe à la réponse suivante encore possible,
+     et « ce n'est pas la bonne réponse » est lu */
   document.querySelectorAll('.tk-expl').forEach(e => { e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite'); });
   let lastFocus = null;
   document.addEventListener('focusin', e => { lastFocus = e.target; });
@@ -3017,7 +3019,7 @@ const lance = () => {
   document.querySelectorAll('.seg [data-size]').forEach(b => b.addEventListener('click', () => { A11Y.size = b.dataset.size; applyA11y(); SND.key(); setup(); }));
   $('a11yContrast').addEventListener('change', e => { A11Y.contrast = e.target.checked; applyA11y(); requestAnimationFrame(readPalette); });
   $('a11yFont').addEventListener('change', e => { A11Y.font = e.target.checked; applyA11y(); });
-  $('a11yStill').addEventListener('change', e => { A11Y.still = e.target.checked; stillDone = false; applyA11y(); seasonDraw(); if (snow) snow.redraw(); try { store.set('jg-a11y', JSON.stringify(A11Y)); } catch (x) {} SND.key(); });
+  $('a11yStill').addEventListener('change', e => { A11Y.still = e.target.checked; stillDone = false; applyA11y(); seasonDraw(); if (snow && snow.redraw) snow.redraw(); try { store.set('jg-a11y', JSON.stringify(A11Y)); } catch (x) {} SND.key(); });
 
 
   /* ================= Lot 16 : ergonomie et visuel des jeux ================= */
@@ -3314,7 +3316,7 @@ const lance = () => {
   function supGauges() {
     const old = document.getElementById('supGauges'); if (old) old.remove();
     const st = ST(); if (!st) return; const S = t('supLabels'), box = document.createElement('div'); box.id = 'supGauges'; box.className = 'gauges';
-    if (typeof st.tlsDays === 'number') box.append(arcGauge(Math.max(0, Math.min(1, st.tlsDays / 90)), st.tlsDays > 20 ? 'ok' : st.tlsDays > 0 ? 'warn' : 'bad', t('gDays')(st.tlsDays), S.tls));
+    if (typeof st.tlsDays === 'number' && !ancien(st, 3)) box.append(arcGauge(Math.max(0, Math.min(1, st.tlsDays / 90)), st.tlsDays > 20 ? 'ok' : st.tlsDays > 0 ? 'warn' : 'bad', t('gDays')(st.tlsDays), S.tls));
     if (typeof st.uptime30 === 'number') box.append(arcGauge(Math.max(0, Math.min(1, (st.uptime30 - 95) / 5)), st.uptime30 >= 99.5 ? 'ok' : st.uptime30 >= 98 ? 'warn' : 'bad', String(st.uptime30).replace('.', lang === 'fr' ? ',' : '.') + ' %', S.uptime || 'Uptime'));
     if (box.children.length) $('supList').before(box);
   }
@@ -3630,8 +3632,7 @@ const lance = () => {
       combo.replace('MOD', mod).split(' ').forEach((part, i) => { if (i) k.append(' '); if (part === '/' || part === '+') { k.append(part); return; } const kb = document.createElement('kbd'); kb.textContent = part; k.append(kb); });
       const d = document.createElement('span'); d.textContent = label; li.append(k, d); ul.append(li);
     }
-    /* Sur écran tactile, ou depuis le bouton « Affichage » du bas, la fenêtre s'appelle « Affichage » et la liste des raccourcis clavier est masquée
-       (avant, sur ordinateur, ce bouton ouvrait d'abord la liste des raccourcis) */
+    /* Sur écran tactile, ou depuis le bouton « Affichage » du bas, la fenêtre s'appelle « Affichage » et cache la liste des raccourcis clavier */
     const touch = matchMedia('(hover: none)').matches, only = touch || disp === true, h = $('keysTitle');
     h.dataset.i = only ? 'dispBtn' : 'keysTitle'; h.textContent = t(h.dataset.i); ul.hidden = only; $('keysPanel').classList.toggle('disp-only', only);
     /* Contraste élevé demandé par le système : une ligne l'explique sous « Contraste renforcé » (texte prévu au lot 50, jamais affiché) */
