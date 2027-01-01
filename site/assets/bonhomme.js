@@ -225,19 +225,26 @@ window.JG_BONHOMME = function (K) {
 
   /* ---------- Où il s'arrête : une place libre, où il ne cache ni lien ni bouton ---------- */
   let liens = [], liensT = -9, serre = false; /* serre : écran si petit qu'il n'y a pas de place libre, il reste moins longtemps */
-  function chercheLiens() { liensT = NOW; liens = []; for (const e of document.querySelectorAll('a[href],button,summary,input,select,textarea')) { const r = e.getBoundingClientRect(); if (r.width < 2 || r.bottom < H - HAUT * s0 || r.top > H || e.closest('.panel,#term,[hidden]') || (e.checkVisibility && !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))) continue; liens.push(r); } }
+  function chercheLiens() { liensT = NOW; liens = []; for (const e of document.querySelectorAll('a[href],button,summary,input,select,textarea')) { const r = e.getBoundingClientRect(); if (r.width < 2 || r.bottom < H - HAUT * s0 || r.top > H || e.closest('.panel,#term,[hidden]') || (e.checkVisibility && !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))) continue; r.e = e; liens.push(r); } }
+  /* Bas de page plein : il se met derrière un bouton, le plus loin possible des liens écrits, et regarde par-dessus. Rien n'est caché, tout reste lisible. */
+  const derriere = v => { cv.classList.toggle('derriere', v); }, cacheLien = x => liens.filter(r => r.bottom > H - 86 * s0 && r.left < x + 25 * s0 && r.right > x - 25 * s0);
+  function cachette() {
+    const m = 40 * s0, loin = x => Math.min(W, ...liens.filter(r => !r.e.classList.contains('pill') && r.bottom > H - 86 * s0).map(r => Math.max(r.left - x, x - r.right))), B = liens.filter(r => r.e.classList.contains('pill') && r.top > H - 80 * s0).map(r => (r.left + r.right) / 2).filter(x => x > m && x < W - m).sort((p, q) => loin(q) - loin(p));
+    if (!B.length) return null; const bons = B.filter(x => loin(x) > 40 * s0); return bons.length ? bons[Math.random() * bons.length | 0] : B[0];
+  }
   function endroit() {
+   
     chercheLiens(); const m = 64 * s0, L = 25 * s0; if (W < m * 2.1) return W / 2; const B = liens.filter(r => r.bottom > H - 62 * s0).map(r => [r.left - 3, r.right + 3]).sort((p, q) => p[0] - q[0]), T = []; let x = 0, large = [0, W / 2]; for (const [g, d] of [...B, [W, W]]) { const c = (x + g) / 2; if (g - x >= 2 * L) T.push([Math.max(m, x + L), Math.min(W - m, g - L)]); if (g - x > large[0] && c > m * .8 && c < W - m * .8) large = [g - x, c]; x = Math.max(x, d); }
-    const ok = T.filter(t => t[1] >= t[0]); serre = !ok.length && large[0] < 30 * s0; if (!ok.length) return large[1]; /* aucune vraie place : au milieu du plus grand espace */ const t = ok[Math.random() * ok.length | 0]; return R(t[0], Math.min(t[1], t[0] + 220));
+    const ok = T.filter(t => t[1] >= t[0]); serre = !ok.length && large[0] < 30 * s0; if (!ok.length) { const c = cachette(); return c ?? large[1]; } /* ni place ni bouton : au milieu du plus grand espace */ const t = ok[Math.random() * ok.length | 0]; return R(t[0], Math.min(t[1], t[0] + 220));
   }
   /* La zone où on peut le toucher : jamais par-dessus un lien ou un bouton de la page, qui gardent toujours la priorité (seul son bonnet mord un peu, 16 px, sur le bas d'un bouton rond) */
   function zone() {
-    zoneT = NOW + .35; if (NOW - liensT > 2.5) chercheLiens(); const z = cur.z && (S.main || S.t < duree - .5) ? cur.z : [a.x - 23, -86 - a.up, a.x + 23, 2], x = Math.round(X0 + z[0] * s0), y = Math.round(H + z[1] * s0), w = Math.round((z[2] - z[0]) * s0), h = Math.min(H - y, Math.round((z[3] - z[1]) * s0)), cle = [x, y, w, h, liensT].join(); if (cle === zoneCle) return; zoneCle = cle;
+    zoneT = NOW + .35; if (NOW - liensT > 2.5) chercheLiens(); derriere(!S.main && cacheLien(X0 + a.x * s0).length > 0); /* devant un lien, même en marchant : il passe derrière */ const z = cur.z && (S.main || S.t < duree - .5) ? cur.z : [a.x - 23, -86 - a.up, a.x + 23, 2], x = Math.round(X0 + z[0] * s0), y = Math.round(H + z[1] * s0), w = Math.round((z[2] - z[0]) * s0), h = Math.min(H - y, Math.round((z[3] - z[1]) * s0)), cle = [x, y, w, h, liensT].join(); if (cle === zoneCle) return; zoneCle = cle;
     let p = `M0 0H${w}V${h}H0Z`; for (const r of liens) { const g = Math.max(0, r.left - x - 2), d = Math.min(w, r.right - x + 2), t = Math.max(0, r.top - y - 2), b = Math.min(h, r.bottom - y + (r.height > 39 && r.bottom < H - 60 * s0 ? -16 : 2)); if (d > g && b > t) p += `M${g | 0} ${t | 0}V${Math.ceil(b)}H${Math.ceil(d)}V${t | 0}Z`; }
     Object.assign(prise.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', clipPath: `path("${p}")`, touchAction: document.documentElement.scrollHeight > innerHeight + 4 ? 'pan-y' : 'none' });
   }
   function dimension() { const h = Math.min(H, Math.ceil(cur && S.main && cur.n === 29 ? H : HAUT * s0)), d = Math.min(2, devicePixelRatio || 1); TOUT = H / s0; if (cv.width === Math.round(W * d) && cv.height === Math.round(h * d)) return; Hc = h; cv.width = Math.round(W * d); cv.height = Math.round(h * d); cv.style.width = W + 'px'; cv.style.height = h + 'px'; dpr = d; }
-  function taille() { const w = W; W = innerWidth; H = innerHeight; s0 = W < 600 ? 1.08 : 1.3; if (w) X0 = cl(X0 / w * W, 0, W); bords(); liensT = -9; if (la) dimension(); }
+  function taille() { const w = W; W = innerWidth; H = innerHeight; s0 = W < 600 ? 1.08 : 1.3; if (w) X0 = cl(X0 / w * W, 0, W); bords(); liensT = -9; if (la) { dimension(); if (!(S && S.main) && !enPause) { X0 = endroit(); bords(); } } }
 
   /* ---------- Le doigt et la souris ---------- */
   const local = (x, y) => [(x - X0) / s0, (y - H + 1) / s0];
@@ -276,7 +283,7 @@ window.JG_BONHOMME = function (K) {
     if (cur === I || cur === REACTIONS.file || (S.main && S.m.on) || (S.main && force < 2) || (typeof cur.n === 'string' && !['repos', 'marche', 'dort'].includes(cur.n) && force < 2)) return; vues[n] = NOW; if (dehors()) { file = [[I, avant]]; return; } lance(I, false, avant);
   }
   const dehors = () => cur === REACTIONS.arrive && (X0 + a.x * s0 < 24 || X0 + a.x * s0 > W - 24); /* il arrive à peine : on attend qu'il soit là */
-  function vient(ici) { la = true; X0 = endroit(); bords(); P.length = 0; Object.assign(a, BASE, { fx: 13, fy: -36, bx: -6, by: -19, mf: [13, -36] }); vit = {}; tard = serre ? 18 : lent > .031 ? 34 : R(75, 105); file = []; amis = 0; tasTete = 0; or = 0; cv.hidden = prise.hidden = false; lance(ici || REACTIONS.surgit); }
+  function vient(ici) { la = true; zoneT = 0; X0 = endroit(); bords(); P.length = 0; Object.assign(a, BASE, { fx: 13, fy: -36, bx: -6, by: -19, mf: [13, -36] }); vit = {}; tard = serre ? 18 : lent > .031 ? 34 : R(75, 105); file = []; amis = 0; tasTete = 0; or = 0; cv.hidden = prise.hidden = false; lance(ici || REACTIONS.surgit); }
   function efface() { la = false; S = null; cur = null; g = null; file = []; cv.hidden = prise.hidden = true; cv.width = cv.height = 0; zoneCle = ''; retour = R(22, 42) * (serre ? 2.5 : 1); }
   /* Les 50 scènes, mélangées ; les plus réussies d'abord, puis toutes les autres, sans répétition */
   function suivante() { if (!paquet.length) { const M = L => { for (let i = L.length; i--;) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, T = IDEES.filter(I => I.n !== 50); paquet = [...M(T.filter(I => I.k)), REACTIONS.montre, ...M(T.filter(I => !I.k))]; } return paquet.shift(); }
@@ -286,7 +293,7 @@ window.JG_BONHOMME = function (K) {
     if (tard <= 0) { lance(IDEES[49]); return; } if (NOW - acte > 150 && !dodo) { dodo = true; lance(REACTIONS.dort); return; }
     if (dit0 !== REACTIONS.repos) { lance(REACTIONS.repos); duree = R(1.4, 3.4); return; } lance(suivante());
   }
-  const gene = () => { chercheLiens(); const x = X0 + a.x * s0, l = 9 * s0; return liens.some(r => r.bottom > H - 55 * s0 && r.right > x - l && r.left < x + l); };
+  const gene = () => { chercheLiens(); const x = X0 + a.x * s0, l = 20 * s0; return liens.some(r => !r.e.classList.contains('pill') && r.bottom > H - 55 * s0 && r.right > x - l && r.left < x + l); };
 
   function image(dt, l, gx0, pause, autre) {
     light = l; NOW += dt; lent += (dt - lent) * .02; occupe = autre || !!K.traineau(); souffle *= Math.exp(-dt * 3); pente += (Math.abs(gx0) > .06 ? cl(gx0, -.9, .9) * .9 - pente : -pente) * Math.min(1, dt * 5);
@@ -338,7 +345,7 @@ window.JG_BONHOMME = function (K) {
     /* il se met au travail : hiver.js reprend sa place et sa pose */
     cede(force) { if (!la) return null; if (!force && (S.main || enPause || S.parti || a.up > 2 || cur.n === 44)) return null; const x = X0 + a.x * s0, d = { x, p: [a.gx, a.gy, a.jx, a.jy, a.le], or }; efface(); return x > 4 && x < W - 4 ? d : null; },
     /* travail fini : il souffle un peu avant de repartir */
-    reprend(w) { if (K.traineau() || w.nu || document.hidden || w.x < 14 || w.x > W - 14) return false; vient(IDEES[1]); X0 = w.x; bords(); or = w.or; Object.assign(a, { di: w.dir, gx: w.p[0], gy: w.p[1], jx: w.p[2], jy: w.p[3], le: w.p[4] }); S.t = 0; file = [[IDEES[2], null]]; return true; },
+    reprend(w) { if (K.traineau() || w.nu || document.hidden || w.x < 14 || w.x > W - 14) return false; chercheLiens(); if (cacheLien(w.x).length) return false; /* il finirait devant un lien : il s'en va, et reviendra ailleurs */ vient(IDEES[1]); X0 = w.x; bords(); or = w.or; Object.assign(a, { di: w.dir, gx: w.p[0], gy: w.p[1], jx: w.p[2], jy: w.p[3], le: w.p[4] }); S.t = 0; file = [[IDEES[2], null]]; return true; },
     file() { if (la && cur !== REACTIONS.file && !(S.main && S.m.on)) lance(REACTIONS.file); },
     secoue() { reagit('secoue', 2); }, tombe(x) { if (!la || Math.abs(x - X0 - a.x * s0) > 70) return; pluie = NOW - pluieT < .8 ? pluie + 1 : 1; pluieT = NOW; if (pluie === 5) reagit('abri', 1); },
     cache(v) { if (v !== masque) { masque = v; if (la && (v || !enPause)) cv.hidden = prise.hidden = v; if (!v && enJeu) { enJeu = false; reagit('bravo', 2, true); } else if (v) enJeu = document.body.classList.contains('playing'); } },

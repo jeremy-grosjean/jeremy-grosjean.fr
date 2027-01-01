@@ -1154,6 +1154,8 @@ with sync_playwright() as p:
         pv.wait_for_timeout(700)
         caches = pv.evaluate("[...document.querySelectorAll('a[href],button')].filter(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return r.width>2&&y>0&&y<innerHeight&&!e.closest('.panel,#term')&&document.elementFromPoint(x,y)&&document.elementFromPoint(x,y).className==='bonhomme-prise'}).map(e=>e.id||e.textContent)")
         lui = pv.evaluate(f"(()=>{{const e=document.elementFromPoint({VIE}.x,innerHeight-40);return e&&e.className}})()") == 'bonhomme-prise'
+        ou = pv.evaluate("(()=>{const c=document.querySelector('.bonhomme'),z=e=>+getComputedStyle(e).zIndex||0,p=document.querySelector('.bonhomme-prise').getBoundingClientRect(),d=document.querySelector('.dock');return [...document.querySelectorAll('.dock a[href],.dock button')].filter(e=>{const r=e.getBoundingClientRect(),x=(p.left+p.right)/2;return r.width>2&&r.left<x+20&&r.right>x-20&&r.bottom>innerHeight-100}).length?z(c)<z(d):true})()")
+        if not ou: erreurs.append('bonhomme : il est devant un bouton du bas de page')
         if caches or not lui: erreurs.append(f'bonhomme : liens cachés={caches}, on peut le toucher={lui}')
         rates = []
         for n in list(range(1, 51)) + ['langue', 'nuit', 'soleil', 'son', 'muet', 'copie', 'retour', 'bientot', 'bravo', 'montre', 'dort', 'coupe', 'revenu', 'oscille', 'lit', 'secoue', 'neige', 'abri', 'noel', 'bye', 'taille', 'surgit']:

@@ -1965,6 +1965,8 @@ body:has(.panel.open) .toast, body.term-open .toast { bottom: auto; top: calc(ma
 .hiver-avant { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 /* Lot 124 : la vie du bonhomme (bonhomme.js) : sa bande en bas de l'écran, et la zone où on peut le toucher, trouée à l'endroit des liens */
 .hiver-avant.bonhomme { inset: auto auto 0 0; }
+.hiver-avant.bonhomme.derriere { z-index: 0; }
+body:has(> .bonhomme.derriere:not([hidden])) .dock .pill { background-color: var(--surface-strong); }
 .bonhomme-prise { position: fixed; z-index: 3; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .bonhomme-prise:active { cursor: grabbing; }
 .bonhomme-prise[hidden] { display: none; }
