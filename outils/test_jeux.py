@@ -68,6 +68,9 @@ def suivre(page, nom):
     page.on('console', lambda m: m.type == 'error' and 'status of 404' not in m.text and erreurs.append(f'{nom} : {m.text}'))
 
 
+CHOISIT = "(f=>{for(const t of document.querySelectorAll('#atPanel .at > .g-tabs button')){t.click();const b=[...document.querySelectorAll('.at-l .at-j')].find(f);if(b){b.click();return true}}return false})"
+
+
 def ok(msg):
     print('  ✓ ' + msg, flush=True)
     faulthandler.dump_traceback_later(900, exit=True)  # rien de nouveau pendant 15 minutes : le navigateur est bloqué, on s'arrête au lieu d'attendre la fin du temps
@@ -776,7 +779,7 @@ with sync_playwright() as p:
     v1 = pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.noel-alerte'))"); clic(pg, 'contactBtn'); v2 = pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.noel-alerte'))")
     if not v1 or v2: erreurs.append(f'alerte de Noël : absente, ou posée sur une fenêtre ouverte {v1} {v2}')
     ctx.close()
-    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.locator('#atPanel input[type=search]').first.click(); pg.keyboard.type('test de clavier'); pg.wait_for_timeout(700)
+    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.locator('#atPanel input[type=search]').first.click(); pg.keyboard.type('droits linux chmod'); pg.wait_for_timeout(700)
     r = pg.evaluate("(c => [c.classList.contains('more'), c.scrollHeight - c.scrollTop - c.clientHeight])(document.querySelector('#atPanel .card'))")
     if r[0] or r[1] > 12: erreurs.append(f'pastille ↓ : encore là alors que toute la fenêtre est visible {r}')
     ctx.close()
@@ -790,7 +793,7 @@ with sync_playwright() as p:
         if r > 0: erreurs.append(f'très grand texte, fenêtre de {i} : dépasse de {r} px')
     ctx.close()
     ctx, pg = doigt(360, 640); clic(pg, 'findBtn', 1500)
-    pg.evaluate("[...document.querySelectorAll('.at-l .at-j')].find(b => /obtient son adresse/.test(b.textContent)).click()"); pg.wait_for_timeout(700)
+    pg.evaluate(CHOISIT + "(b => /obtient son adresse/.test(b.textContent))"); pg.wait_for_timeout(700)
     r = pg.evaluate("(() => { const s = document.querySelector('.at-scene').getBoundingClientRect(); return [...document.querySelectorAll('.at-ov b')].map(b => { const t = document.createRange(); t.selectNodeContents(b); const r = t.getBoundingClientRect(); return [b.textContent, r.left >= s.left && r.right <= s.right]; }).filter(x => !x[1]); })()")
     if r: erreurs.append(f'atelier, noms coupés au bord du cadre : {r}')
     ctx.close()
@@ -799,7 +802,7 @@ with sync_playwright() as p:
     r = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
     if r > 0: erreurs.append(f'tablette tournée pendant les fêtes, fenêtre ouverte : la page dépasse de {r} px')
     ctx.close()
-    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.evaluate("[...document.querySelectorAll('.at-l .at-j')].find(b => /obtient son adresse/.test(b.textContent)).click()"); pg.wait_for_timeout(500)
+    ctx, pg = doigt(402, 760); clic(pg, 'findBtn', 1500); pg.evaluate(CHOISIT + "(b => /obtient son adresse/.test(b.textContent))"); pg.wait_for_timeout(500)
     pg.set_viewport_size({'width': 760, 'height': 402}); pg.wait_for_timeout(900); r = pg.evaluate("(() => { const s = document.querySelector('.at-scene'), c = s.querySelector('canvas'); return [s.clientWidth, c.width / c.height - s.clientWidth / s.clientHeight, s.innerText.includes('Discover')]; })()")
     if abs(r[1]) > .03 or not r[2]: erreurs.append(f'scène de l’atelier étirée après avoir tourné le téléphone {r}')
     ctx.close()
@@ -1228,6 +1231,7 @@ with sync_playwright() as p:
         pf.evaluate("document.getElementById('findBtn').click()"); pf.wait_for_selector('.at-l', timeout=15000); f = pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].some(b=>b.textContent==='Fêtes')")
         if f != la: erreurs.append(f'fêtes : rayon « Fêtes » visible={f} le {jour}')
         if la:
+            pf.evaluate("[...document.querySelectorAll('.at .g-tabs button')].find(b=>b.textContent==='Fêtes').click()")
             for i in range(10):
                 pf.evaluate("i=>document.querySelectorAll('.at-l .at-j')[i].click()", i); pf.wait_for_timeout(350); z = pf.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
                 if not z[0] or z[1] > 0: erreurs.append(f'fêtes : exercice {i} vide ou trop large {z}')
@@ -1273,21 +1277,26 @@ with sync_playwright() as p:
     pa.goto(BASE + '/'); pa.wait_for_timeout(1500)
     if pa.evaluate("typeof JG_ATELIER") != 'undefined': erreurs.append('atelier : chargé trop tôt (il doit attendre la demande)')
     pa.keyboard.press('/'); pa.wait_for_selector('.at-l', timeout=15000)
-    n = pa.evaluate("document.querySelectorAll('.at-l').length")
+    court = pa.evaluate("document.querySelectorAll('.at-l').length"); rayons = pa.evaluate("document.querySelectorAll('.at .g-tabs button').length")
+    if court > 45 or pa.evaluate("document.querySelectorAll('.at-voir').length") < 4: erreurs.append(f'« Tout chercher » : la première page montre {court} lignes, sans « Voir les … »')
+    def rayon(i): pa.evaluate("i=>document.querySelectorAll('.at .g-tabs button')[i].click()", i); pa.wait_for_timeout(40); return pa.evaluate("document.querySelectorAll('.at-l').length")
+    combien = {i: rayon(i) for i in range(2, rayons)}; n = sum(combien.values()); rayon(0)
     langues = pa.evaluate("(()=>{const r=[];const f=x=>r.push(x);const A=JG_ATELIER.toString();for(const m of A.matchAll(/^    \\[['\"]([a-z0-9]+)['\"], ['\"][mosqj]['\"], ['\"]([^\\n]*?\\|[^\\n]*?)['\"],/gm))if(m[2].split('|').length!==6)f(m[1]);return r})()")
-    if n < 111 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
+    if n < 126 or langues: erreurs.append(f'atelier : {n} idées, titres incomplets {langues}')
     pa.fill('#atQ', 'dns'); pa.wait_for_timeout(200)
     if pa.evaluate("document.querySelectorAll('.at-liste h3').length") < 4: erreurs.append('recherche « dns » : il manque des rayons (exercices, commandes, jargon)')
     pa.fill('#atQ', ''); pa.wait_for_timeout(100)
-    for i in range(n):
+    for r, i in [(r, i) for r, m in combien.items() for i in range(m)]:
+        if i == 0: rayon(r)
         titre = pa.evaluate("i=>{const b=document.querySelectorAll('.at-l .at-j')[i];b.click();return document.getElementById('atTitle').textContent}", i); pa.wait_for_timeout(60)
         v = pa.evaluate("(()=>{const z=document.querySelector('.at-zone'),c=document.querySelector('#atPanel .card');return [z.children.length>0&&!/undefined|NaN|\\[object/.test(z.textContent),c.scrollWidth-c.clientWidth]})()")
         if not v[0] or v[1] > 0: erreurs.append(f'atelier : « {titre} » vide, cassé ou trop large {v}')
         pa.evaluate("document.getElementById('atBack').click()")
+    rayon(rayons - 4)
     pa.evaluate("[...document.querySelectorAll('.at-l')].filter(l=>/0x8|Erreurs Windows|Windows errors/.test(l.textContent))[0].querySelector('.at-et').click()"); pa.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pa.wait_for_timeout(100)
     if pa.evaluate("document.querySelectorAll('.at-l').length") != 1 or 'windows' not in (pa.evaluate("localStorage['jg-favoris']") or ''): erreurs.append('atelier : le favori n’est pas gardé')
     # Lot 104 : les quatre exercices du support, joués jusqu'au bout
-    def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();document.querySelectorAll('.at .g-tabs button')[0].click();[...document.querySelectorAll('.at-l .at-j')].find(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent.replace(/\\u00a0/g,' '))).click()}", nom); pa.wait_for_timeout(80)
+    def exo(nom): pa.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();" + CHOISIT + "(b=>b.querySelector('b')&&n.split('|').includes(b.querySelector('b').textContent.replace(/\\u00a0/g,' ')))}", nom); pa.wait_for_timeout(80)
     for nom, nq in (('Premier réflexe|First response', 7), ('Piège ou pas ?|Trap or not?', 6)):
         exo(nom); fini = pa.evaluate("async n=>{const z=document.querySelector('.at-zone'),vus=new Set();for(let i=0;i<n;i++){vus.add(z.querySelector('.pan p').textContent.replace(/^\\d+\\/\\d+\\. /,''));z.querySelector('button[data-b]').click();z.querySelector('.suite').click();await new Promise(r=>setTimeout(r,20))}return [vus.size,z.textContent]}", nq)
         if fini[0] != nq or f'{nq} sur {nq}' not in fini[1]: erreurs.append(f'exercice « {nom} » : {fini}')
@@ -1296,6 +1305,133 @@ with sync_playwright() as p:
     exo('Chiffres du support|Support figures'); ch = pa.evaluate("(async()=>{const r=[];for(const i of [0,1,2]){document.querySelectorAll('.at-zone .g-tabs button')[i].click();await new Promise(f=>setTimeout(f,60));r.push(document.querySelector('.at-zone .res b').textContent.replace(/\\s/g,''))}return r.join('|')})()")
     if ch != '95%|2100€|1496Go': erreurs.append(f'exercice « Chiffres du support » : {ch}')
     pa.evaluate("document.getElementById('atBack').click()")
+    # Lot 127 : base de 200 pannes (mots de tous les jours, gestes cochés, message, adresse directe, favori, hors connexion) et quatorze outils
+    pb = nav.new_context(viewport={'width': 402, 'height': 874}, locale='fr-FR', timezone_id='Europe/Paris', has_touch=MOTEUR != 'firefox').new_page(); pb.on('pageerror', lambda e: erreurs.append(f'base : {e}'))
+    pb.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');window.copie='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window.copie=x;return Promise.resolve()}}})}catch(e){};window.print=()=>{window.imprime=1}")
+    pb.goto(BASE + '/#base-bourrage'); pb.wait_for_selector('.ba-h', timeout=20000); pb.wait_for_timeout(300)
+    def zone(x): return pb.evaluate("document.querySelector('.at-zone')" + x)
+    if 'Bourrage' not in zone(".querySelector('.ba-h').textContent") or pb.evaluate("location.hash"): erreurs.append('base : l’adresse directe n’ouvre pas la bonne fiche, ou reste affichée')
+    pb.locator('.ba-g input').nth(1).check(); pb.locator('.ba-q button').nth(1).click(); pb.locator('.ba-fin > button').click(); pb.wait_for_timeout(150); m = pb.evaluate("window.copie")
+    if 'J’ai déjà essayé :\n- Tirez le papier' not in m or 'Nom de l’ordinateur' not in m: erreurs.append(f'base : message pour le support incomplet {m[:120]!r}')
+    if pb.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join()").count('Adresse copiée'): erreurs.append('copie d’un texte : le message parle d’une adresse')
+    pb.locator('.ba-actes .at-et').click(); pb.evaluate("[...document.querySelectorAll('.ba-actes button')].find(b=>b.textContent==='Imprimer').click()"); pb.wait_for_timeout(200)
+    im = pb.evaluate("(()=>{const z=document.getElementById('fichePrint');return [z.querySelectorAll('li').length,!!z.querySelector('.fp-bas svg path'),z.textContent.includes('#base-bourrage')]})()")
+    if im != [4, True, True]: erreurs.append(f'base : fiche imprimée {im}')
+    pb.click('#atBack'); pb.wait_for_timeout(100)
+    if pb.evaluate("document.querySelectorAll('.ba-rayons button').length") != 12: erreurs.append('base : « Retour » ne revient pas à ses douze rayons')
+    for q, attendu in (('mon ordi rame', 'lent'), ('bourage papier', 'Bourrage'), ('mot de passe refusé', 'refusé'), ('zzzz', None)):
+        pb.fill('#baQ', q); pb.wait_for_timeout(80); t = pb.evaluate("(document.querySelector('.ba-zone .at-j b')||{}).textContent||null")
+        if (attendu is None and t) or (attendu and attendu not in (t or '')): erreurs.append(f'base : « {q} » donne {t}')
+    pb.fill('#baQ', ''); pb.wait_for_timeout(80); total = 0
+    for i in range(12):
+        pb.evaluate("i=>document.querySelectorAll('.ba-rayons button')[i].click()", i); pb.wait_for_timeout(50); total += pb.evaluate("document.querySelectorAll('.ba-zone .at-l').length"); pb.click('#atBack'); pb.wait_for_timeout(50)
+    if total != 200: erreurs.append(f'base : {total} pannes dans les rayons au lieu de 200')
+    pb.click('#atBack'); pb.wait_for_timeout(150); pb.evaluate("document.querySelectorAll('.at .g-tabs button')[1].click()"); pb.wait_for_timeout(200)
+    if 'Bourrage' not in pb.evaluate("document.querySelector('.at-liste').textContent"): erreurs.append('base : le favori n’est pas gardé')
+    pb.evaluate("document.querySelectorAll('.at .g-tabs button')[0].click()"); pb.fill('#atQ', 'écran noir'); pb.wait_for_timeout(400)
+    if 'L’écran reste noir' not in pb.evaluate("document.querySelector('.at-liste').textContent"): erreurs.append('« Tout chercher » ne montre pas les pannes de la base')
+    pb.fill('#atQ', 'chronometr'); pb.wait_for_timeout(150); pb.fill('#atQ', 'demineurr'); pb.wait_for_timeout(250)
+    if not pb.evaluate("!!document.querySelector('.gl-none .chip-btn')"): erreurs.append('« Tout chercher » : pas de proposition après une faute de frappe')
+    pb.fill('#atQ', '')
+    def outil(nom): pb.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();" + CHOISIT + "(b=>b.firstChild.textContent.startsWith(n))}", nom); pb.wait_for_timeout(120)
+    def tape(x, n=0): pb.locator('.at-zone .pan input, .at-zone .pan textarea').nth(n).fill(x); pb.wait_for_timeout(120); return zone('.innerText')
+    outil('Décortiquer'); t = tape('https://microsoft.com-connexion.top/login') 
+    if 'Piège probable' not in t or 'com-connexion.top' not in t: erreurs.append(f'outil lien : {t[:80]}')
+    if 'appartient bien à Microsoft' not in tape('https://login.microsoftonline.com/common'): erreurs.append('outil lien : vrai site de Microsoft non reconnu')
+    outil('Lire les en'); pb.locator('.at-zone .chips button').first.click(); pb.wait_for_timeout(150); t = zone('.innerText')
+    if 'Votre réponse partirait ailleurs' not in t or 'Votre boîte sera fermée ce soir' not in t or '19 minutes' not in t: erreurs.append(f'outil en-têtes : {t[-400:]}')
+    outil('Réparer'); pb.locator('.at-zone .chips button').first.click(); pb.wait_for_timeout(150); t = zone(".querySelector('.res').textContent")
+    if t != 'La réunion est déplacée à 14 h, salle d’étude n° 3. Léa apportera les cafés.': erreurs.append(f'outil accents : {t}')
+    outil('QR code du'); tape('Maison'); 
+    if not zone(".querySelector('.tr-qr svg path')!==null"): erreurs.append('outil QR : aucun dessin')
+    outil('Avec quoi')
+    if 'déguisement' not in tape('facture.pdf.exe') or 'iPhone' not in tape('photo.HEIC'): erreurs.append('outil extension : mauvaise réponse')
+    outil('Calculateur de r')
+    if 'Réseau 10.1.4.0/22' not in tape('10.1.6.9 255.255.252.0') or 'Même réseau' not in tape('10.1.7.1', 1): erreurs.append('outil réseau : mauvais calcul')
+    outil('Impact'); pb.locator('.tr-mat button').nth(2).click(); pb.wait_for_timeout(80)
+    if 'P1, critique' not in zone('.innerText'): erreurs.append('outil impact et urgence : mauvaise case')
+    outil('Ma connexion'); pb.locator('.at-zone .pan > button.suite').click()
+    try: pb.wait_for_selector('.at-zone .tr-avis', timeout=40000); t = zone('.innerText')
+    except Exception: t = 'sans réponse'
+    if 'Perdus' not in t or pb.evaluate("document.querySelectorAll('.tr-barres i').length") != 30: erreurs.append(f'outil connexion : {t[:120]}')
+    outil('Ma fiche tech'); pb.wait_for_timeout(300)
+    if 'Navigateur' not in zone('.innerText') or 'undefined' in zone('.innerText'): erreurs.append('outil fiche technique : incomplet')
+    pb.evaluate("document.getElementById('atClose').click()"); pb.wait_for_timeout(400); pb.evaluate("document.getElementById('openTools').click()"); pb.wait_for_timeout(500); pb.click('#tbBase'); pb.wait_for_selector('.ba-rayons', timeout=8000)
+    pb.evaluate("document.getElementById('atClose').click()"); pb.wait_for_timeout(300); pb.evaluate("location.hash='#voeux'"); fin = time.time() + 8
+    while time.time() < fin and not pb.evaluate("!!document.querySelector('.mo-compteur')"): pb.wait_for_timeout(100)
+    pb.evaluate("document.getElementById('openTools').click()"); pb.wait_for_timeout(250)
+    if pb.evaluate("[...document.querySelectorAll('.mo-compteur')].some(e=>getComputedStyle(e).display!=='none')"): erreurs.append('compteur du Nouvel An posé sur une fenêtre ouverte')
+    pb.context.close(); ok('base de 200 pannes et quatorze outils : recherche, gestes, message, adresse directe, favori, impression, calculs')
+
+    # --- la case unique, les dossiers pas à pas et les outils visuels (dossiers.js, pratique.js), sur un téléphone ---
+    ctx = nav.new_context(viewport={'width': 402, 'height': 874}, locale='fr-FR', timezone_id='Europe/Paris', has_touch=MOTEUR != 'firefox', accept_downloads=True); pd = ctx.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dossiers et outils : {e}')); pd.goto(BASE + '/'); pd.wait_for_timeout(1500); z = lambda e='': pd.evaluate("document.querySelector('.at-zone')" + e); liste = "[...document.querySelectorAll('#atBody .at-une b, #atBody .at-j b')].map(x=>x.textContent)"
+    def adresse(h, attente='.at-zone .pan'): pd.evaluate("h=>{location.hash=h}", 'outil-' + h); pd.wait_for_function("i=>document.getElementById('atBody').dataset.id===i", arg=h, timeout=8000); pd.wait_for_selector(attente, timeout=8000); pd.wait_for_timeout(150)
+    def ecrit(x, n=0): pd.locator('.at-zone .pan input:not([type=checkbox]), .at-zone .pan textarea').nth(n).fill(x); pd.wait_for_timeout(420); return z('.innerText')
+    b = pd.evaluate("(()=>{const e=document.getElementById('findBtn'),r=e.getBoundingClientRect();return [e.textContent.trim(),Math.round(r.width),Math.round(r.height)]})()")
+    if 'problème' not in b[0] or b[1] < 300 or b[2] < 44: erreurs.append(f'accueil: la case de recherche ne se voit pas {b}')
+    pd.evaluate("document.getElementById('findBtn').click()"); pd.wait_for_timeout(1400)
+    for q, attendu in (('https://suivi-colis.top/a', 'Décortiquer un lien'), ('0x80070005', 'Erreurs Windows expliquées'), ('photo.heic', 'Avec quoi ouvrir ce fichier ?'), ('192.168.1.20/24', 'Calculateur de réseau'), ('mon compte est piraté', 'Mon compte est piraté'), ('comment choisir un pc portable', 'Comprendre la fiche d’un ordinateur'), ('on m’a volé mon téléphone', 'Téléphone perdu ou volé'), ('wifi lent à la maison', 'Un Wi-Fi propre à la maison')):
+        pd.fill('#atQ', q); pd.wait_for_timeout(260); L = pd.evaluate(liste)
+        if not L or L[0].replace('\xa0', ' ') != attendu: erreurs.append(f'case unique : « {q} » donne d’abord {L[:2]}')
+    pd.fill('#atQ', 'https://suivi-colis.top/a'); pd.wait_for_timeout(200); pd.evaluate("document.querySelector('#atBody .at-une').click()"); pd.wait_for_timeout(500)
+    if 'suivi-colis.top' not in z('.innerText'): erreurs.append('case unique : le lien collé n’arrive pas dans l’outil')
+    pd.go_back(); pd.wait_for_timeout(400); e1 = pd.evaluate("[!!document.querySelector('#atPanel.open'), document.getElementById('atBody').dataset.id||'liste']"); pd.go_back(); pd.wait_for_timeout(400); e2 = pd.evaluate("!!document.querySelector('.panel.open')")
+    if e1 != [True, 'liste'] or e2: erreurs.append(f'geste retour : de l’outil à la liste, puis à l’accueil {e1} {e2}')
+    pd.evaluate("document.getElementById('findBtn').click()"); pd.wait_for_timeout(500); pd.fill('#atQ', ''); pd.evaluate("""t=>{const d=new DataTransfer();d.setData('text',t);document.getElementById('atQ').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))}""", 'Return-Path: <a@exemple.net>\nReceived: from x.exemple.net by mx.exemple.fr; Mon, 4 Jan 2027 09:12:38 +0100\nFrom: Essai <a@exemple.net>\nSubject: Bonjour\nDate: Mon, 4 Jan 2027 09:12:30 +0100'); pd.wait_for_timeout(400); L = pd.evaluate(liste)
+    if not L or 'en-têtes' not in L[0]: erreurs.append(f'case unique : en-têtes collés non reconnus {L[:2]}')
+    # un dossier : on coche, on ferme, on revient, tout est là
+    adresse('d-perdu'); n = pd.evaluate("document.querySelectorAll('.at-zone .ba-g').length"); [pd.locator('.at-zone .ba-g input').nth(i).check() for i in (0, 1, 2)]
+    if n != 13 or '3 sur 13' not in z('.innerText'): erreurs.append(f'dossier : {n} gestes, avancement {z(".innerText")[:60]}')
+    pd.evaluate("document.getElementById('atClose').click()"); pd.wait_for_timeout(400); adresse('d-perdu')
+    if '3 sur 13' not in z('.innerText') or pd.evaluate("document.querySelectorAll('.at-zone .ba-g input:checked').length") != 3: erreurs.append('dossier : ce qui était coché a disparu')
+    pd.evaluate("window.print=()=>{window.__imp=document.body.className+'|'+document.querySelectorAll('#fichePrint li').length}"); pd.get_by_role('button', name='Imprimer la liste').click(); pd.wait_for_timeout(250)
+    if pd.evaluate("window.__imp||''").split('|')[-1] != '13' or 'do-print' not in pd.evaluate("window.__imp||''"): erreurs.append(f'dossier : impression {pd.evaluate("window.__imp")}')
+    vides = []
+    for h in pd.evaluate("[...new Set('d-pc d-pirate d-clic d-perdu d-prep d-donner d-sauve d-mail d-proche d-wifi d-voyage d-enfant d-vite d-mdp d-tele'.split(' '))]"):
+        adresse(h); r = pd.evaluate("(()=>{const c=document.querySelector('#atPanel .card');return [document.querySelectorAll('.at-zone .ba-g').length,c.scrollWidth-c.clientWidth,document.querySelectorAll('.at-zone .chips').length]})()")
+        if r[0] < 7 or r[1] > 1 or r[2] < 2: vides.append((h, r))
+    if vides: erreurs.append(f'dossiers incomplets ou qui débordent : {vides}')
+    # le bilan jusqu'au bout, puis une priorité qui ouvre le bon dossier
+    adresse('bilan'); [(pd.locator('.at-zone .do-rep').nth(2).click(), pd.wait_for_timeout(40)) for _ in range(12)]; pd.wait_for_timeout(150); t = z('.innerText')
+    if 'sur 100' not in t or pd.evaluate("document.querySelectorAll('.at-zone .do-prio').length") != 3 or z(".querySelector('.do-note b').textContent") != '0': erreurs.append(f'bilan : {t[:120]}')
+    pd.locator('.at-zone .do-prio').first.click(); pd.wait_for_timeout(500)
+    if pd.evaluate("document.querySelectorAll('.at-zone .ba-g').length") < 7: erreurs.append('bilan : la première priorité n’ouvre pas son dossier')
+    adresse('rappels')
+    with pd.expect_download() as tele: pd.get_by_role('button', name='Ajouter à mon agenda').click()
+    ics = pathlib.Path(tele.value.path()).read_text(encoding='utf-8')
+    if ics.count('BEGIN:VEVENT') != 4 or 'RRULE:FREQ=WEEKLY' not in ics or tele.value.suggested_filename != 'rappels-entretien.ics': erreurs.append('rappels : fichier d’agenda incomplet')
+    # mes appareils
+    adresse('appareils'); pd.get_by_role('button', name='Ajouter le premier').click(); pd.wait_for_timeout(120); pd.locator('.at-zone input[type=text]').fill('Portable du salon'); pd.locator('.at-zone select').nth(1).select_option(label='Windows 10'); pd.locator('.at-zone input[type=month]').fill('2018-03'); pd.get_by_role('button', name='Garder').click(); pd.wait_for_timeout(150); t = z('.innerText')
+    if 'plus suivi' not in t or 'Jamais sauvegardé' not in t or '8 ans' not in t: erreurs.append(f'mes appareils : {t[:200]}')
+    pd.get_by_role('button', name='Sauvegardé aujourd’hui').click(); pd.wait_for_timeout(120)
+    if 'Sauvegardé aujourd' not in z(".querySelector('.pr-app').textContent") or 'Jamais' in z('.innerText'): erreurs.append('mes appareils : la sauvegarde du jour n’est pas notée')
+    # arnaque, annonce, affiche
+    adresse('arnaque'); pd.get_by_role('button', name='Un colis').click(); pd.wait_for_timeout(150); t = z('.innerText')
+    if 'Très suspect' not in t or 'Le faux colis' not in t or 'Décortiquer le lien' not in t: erreurs.append(f'arnaque : {t[:200]}')
+    pd.get_by_role('button', name='Un vrai message').click(); pd.wait_for_timeout(150)
+    if 'à ne donner à personne' not in z('.innerText') or 'Très suspect' in z('.innerText'): erreurs.append('arnaque : un vrai code est mal jugé')
+    adresse('achat'); t = ecrit('PC 15,6 pouces 1366 x 768, Celeron N4500, 4 Go RAM, 128 Go eMMC').replace('\xa0', ' ')
+    if '4 Go de mémoire' not in t or 'Trop peu' not in t or 'Lent et soudé' not in t: erreurs.append(f'annonce d’ordinateur : {t[:200]}')
+    adresse('affiche'); ecrit('Hors service'); pd.evaluate("window.__imp=''"); pd.get_by_role('button', name='Imprimer l’affiche (A4)').click(); pd.wait_for_timeout(250)
+    if 'aff-print' not in pd.evaluate("window.__imp") or 'Hors service' not in pd.evaluate("document.getElementById('fichePrint').textContent"): erreurs.append('affiche : impression')
+    # l'intérieur d'un ordinateur : chaque pièce répond sous le doigt, et le jeu va jusqu'au bout
+    adresse('pcouvert', '.pc-svg')
+    for v, n in (('Une tour', 11), ('Un portable', 12)):
+        pd.get_by_role('button', name=v, exact=True).click(); pd.wait_for_timeout(150); pd.evaluate("document.querySelector('.pc-svg').scrollIntoView({block:'center'})"); pd.wait_for_timeout(80)
+        mal = pd.evaluate("""()=>[...document.querySelectorAll('.pc-p')].filter(g=>{const r=g.getBoundingClientRect(),P=[.5,.3,.7,.15,.85,.06,.94];for(const a of P)for(const b of P){const e=document.elementFromPoint(r.left+r.width*a,r.top+r.height*b);if(e&&e.closest('.pc-p')===g)return false}return true}).map(g=>g.dataset.p)""")
+        if pd.evaluate("document.querySelectorAll('.pc-p').length") != n or mal: erreurs.append(f'intérieur d’un ordinateur, {v} : {mal}')
+        pd.evaluate("document.querySelectorAll('.pc-p')[2].dispatchEvent(new MouseEvent('click',{bubbles:true}))"); pd.wait_for_timeout(60)
+        if 'À vérifier' not in z('.innerText'): erreurs.append('intérieur d’un ordinateur : une pièce touchée ne dit rien')
+    pd.get_by_role('button', name='Jouer : où est-ce ?').click(); pd.wait_for_timeout(100)
+    for _ in range(8): pd.evaluate("document.querySelectorAll('.pc-p')[0].dispatchEvent(new MouseEvent('click',{bubbles:true}))"); pd.wait_for_timeout(40); pd.evaluate("document.querySelector('.pc-info .suite').click()"); pd.wait_for_timeout(40)
+    if 'sur 8' not in z('.innerText') or 'Rejouer' not in z('.innerText'): erreurs.append(f'intérieur d’un ordinateur : le jeu ne finit pas {z(".innerText")[-120:]}')
+    # quoi de neuf : la date une seule fois par jour, et une nouveauté s'ouvre d'un toucher, sur son titre
+    pd.goto(BASE + '/?neuf'); pd.wait_for_timeout(2500)
+    pd.evaluate("()=>{window.JG_NEWS=[{d:'2027-01-02',k:'new',t:'Une',o:'outil-bilan'},{d:'2027-01-02',k:'new',t:'Deux',o:''},{d:'2027-01-01',k:'fix',t:'Trois',o:''}];document.getElementById('newsBtn').click()}"); pd.wait_for_timeout(500)
+    n = pd.evaluate("[...document.querySelectorAll('.news-list li')].map(x=>x.className+x.querySelectorAll('time').length)")
+    pd.evaluate("()=>document.querySelector('.news-list a').click()"); pd.wait_for_timeout(1800); o = pd.evaluate("[document.activeElement.id,document.getElementById('atTitle').textContent]")
+    if n != ['1', 'suite0', '1'] or o != ['atTitle', 'Mon bilan numérique']: erreurs.append(f'quoi de neuf : {n} {o}')
+    ctx.close(); ok('case unique, quinze dossiers, bilan, rappels, appareils, arnaque, annonce, affiche et intérieur d’un ordinateur ; geste retour ; quoi de neuf')
     if '--prod' in sys.argv:
         pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200); pa.evaluate("document.getElementById('secSee').click()"); pa.wait_for_timeout(400)
         for i in range(3):
@@ -1380,7 +1516,7 @@ with sync_playwright() as p:
     # Séries : une bonne réponse compte et reste après un rechargement, une mauvaise revient ; assistant d'appel, journée, niveaux
     def ouvre_idee(debut):
         p1.evaluate("(()=>{const a=document.getElementById('atPanel');if(!a.classList.contains('open'))document.getElementById('findBtn').click()})()"); p1.wait_for_selector('#atBack, .at-l', state='attached', timeout=15000); p1.wait_for_timeout(400)
-        p1.evaluate("n=>{const b=document.getElementById('atBack');if(!b.hidden)b.click();const e=[...document.querySelectorAll('.at-l .at-j')].find(x=>x.firstChild.textContent.startsWith(n));if(e)e.click()}", debut); p1.wait_for_timeout(300)
+        p1.evaluate("n=>{const b=document.getElementById('atBack');if(!b.hidden)b.click();" + CHOISIT + "(x=>x.firstChild.textContent.startsWith(n))}", debut); p1.wait_for_timeout(300)
     ZA = "document.querySelector('.at-zone')"
     for serie_, bonnes in (('83 pannes', "b=>document.querySelector('.se-q')"), ('58 vrai', ''), ('36 messages', ''), ('200 raccourcis', ''), ('200 sigles', ''), ('100 dates', ''), ('80 mots', '')):
         ouvre_idee(serie_)

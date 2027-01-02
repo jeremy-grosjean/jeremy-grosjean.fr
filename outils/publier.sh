@@ -160,7 +160,12 @@ PY
     case "${CI[0]}" in
       vert) if [ -n "$DEJA" ]; then printf '%s✓%s Vérification GitHub déjà réussie pour ce site (%s) : depuis, seuls l'"'"'envoi ou la documentation ont changé\n' "$VERT" "$FIN" "${DEJA:0:7}"
             else printf '%s✓%s Vérification GitHub réussie pour ce commit (%s)\n' "$VERT" "$FIN" "${SHA:0:7}"; fi
-            [ "$ATTENDU" = 1 ] && notifier "Vérification réussie" "Reviens dans le Terminal pour envoyer le site." "Glass" ;;
+            SUITE="Reviens dans le Terminal pour envoyer le site."
+            # accord donné au début et connexion déjà ouverte (JG_PRISE) : l'envoi part seul, sauf si l'hébergeur a raccroché entre-temps
+            if [ "${JG_ACCORD:-}" = oui ]; then
+              if [ -n "${JG_PRISE:-}" ] && ssh -S "$JG_PRISE" -O check serveur >/dev/null 2>&1; then SUITE="L’envoi commence tout seul."; else SUITE="Reviens dans le Terminal : le mot de passe FTP est à retaper."; fi
+            fi
+            [ "$ATTENDU" = 1 ] && notifier "Vérification réussie" "$SUITE" "Glass" ;;
       rouge) [ "$ATTENDU" = 1 ] && notifier "Vérification échouée" "Rien n’a été envoyé. Regarde l’onglet Actions sur GitHub." "Basso"
              arret "La vérification GitHub de ce commit a échoué : corrigez d'abord (onglet Actions du dépôt)." ;;
       essai) ;;

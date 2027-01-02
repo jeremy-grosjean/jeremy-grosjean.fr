@@ -252,7 +252,7 @@ window.JG_FICHES = function (A) {
     T.f.forEach(([n, etapes], i) => {
       const d = mk('details'), s = mk('summary'), z = mk('span', 'fi-t'), ol = mk('ol', 'tb-steps'), row = mk('p', 'tb-row'), plus = mk('p', 'tb-row fi-env'), ic = mk('span', 'fi-i', IC[i]); ic.setAttribute('aria-hidden', 'true'); d.id = 'panne-' + IDS[i]; plus.hidden = true;
       z.append(mk('b', '', n)); s.append(ic, z); for (const x of etapes) ol.append(mk('li', '', x));
-      const e = bouton('btn fi-b', T.env, () => { envoyer(i, plus); e.setAttribute('aria-expanded', String(!plus.hidden)); }), c = bouton('chip-btn', t('tbCopy'), () => copyText(texte(i)).then(ok => { toast(t(ok ? 'copied' : 'copyFail')); if (ok) SND.key(); }));
+      const e = bouton('btn fi-b', T.env, () => { envoyer(i, plus); e.setAttribute('aria-expanded', String(!plus.hidden)); }), c = bouton('chip-btn', t('tbCopy'), () => copyText(texte(i)).then(ok => { toast(t(ok ? 'copieOk' : 'copyFail')); if (ok) SND.key(); }));
       const p = bouton('chip-btn', T.imp, () => imprimer(i)); e.setAttribute('aria-label', `${T.env} · ${n}`); c.setAttribute('aria-label', `${t('tbCopy')} · ${n}`); p.setAttribute('aria-label', `${T.imp} · ${n}`); row.append(e, c, p); d.append(s, ol, row, plus); L.append(d);
     });
     box.append(L); tete(box, T.fG);

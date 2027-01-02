@@ -102,15 +102,15 @@ try:
         if sujet.lower().startswith(('initial commit', 'merge')):
             continue
         genre, texte = (TYPES.get(m.group(1).lower(), 'misc'), m.group(3)) if m else ('misc', sujet)
-        if texte in PUBLIC:
-            if PUBLIC[texte] is None:
-                continue
-            texte = PUBLIC[texte]
-        texte = (texte[:1].upper() + texte[1:]).replace("'", '’')
-        if any(n['t'] == texte for n in news):
+        # null : rien à dire aux visiteurs. Une liste : plusieurs nouveautés dans le même commit, chacune [texte, adresse à ouvrir dans le site]
+        public = PUBLIC.get(texte, texte)
+        if public is None:
             continue
-        news.append({'d': date, 'k': genre, 't': texte})
-        if len(news) == 8:
+        for x in public if isinstance(public, list) else [[public, '']]:
+            dit = (x[0][:1].upper() + x[0][1:]).replace("'", '’')
+            if not any(n['t'] == dit for n in news):
+                news.append({'d': date, 'k': genre, 't': dit, **({'o': x[1]} if x[1] else {})})
+        if len(news) >= 12:
             break
     (DIST / 'assets' / 'news.js').write_text('/* Journal des nouveautés, généré le ' + news[0]['d'] + ' */\nwindow.JG_NEWS = '
                                              + json.dumps(news, ensure_ascii=False) + ';\n' if news else (DIST / 'assets' / 'news.js').read_text())

@@ -496,12 +496,14 @@ const lance = () => {
   const HIST = new Set(['secPanel', 'contactPanel', 'gamesPanel', 'glossPanel', 'slotPanel', 'skillsPanel', 'sharePanel', 'faqPanel', 'mtPanel', 'parcoursPanel', 'newsPanel', 'briefPanel', 'supPanel', 'keysPanel', 'bdPanel', 'toolPanel', 'atPanel', 'jourPanel']);
   let popSkip = false;
   const histOn = () => !!(history.state && history.state.jgp);
-  window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } if (document.querySelector('.panel.open')) closePanels(true); });
+  /* Une fenêtre à deux niveaux (« Tout chercher » : la liste, puis un outil) prend deux crans : le geste retour revient d'abord à la liste (jgp 2 → 1) */
+  const remonte = () => { if (history.state && history.state.jgp === 2) { popSkip = true; history.back(); } }, descend = () => { if (history.state && history.state.jgp === 1) try { history.pushState({ jgp: 2 }, '', location.href); } catch (e) {} };
+  window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } const p = document.querySelector('.panel.open'); if (!p || (histOn() && p.recule && p.recule())) return; closePanels(true); });
   function closePanels(fromPop) {
     const was = panels.some(p => $(p).classList.contains('open'));
     try { if (was && $('briefPanel').classList.contains('open') && window.briefT0 && t('readTimer')) { const s = Math.round((Date.now() - window.briefT0) / 1000); if (s >= 3 && s <= 180) toast(t('readTimer')(s)); } window.briefT0 = 0; } catch (e) {}
     panels.forEach(p => $(p).classList.remove('open')); backdropInert(); if (BASE_TITLE) document.title = BASE_TITLE;
-    if (was && fromPop !== true && histOn()) Promise.resolve().then(() => { if (!document.querySelector('.panel.open') && histOn()) { popSkip = true; history.back(); } });
+    if (was && fromPop !== true && histOn()) Promise.resolve().then(() => { if (!document.querySelector('.panel.open') && histOn()) { popSkip = true; history.go(history.state.jgp === 2 ? -2 : -1); } });
     if (was) setTimeout(() => {
       if (document.querySelector('.panel.open') || document.body.classList.contains('term-open')) return;
       const a = document.activeElement; if (a && a !== document.body && !a.closest('.panel')) return;
@@ -1675,23 +1677,8 @@ const lance = () => {
   });
   $('qzQuit').addEventListener('click', closePanels);
 
-  /* ================= Journal « Quoi de neuf » : généré depuis les commits au moment de la mise en ligne ================= */
-  function openNews() {
-    const ul = $('newsList'), N = Array.isArray(window.JG_NEWS) ? window.JG_NEWS : [], tags = t('newsTags');
-    ul.textContent = '';
-    if (!N.length) { const li = document.createElement('li'); li.textContent = t('newsEmpty'); ul.append(li); }
-    let f; try { f = new Intl.DateTimeFormat(regionLocale(lang), { day: '2-digit', month: '2-digit', timeZone: 'UTC' }); } catch (e) { f = null; }
-    for (const n of N) {
-      const li = document.createElement('li'), d = document.createElement('time'), k = document.createElement('span'), x = document.createElement('span');
-      d.dateTime = n.d; d.textContent = f ? f.format(new Date(n.d + 'T12:00:00Z')) : n.d;
-      k.className = 'news-tag ' + (tags[n.k] ? n.k : 'misc'); k.textContent = tags[n.k] || tags.misc; x.textContent = String(n.t).replace(/'/g, '’');
-      if (lang !== 'fr') { x.lang = 'fr'; const f2 = document.createElement('abbr'); f2.className = 'news-fr'; f2.textContent = 'FR'; f2.title = t('newsFrL') || ''; f2.lang = document.documentElement.lang; x.prepend(f2, ' '); }
-      li.append(d, k, x);
-      ul.append(li);
-    }
-    closeTerm(); openPanel('newsPanel', 'newsClose');
-  }
-  $('newsBtn').addEventListener('click', openNews);
+  /* Journal « Quoi de neuf » : plus.js */
+  const openNews = () => $('newsBtn').click();
   $('newsClose').addEventListener('click', closePanels);
 
   /* ================= Supervision : relevés faits par le script à chaque mise en ligne ================= */
@@ -3504,7 +3491,7 @@ const lance = () => {
   /* Lot 102 : recherche sur tout le site, atelier, thème en cercle, cadre en relief, moments de l'année (plus.js, atelier.js, fetes.js) */
   if (typeof window.JG_PLUS === 'function') try {
     const h = (id, f) => [$(id).textContent, f], clic = id => () => $(id).click();
-    PLUS = window.JG_PLUS({ $, t, toast, toastBouton, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, repos, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: (f, ms, doux) => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), ms || 5600, doux); }, decor: () => A11Y.season !== false, jargon: glossEntries,
+    PLUS = window.JG_PLUS({ remonte, descend, regionLocale, $, t, toast, toastBouton, tone, SND, store, openPanel, closePanels, closeTerm, copyText, mailLinks, reduce, scriptSur, A11Y, decorFige, repos, neige: () => snow && snow.secoue ? snow : null, lang: () => lang, clair: () => P.light, son: () => soundOn && (!navigator.userActivation || navigator.userActivation.hasBeenActive) ? audio() : null, muet: () => !soundOn, saison: seasonNow, forme: (f, ms, doux) => { if (!G.on && !morph.on && !A11Y.still && !reduce) dessiner(f(W, H), ms || 5600, doux); }, decor: () => A11Y.season !== false, jargon: glossEntries,
       pages: () => [[t('contactBtn'), clic('contactBtn')], h('slotTitle', openSlots), h('briefTitle', openBrief), h('pcTitle', openParcours), h('skTitle', openSkills), h('faqTitle', openFaq), h('mtTitle', openMethode), h('shTitle', openShare), h('secTitle', clic('secBtn')), h('supTitle', openSup), h('tbTitle', clic('openTools')), h('glossTitle', openGloss), h('newsTitle', openNews), h('scTitle', openScores), h('keysTitle', () => openKeys()), ['Terminal', clic('termBtn')]] });
   } catch (e) { if (window.console) console.warn('[jeremy-grosjean.fr] plus :', e); }
   seasonDraw(); setInterval(decorJour, 6e4);

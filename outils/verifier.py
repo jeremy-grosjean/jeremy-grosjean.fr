@@ -257,6 +257,92 @@ for f, k in apostrophes.restantes(SITE):
     erreur(f'{f} : {k} apostrophe(s) droite(s) dans un texte affiché (python3 outils/apostrophes.py --corriger)')
 print('  apostrophes vérifiées dans les textes affichés')
 
+etape('Base de pannes et trousse')
+# base.js : 200 pannes complètes, sans doublon, et une recherche qui comprend les mots de tous les jours
+CODE5 = r"""
+const fs = require('fs'), vm = require('vm'), w = {}, ctx = vm.createContext({ window: w, document: {}, navigator: {}, TextEncoder, TextDecoder, URL, Uint8Array, atob, Intl, Date });
+for (const f of ['base.js', 'trousse.js']) vm.runInContext(fs.readFileSync(process.argv[1] + '/assets/' + f, 'utf8'), ctx);
+const B = w.JG_BASE(), T = w.JG_TROUSSE({ A: {}, norme: s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' '), plur: (n, m) => `${n} ${m}${n > 1 ? 's' : ''}` }), D = JSON.parse(process.argv[2]), E = T.essais;
+console.log(JSON.stringify({ pannes: B.PANNES, rayons: B.RAYONS.map(r => r.id), rangs: D.map(([q]) => B.cherche(q).map(p => p.id)), outils: T.outils.map(o => [o[0], o[2].split('|').length, !!o[3]]),
+  annee: new Set(Array.from({ length: 200 }, (_, i) => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return B.duJour({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }).id; })).size,
+  liens: ['https://microsoft.com-connexion.top/login', 'https://www.rnicrosoft.com', 'https://login.microsoftonline.com/', 'https://www.impots.gouv.fr/accueil', 'https://ameli-remboursement.fr', 'http://198.51.100.7/a', 'https://exemple.fr/page', 'https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexemple.fr%2Fa&data=1', 'https://paypal.com@exemple.net/'].map(x => { const r = E.lien(x); return [r.d, r.n]; }),
+  accents: ['RÃ©union dÃ©placÃ©e Ã\u00a0 14 h', 'L&eacute;a', '=C3=A9t=C3=A9', 'caf%C3%A9', 'Réunion normale à 14 h'].map(x => E.repare(x).x), clair: [E.clair('Veuillez effectuer un reboot, il suffit de cliquer.').length, E.clair('Bonjour, ouvrez le menu Démarrer.').length] }));
+"""
+DEMANDES = [('mon ordi rame', 'lent'), ('pas de wifi', 'wifi-absent'), ('compte bloqué', 'compte-verrouille'), ('ecran tout noir au demarage', 'ecran-noir'), ('clavier écrit q à la place de a', 'langue-clavier'), ('on ne m’entend pas teams', 'micro-muet'), ('bourage papier', 'bourrage'), ('café sur le clavier', 'liquide'),
+            ('j’ai cliqué sur un lien', 'lien-clique'), ('mes icones ont disparu', 'icones-bureau'), ('la somme ne se calcule pas', 'calcul-fige'), ('un collègue a déjà ouvert le fichier', 'fichier-verrouille'), ('quelqu’un m’appelle de microsoft', 'faux-support'), ('excel #REF', 'erreurs-excel'), ('mot de passe refusé', 'mdp-refuse')]
+r = subprocess.run(['node', '-e', CODE5, str(SITE), json.dumps(DEMANDES)], capture_output=True, text=True)
+if r.returncode:
+    erreur('base.js ou trousse.js : lecture impossible ' + r.stderr.strip()[-300:])
+else:
+    X = json.loads(r.stdout); ids = [p['id'] for p in X['pannes']]
+    if len(ids) != 200 or len(set(ids)) != 200:
+        erreur(f'base.js : {len(ids)} pannes dont {len(set(ids))} différentes, au lieu de 200')
+    for p in X['pannes']:
+        if not re.fullmatch(r'[a-z0-9-]+', p['id']) or not (p['t'] and p['m'] and p['c']) or not 3 <= len(p['e']) <= 4 or len(p['t']) > 66 or max(map(len, p['e'])) > 150:
+            erreur(f'base.js : panne « {p["id"]} » incomplète ou trop longue')
+        if "'" in p['t'] + p['m'] + p['c'] + p['p'] + ''.join(p['e']):
+            erreur(f'base.js : apostrophe droite dans « {p["id"]} »')
+    for (q, attendu), rang in zip(DEMANDES, X['rangs']):
+        if attendu not in rang[:3]:
+            erreur(f'base.js : « {q} » ne mène plus à « {attendu} » ({rang[:3]})')
+    if X['annee'] != 200:
+        erreur(f'base.js : panne du jour, {X["annee"]} différentes en 200 jours')
+    for ident, n, aide in X['outils']:
+        if n != 6 or not aide:
+            erreur(f'trousse.js : titre de « {ident} » incomplet ({n} langues)')
+    attendu = [['com-connexion.top', 2], ['rnicrosoft.com', 2], ['microsoftonline.com', 0], ['impots.gouv.fr', 0], ['ameli-remboursement.fr', 2], ['198.51.100.7', 2], ['exemple.fr', 0], ['exemple.fr', 0], ['exemple.net', 2]]
+    if X['liens'] != attendu:
+        erreur(f'trousse.js : liens mal lus {[a for a, b in zip(X["liens"], attendu) if a != b]}')
+    if X['accents'] != ['Réunion déplacée à 14 h', 'Léa', 'été', 'café', 'Réunion normale à 14 h'] or X['clair'][0] < 3 or X['clair'][1]:
+        erreur(f'trousse.js : accents ou relecture {X["accents"]} {X["clair"]}')
+    print(f'  {len(ids)} pannes, {len(X["outils"])} outils, {len(DEMANDES)} demandes de tous les jours et {len(attendu)} liens vérifiés')
+
+etape('Dossiers et outils pratiques')
+# dossiers.js et pratique.js : quinze dossiers complets dont chaque lien mène quelque part, cent dix-huit messages d'essai, et la case unique
+CODE6 = r"""
+const fs = require('fs'), vm = require('vm'), w = {}, ctx = vm.createContext({ window: w, document: {}, navigator: {}, TextEncoder, TextDecoder, URL, Uint8Array, atob, Intl, Date, localStorage: {} }), dir = process.argv[1] + '/assets/';
+for (const f of ['base.js', 'trousse.js', 'dossiers.js', 'pratique.js']) vm.runInContext(fs.readFileSync(dir + f, 'utf8'), ctx);
+const K = { A: { store: {} }, norme: s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' '), plur: (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, nb: (x, d) => x.toLocaleString('fr-FR', { maximumFractionDigits: d }) };
+const B = w.JG_BASE(), T = w.JG_TROUSSE(K), P = Object.assign({}, K, { aide: T.aide, lien: T.essais.lien, SUIVI: T.essais.SUIVI }), D = w.JG_DOSSIERS(P).essais, E = w.JG_PRATIQUE(P).essais, M = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), C = JSON.parse(process.argv[3]);
+const ids = new Set(T.outils.map(o => o[0])); for (const f of ['atelier.js', 'metier.js', 'series.js']) for (const m of fs.readFileSync(dir + f, 'utf8').matchAll(/\['([a-z0-9]+)', '[mosqj]', /g)) ids.add(m[1]);
+const pannes = new Set(B.PANNES.map(p => p.id)), ics = D.ics([['Essai, avec une virgule et des accents éèà', 'Une description assez longue pour devoir être repliée sur plusieurs lignes de soixante-quinze octets au plus, accents compris.', 31, 'FREQ=MONTHLY']], '18:30', new Date(2027, 0, 1));
+console.log(JSON.stringify({ outils: T.outils.map(o => [o[0], o[1]]),
+  dossiers: Object.values(D.D).map(d => [d.id, d.E.length, D.total(d), d.p.length, d.L.filter(l => l.startsWith('outil:') ? !ids.has(l.slice(6)) : !pannes.has(l)), Math.max(...[].concat(...d.E.map(e => e.G.map(g => g[0].length))))]),
+  bilan: [D.Q.length, D.Q.filter(q => q[1].length !== 3 || !ids.has(q[4])).length], pieces: Object.entries(E.PIECES).filter(([, p]) => p.length !== 6 || p[5].split(' ').some(x => !pannes.has(x))).map(x => x[0]), vues: Object.values(E.VUES).map(v => v[3].filter(x => !E.PIECES[x[0]]).length),
+  messages: M.map(([t]) => { const r = E.arnaque(t); return [r.n, r.type]; }), cases: C.map(x => (T.reconnait(x) || []).map(r => r[0])),
+  pc: ['Celeron N4500, 4 Go RAM, 128 Go eMMC, 1366 x 768', 'Core Ultra 5 225U, 16 Go DDR5, SSD 512 Go, WUXGA IPS', 'i7-7500U 16 Go disque dur 1 To', 'Ryzen 7 7735HS, RTX 4060, 16 Go, 1 To NVMe, FHD'].map(x => E.ordinateur(x).us.map(u => u[1])),
+  ics: [Math.max(...ics.split('\r\n').map(l => Buffer.byteLength(l))), /RRULE:FREQ=MONTHLY/.test(ics), /DTSTART:20270201T183000/.test(ics)] }));
+"""
+CASES = [('https://suivi-colis.top/a', 'lien'), ('exemple.fr', 'lien'), ('facture.pdf', 'extension'), ('photo.heic', 'extension'), ('0x80070005', 'windows'), ('192.168.1.20/24', 'sousreseau'), ('00:00:5e:00:53:af', 'mac'), ('2001:db8::1', 'ipv6'), ('404', 'web'), ('port 3389', 'ports'), ('1767225600', 'unix'), ('jean@exemple.fr', 'epeler'),
+         ('RÃ©union dÃ©placÃ©e', 'accents'), ('{"a":1}', 'json'), ('mon ordi rame', ''), ('wifi', ''), ('12:30', ''), ('c’est urgent, mon compte est bloqué et je ne peux plus travailler', ''), ('Votre colis est bloqué, payez 1,99 € ici https://suivi-colis.top', 'arnaque'), ('Core i5 16 Go SSD 512 Go écran 14 pouces Full HD', 'achat')]
+MESSAGES = RACINE / 'outils' / 'messages-essai.json'
+r = subprocess.run(['node', '-e', CODE6, str(SITE), str(MESSAGES), json.dumps([c[0] for c in CASES])], capture_output=True, text=True)
+if r.returncode:
+    erreur('dossiers.js ou pratique.js : lecture impossible ' + r.stderr.strip()[-400:])
+else:
+    X = json.loads(r.stdout); M = json.loads(MESSAGES.read_text(encoding='utf-8')); noms = [o[0] for o in X['outils']]
+    if len(noms) != 37 or len(set(noms)) != 37:
+        erreur(f'trousse.js : {len(noms)} outils au lieu de 37')
+    prevus = {n for n in noms if n.startswith('d-')}
+    if prevus != {d[0] for d in X['dossiers']}:
+        erreur(f'dossiers : {prevus ^ {d[0] for d in X["dossiers"]}} annoncé sans contenu, ou l’inverse')
+    for ident, etapes, n, piege, casses, long in X['dossiers']:
+        if not 3 <= etapes <= 4 or not 7 <= n <= 15 or not piege or casses or long > 110:
+            erreur(f'dossiers.js : « {ident} » {etapes} étapes, {n} gestes, liens cassés {casses}, geste le plus long {long}')
+    if X['bilan'] != [12, 0] or X['pieces'] or any(X['vues']):
+        erreur(f'bilan ou intérieur d’un ordinateur : {X["bilan"]} {X["pieces"]} {X["vues"]}')
+    rates = [m[0][:50] for m, v in zip(M, X['messages']) if (v[0] != 2 if m[1] else v[0] != 0) or (m[2] and v[1] != m[2])]
+    if rates:
+        erreur(f'pratique.js : {len(rates)} message(s) mal jugé(s) {rates[:3]}')
+    for (t, attendu), v in zip(CASES, X['cases']):
+        if (attendu and attendu not in v) or (not attendu and v):
+            erreur(f'case unique : « {t[:40]} » donne {v} au lieu de « {attendu or "rien"} »')
+    if X['pc'] != [[1, 2, 2], [0, 0, 2], [1, 2, 2], [0, 0, 0]]:
+        erreur(f'pratique.js : ordinateurs mal jugés {X["pc"]}')
+    if X['ics'][0] > 75 or not all(X['ics'][1:]):
+        erreur(f'dossiers.js : fichier d’agenda {X["ics"]}')
+    print(f'  {len(X["dossiers"])} dossiers, {len(noms)} outils, {len(M)} messages d’essai et {len(CASES)} textes collés vérifiés')
+
 etape('Secrets')
 MOTIFS = [
     (r'-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY', 'clé privée'),
@@ -303,8 +389,8 @@ print(f'  {nb} commits vérifiés : un seul auteur autorisé, {AUTEUR[0]}')
 etape('Poids')
 total = sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file())
 print(f'  site complet : {total // 1024} Ko')
-if total > 2900 * 1024:  # 2 900 Ko depuis le lot 124 : tout ce qui s'est ajouté (moments de l'année, séries, outils, bonhomme) ne se télécharge qu'à la demande ; la page d'accueil, elle, garde le même poids
-    erreur(f'le site dépasse 2 900 Ko ({total // 1024} Ko)')
+if total > 3250 * 1024:  # 3 250 Ko depuis le lot 127 : tout ce qui s'est ajouté (moments de l'année, séries, outils, bonhomme, base de 200 pannes, dossiers) ne se télécharge qu'à la demande ; la page d'accueil, elle, garde le même poids
+    erreur(f'le site dépasse 3 250 Ko ({total // 1024} Ko)')
 # Fichiers source (commentés) : 300 Ko au plus chacun ; la version en ligne est minifiée par esbuild (environ 2,5 fois plus légère)
 for f in (SITE / 'assets').glob('*'):
     if f.is_file() and f.stat().st_size > 300 * 1024:

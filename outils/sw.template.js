@@ -49,6 +49,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('mesure')) return; /* « Ma connexion est-elle stable ? » (trousse.js) : toujours le vrai réseau, jamais gardé */
   const garde = cle => res => {
     if (res.ok && res.type === 'basic') { const copie = res.clone(), p = sain(req.url, copie).then(b => b && caches.open(CACHE).then(c => c.put(cle, copie))).catch(() => {}); try { e.waitUntil(p); } catch (x) {} }
     return res;

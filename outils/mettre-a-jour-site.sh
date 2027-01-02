@@ -10,6 +10,11 @@
 #  Utilisation :
 #    ~/mettre-a-jour-site.sh                 envoi complet (avec .htaccess)
 #    ~/mettre-a-jour-site.sh --sans-htaccess envoi sans les règles du serveur
+#
+#  Pour l'enchaîner avec autre chose, sans rien retaper (facultatif) :
+#    JG_ACCORD=oui     l'accord a déjà été donné au début : la question n'est pas reposée
+#    JG_SSH="-o …"     options de connexion, par exemple une connexion déjà ouverte (ControlPath)
+#    JG_SUITE=fichier  d'autres ordres SFTP à exécuter à la fin, dans la même session
 # =============================================================================
 set -u
 
@@ -80,7 +85,8 @@ fi
 
 if [ "$AVEC_HTACCESS" = 1 ]; then info "Mode : envoi complet, avec .htaccess"; else info "Mode : sans .htaccess"; fi
 # La question attend une vraie réponse : une touche au hasard ou Entrée ne peut plus annuler par erreur
-while :; do
+if [ "${JG_ACCORD:-}" = oui ]; then ok "Accord déjà donné au début"; fi
+while [ "${JG_ACCORD:-}" != oui ]; do
   printf '\nMettre le site en ligne maintenant ? Tape o puis Entrée pour oui, n pour annuler : '
   read -r REP || stop "Pas de réponse, rien n'a été envoyé."
   case "$REP" in
@@ -185,8 +191,10 @@ ordres() {  # lit des ordres SFTP et attend leur exécution. Avec un nombre : af
   done
 }
 printf '\n'
-info "Connexion à $HOTE (mot de passe FTP demandé, rien ne s'affiche pendant la saisie)"
-sftp -o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=15 "$UTILISATEUR@$HOTE" < "$TUBE" > "$REPONSES" 2> "$TMP/sftp.txt" &
+if [ -n "${JG_SSH:-}" ]; then info "Connexion à $HOTE (déjà ouverte ; si l'hébergeur l'a coupée entre-temps, le mot de passe FTP est redemandé)"
+else info "Connexion à $HOTE (mot de passe FTP demandé, rien ne s'affiche pendant la saisie)"; fi
+# shellcheck disable=SC2086
+sftp ${JG_SSH:-} -o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=15 "$UTILISATEUR@$HOTE" < "$TUBE" > "$REPONSES" 2> "$TMP/sftp.txt" &
 SESSION=$!; exec 9> "$TUBE"
 printf 'ls -1 www\nls -1 www/assets\nls -1 www/assets/l\nls -1 www/assets/fonts\n' > "$TMP/liste"
 ordres < "$TMP/liste" || {
@@ -304,7 +312,13 @@ if [ "$ECARTS" = 0 ]; then
     for f in $VIEUX; do [ "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE/$f")" = 404 ] || RESTE=$((RESTE + 1)); done
     if [ "$RESTE" = 0 ]; then ok "Ménage : $NBV ancien(s) fichier(s) effacé(s) du serveur ($(printf '%s' "$VIEUX" | sed 's|.*/||' | tr '\n' ' ' | sed 's/ $//'))"; else info "Ménage : $RESTE ancien(s) fichier(s) encore là, nouvel essai à la prochaine mise en ligne"; fi
   fi
-  INCONNUS="$(grep -v / "$TMP/restes.txt" | grep -v '\.br$' | tr '\n' ' ')"; [ -z "$INCONNUS" ] || printf '%s! Fichier(s) à la racine du serveur qui ne viennent pas de ce Mac : %s%s\n  Rien n'"'"'est effacé. Si tu ne sais pas ce que c'"'"'est, regarde-les avant tout : un site piraté commence souvent ainsi.\n' "$ROUGE" "$INCONNUS" "$FIN"
+  # Les noms écrits dans connus.txt, à côté des réglages d'envoi de ce Mac, ne sont pas signalés
+  INCONNUS="$(grep -v / "$TMP/restes.txt" | grep -v '\.br$' | while IFS= read -r f; do grep -qxF -- "$f" "$HOME/.config/jeremy-grosjean/connus.txt" 2>/dev/null || printf '%s ' "$f"; done)"; [ -z "$INCONNUS" ] || printf '%s! Fichier(s) à la racine du serveur qui ne viennent pas de ce Mac : %s%s\n  Rien n'"'"'est effacé. Si tu ne sais pas ce que c'"'"'est, regarde-les avant tout : un site piraté commence souvent ainsi.\n' "$ROUGE" "$INCONNUS" "$FIN"
+fi
+
+# 5 bis. Autres envois demandés par ce qui a lancé ce script : dans la même session, donc sans second mot de passe
+if [ -n "${JG_SUITE:-}" ] && [ -s "$JG_SUITE" ] && [ "$ECARTS" = 0 ]; then
+  if ordres < "$JG_SUITE"; then : > "$JG_SUITE.fait"; ok "Envoi complémentaire terminé"; else info "Envoi complémentaire interrompu : il sera refait à part"; fi
 fi
 
 # 6. Empreintes de tout ce qui vient d'être mis en ligne : publier.sh les range dans l'étiquette de version, et la surveillance du matin

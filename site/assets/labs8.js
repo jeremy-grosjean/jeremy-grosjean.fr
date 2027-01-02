@@ -754,7 +754,7 @@ window.JG_LOT92 = function (A) {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const copyBtn = (get, label) => {
     const b = mk('button', 'chip-btn tb-copy', t('tbCopy')); b.type = 'button'; if (label) b.setAttribute('aria-label', label);
-    b.addEventListener('click', () => copyText(get()).then(ok => { toast(t(ok ? 'copied' : 'copyFail')); if (ok) SND.key(); }));
+    b.addEventListener('click', () => copyText(get()).then(ok => { toast(t(ok ? 'copieOk' : 'copyFail')); if (ok) SND.key(); }));
     return b;
   };
 

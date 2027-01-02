@@ -81,5 +81,18 @@
   "moments de l’année : galette et fève, crêpe, dragon et enveloppes, masque, cerisier, œufs de Pâques, muguet, coffre, lucioles, bouquet, éclipse, étoiles filantes, lune et lapin, lampe torche, gâteau, compteur du Nouvel An": "Une surprise à chaque date : galette et sa fève, crêpe à faire sauter, dragon, œufs de Pâques, coffre-fort, éclipse, lampe torche… Elles reviennent chaque année",
   "assistant d’appel, journée au support, carnet, N1 ou N2, ticket avant et après, 31 réflexes, et dix séries pour s’entraîner": "Dix séries pour s’entraîner (83 pannes, 200 raccourcis, 200 sigles, 100 dates…) et un assistant d’appel qui rédige le ticket",
   "arbre de dépannage, 6 fiches de plus et fiche A5 à imprimer avec son QR code, dans les 6 langues": "Une panne ? Deux touches, et la bonne fiche s’ouvre : 12 fiches à envoyer ou à imprimer, dans les 6 langues",
-  "neige : le bonhomme a sa vie à lui : 50 scènes jouées tout seul, gestes au doigt et réactions à toute la page": "Le bonhomme qui déneige a pris vie : il joue tout seul 50 petites scènes, on peut le chatouiller, tirer son pompon ou le soulever, et il réagit au thème, à la langue ou au son"
+  "neige : le bonhomme a sa vie à lui : 50 scènes jouées tout seul, gestes au doigt et réactions à toute la page": "Le bonhomme qui déneige a pris vie : il joue tout seul 50 petites scènes, on peut le chatouiller, tirer son pompon ou le soulever, et il réagit au thème, à la langue ou au son",
+  "une case pour tout chercher, base de 200 pannes, quinze dossiers pas à pas et vingt et un outils de plus ; textes plus lisibles": [
+    ["Une seule case pour tout : décrivez un problème avec vos mots, ou collez un lien, un code d’erreur, un nom de fichier. Le bon outil s’ouvre, déjà rempli", ""],
+    ["Base de 200 pannes : la cause la plus fréquente, et les bons gestes dans l’ordre", "base"],
+    ["Ce message est-il une arnaque ? Collez un SMS ou un e-mail : les signes qui alertent, et quoi faire", "outil-arnaque"],
+    ["Quinze dossiers pas à pas, à cocher ou à imprimer : compte piraté, téléphone perdu, ordinateur neuf, sauvegarde…", "outil-d-pirate"],
+    ["Mon bilan numérique : douze questions, une note, et les trois gestes qui changent le plus", "outil-bilan"],
+    ["L’intérieur d’un ordinateur : touchez une pièce, elle dit à quoi elle sert et quand s’en inquiéter", "outil-pcouvert"],
+    ["Comprendre la fiche d’un ordinateur avant de l’acheter : chaque ligne expliquée", "outil-achat"],
+    ["Mes appareils : garantie, sauvegarde, système suivi, en un coup d’œil", "outil-appareils"],
+    ["Une affiche à imprimer en dix secondes : en panne, en maintenance, Wi-Fi invité", "outil-affiche"],
+    ["Quatorze outils de technicien : décortiquer un lien, lire les en-têtes d’un e-mail, calculer un réseau, réparer des accents…", "outil-lien"],
+    ["Textes plus grands dans les fenêtres, et le geste retour du téléphone revient d’abord à la liste", ""]
+  ]
 }
