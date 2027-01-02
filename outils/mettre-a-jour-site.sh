@@ -186,10 +186,13 @@ ordres() {  # lit des ordres SFTP et attend leur exécution. Avec un nombre : af
 }
 printf '\n'
 info "Connexion à $HOTE (mot de passe FTP demandé, rien ne s'affiche pendant la saisie)"
-sftp -q -o ConnectTimeout=15 -o ServerAliveInterval=15 "$UTILISATEUR@$HOTE" < "$TUBE" > "$REPONSES" 2> "$TMP/sftp.txt" &
+sftp -o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=15 "$UTILISATEUR@$HOTE" < "$TUBE" > "$REPONSES" 2> "$TMP/sftp.txt" &
 SESSION=$!; exec 9> "$TUBE"
 printf 'ls -1 www\nls -1 www/assets\nls -1 www/assets/l\nls -1 www/assets/fonts\n' > "$TMP/liste"
-ordres < "$TMP/liste" || { cat "$TMP/sftp.txt"; stop "Connexion impossible (mot de passe ou réseau). Rien n'a été envoyé."; }
+ordres < "$TMP/liste" || {
+  # Clé du serveur différente de celle que ce Mac connaît : soit l'hébergeur l'a renouvelée et l'a annoncé, soit ce n'est pas le bon serveur
+  grep -qE 'IDENTIFICATION HAS CHANGED|Host key verification failed' "$TMP/sftp.txt" && stop "Le serveur n'a plus la même clé d'identité : ce Mac refuse de lui parler. Ce n'est ni le mot de passe, ni le VPN. Rien n'a été envoyé. Compare d'abord la nouvelle empreinte avec celle publiée par l'hébergeur : docs.ovhcloud.com, « SSH hébergement web »."
+  cat "$TMP/sftp.txt"; stop "Connexion impossible (mot de passe ou réseau). Rien n'a été envoyé."; }
 # Ce qui est sur le serveur et n'existe pas dans la nouvelle version : restes des anciennes mises en ligne
 grep -E '^www/(assets/)?((l|fonts)/)?[A-Za-z0-9._-]+$' "$REPONSES" | sed 's|^www/||' | sort -u | while IFS= read -r f; do [ -e "$TMP/site/$f" ] || printf '%s\n' "$f"; done > "$TMP/restes.txt"
 
