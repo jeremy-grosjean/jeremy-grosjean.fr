@@ -37,6 +37,7 @@ notifier() {
   osascript -e "display notification \"$2\" with title \"$1\" sound name \"$3\"" >/dev/null 2>&1 &
 }
 demander() { local r; if [ "${ESSAI:-0}" = 1 ]; then printf '%s (mode essai : on continue sans rien envoyer)\n' "$1"; return 0; fi
+  [ "${JG_ACCORD:-}" = oui ] && notifier "Une question vous attend" "Regardez le Terminal." "Ping"
   printf '%s [o/N] ' "$1"; read -r r; [ "$r" = "o" ] || [ "$r" = "O" ]; }
 arret() { printf '%s✗ %s%s\n' "$ROUGE" "$1" "$FIN"; printf '  Rien n'"'"'a été envoyé. En cas d'"'"'urgence seulement : bash outils/publier.sh --forcer\n'; exit "${2:-1}"; }
 
@@ -78,7 +79,7 @@ elif command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1
       curl -s -m 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/commits/${1:-$SHA}/check-runs?per_page=100" > "$TMPCI.json" 2>/dev/null
       python3 - "$TMPCI.json" > "$TMPCI.txt" 2>/dev/null <<'PY' || echo "inconnu 0 0 0 0" > "$TMPCI.txt"
 import json, sys, time, calendar
-try: runs = json.load(open(sys.argv[1])).get("check_runs", [])
+try: runs = json.load(open(sys.argv[1]))["check_runs"]  # sans liste : trop de lectures, ou GitHub en panne
 except Exception: print("inconnu 0 0 0 0"); sys.exit()
 runs = [r for r in runs if r.get("name", "").startswith(("Sources (", "Version en ligne"))]
 ts = lambda v: calendar.timegm(time.strptime(v, "%Y-%m-%dT%H:%M:%SZ"))
@@ -98,9 +99,11 @@ for r in runs:
 PY
       read -r -a CI < "$TMPCI.txt"
     }
-    # Durée habituelle d'une vérification : moyenne des 5 dernières mesurées (4 min 30 par défaut)
-    duree_habituelle() { local f="$CONF/durees-verification"; [ -s "$f" ] && awk '{s+=$1; n++} END {printf "%d", s/n}' "$f" || echo 270; }
-    noter_duree() { [ "${CI[4]:-0}" -gt 30 ] || return 0; mkdir -p "$CONF"; { tail -n 4 "$CONF/durees-verification" 2>/dev/null; echo "${CI[4]}"; } > "$CONF/durees.tmp" && mv "$CONF/durees.tmp" "$CONF/durees-verification"; }
+    # La même lecture, refaite si elle rate : une coupure d'un instant n'arrête pas tout
+    lire_ci_sur() { local i; lire_ci; for i in 1 2 3; do [ "${CI[0]}" = inconnu ] || return 0; sleep "$(( i * 4 ))"; lire_ci; done; }
+    # Durée habituelle d'une vérification : moyenne des 5 dernières mesurées (6 minutes par défaut, depuis que les tests tournent en trois parts)
+    duree_habituelle() { local f="$CONF/duree-des-tests"; [ -s "$f" ] && awk '{s+=$1; n++} END {printf "%d", s/n}' "$f" || echo 360; }
+    noter_duree() { [ "${CI[4]:-0}" -gt 30 ] || return 0; mkdir -p "$CONF"; { tail -n 4 "$CONF/duree-des-tests" 2>/dev/null; echo "${CI[4]}"; } > "$CONF/durees.tmp" && mv "$CONF/durees.tmp" "$CONF/duree-des-tests"; }
     # Chaque test terminé est annoncé une fois, sur sa propre ligne
     annoncer() {
       local st nom sec
@@ -115,7 +118,8 @@ PY
     }
     # Attente avec barre de progression, test par test. Ctrl+C pour abandonner.
     attendre_ci() {
-      local duree debut ecoule pct n barre i derniere=0 reste limite=$(( $(date +%s) + 2100 ))
+      local duree debut ecoule pct n barre i derniere vu reste pause bon limite=$(( $(date +%s) + 2100 ))
+      derniere="$(date +%s)"; vu="$derniere"
       duree="$(duree_habituelle)"
       trap 'printf "\n"; arret "Attente interrompue. Relancez la publication quand la vérification sera terminée."' INT
       printf '%s›%s La vérification GitHub est en cours : je patiente et je continue tout seul (Ctrl+C pour abandonner).\n' "$CYAN" "$FIN"
@@ -133,7 +137,13 @@ PY
         elif [ "$reste" -gt 0 ]; then printf '\r  ⏳ [%s] %3d %% · %s/%s tests · reste ≈ %d min %02d s  ' "$barre" "$pct" "${CI[1]}" "${CI[2]}" $(( reste / 60 )) $(( reste % 60 ))
         else printf '\r  ⏳ [%s] %3d %% · %s/%s tests · presque fini…      ' "$barre" "$pct" "${CI[1]}" "${CI[2]}"; fi
         sleep 1
-        if [ $(( $(date +%s) - derniere )) -ge 20 ]; then derniere=$(date +%s); lire_ci; fi
+        # GitHub limite les lectures sans compte à 60 par heure : une par minute au début, toutes les 20 secondes vers la fin.
+        # Une lecture ratée (Wi-Fi coupé un instant) ne compte pas ; on renonce après dix minutes de silence.
+        pause=60; [ "${CI[0]}" != aucun ] && [ "$ecoule" -lt $(( duree * 7 / 10 )) ] || pause=20
+        if [ $(( $(date +%s) - derniere )) -ge "$pause" ]; then
+          derniere=$(date +%s); bon=("${CI[@]}"); lire_ci
+          if [ "${CI[0]}" != inconnu ]; then vu=$derniere; elif [ $(( derniere - vu )) -lt 600 ]; then CI=("${bon[@]}"); fi
+        fi
       done
       trap - INT
       annoncer
@@ -141,7 +151,7 @@ PY
       ATTENDU=1
     }
     TMPCI="$(mktemp -t jg-ci.XXXXXX)"; ATTENDU=0; vus='|'; DEJA=""
-    lire_ci
+    lire_ci_sur
     # Commit pas encore testé, mais qui ne change que la documentation ou les scripts d'envoi (*.sh) : le site et ses outils sont, au caractère
     # près, ceux d'un commit précédent. Si GitHub l'a déjà validé, inutile d'attendre un quart d'heure de plus.
     if [ "${CI[0]}" = encours ] || [ "${CI[0]}" = aucun ]; then
@@ -150,7 +160,7 @@ PY
         lire_ci "$C"; [ "${CI[0]}" != vert ] || DEJA="$C"
         case "${CI[0]}" in vert|rouge) break ;; esac
       done
-      [ -n "$DEJA" ] || lire_ci
+      [ -n "$DEJA" ] || lire_ci_sur
     fi
     if [ "${CI[0]}" = encours ] || [ "${CI[0]}" = aucun ]; then
       if [ "$ESSAI" = 1 ]; then printf '%s! Vérification GitHub encore en cours (en vrai, le script attendrait son résultat).%s\n' "$JAUNE" "$FIN"; CI[0]=essai
