@@ -109,7 +109,7 @@ window.JG_BASE = function () {
 -Sur une tablette PC, vérifiez le verrou de rotation : Win + A.
 -Après le changement, cliquez sur « Conserver les modifications ».
 #tout-grand Tout est devenu énorme, ou minuscule
-~zoom, loupe, trop gros, trop petit, taille du texte, mise à l’échelle, lettres minuscules, écriture trop petite, affichage agrandi, icônes géantes, grossir, agrandir, lire, trop petit pour lire, j’ai du mal à lire, agrandir le texte, tout est gros, icônes énormes, tout est écrit en gros, écriture énorme, tout en gros, écran tout petit, zoom écran
+~zoom, loupe, trop gros, trop petit, taille du texte, mise à l’échelle, lettres minuscules, écriture trop petite, affichage agrandi, icônes géantes, grossir, agrandir, lire, trop petit pour lire, j’ai du mal à lire, agrandir le texte, tout est gros, icônes énormes, tout est écrit en gros, écriture énorme, tout en gros, écran tout petit, zoom écran, loupe activée, loupe windows, loupe de windows par erreur
 ?Le zoom de la page, la Loupe ou la taille de l’affichage a changé.
 -Dans un navigateur, Ctrl + 0 remet la taille normale.
 -Win + Échap ferme la Loupe.
@@ -282,7 +282,7 @@ window.JG_BASE = function () {
 -Pour une visio importante, branchez un câble réseau.
 >Lent partout, même avec un câble : voyez avec votre opérateur.
 #cable-reseau Le câble réseau ne donne rien
-~rj45, ethernet, prise murale, filaire, croix rouge, pas d’internet en filaire, branché en câble sans internet, câble ethernet, pas de réseau par câble, prise réseau, branché sur la box en câble, câble bleu, câble jaune, voyant réseau éteint, câble réseau
+~rj45, ethernet, prise murale, filaire, croix rouge, votre domaine n’est pas disponible, domaine indisponible, aucun serveur d’ouverture de session, pas d’internet en filaire, branché en câble sans internet, câble ethernet, pas de réseau par câble, prise réseau, branché sur la box en câble, câble bleu, câble jaune, voyant réseau éteint, câble réseau
 ?Câble abîmé, prise murale non reliée, ou station d’accueil endormie.
 -Regardez les petits voyants près de la prise de l’ordinateur : ils doivent s’allumer.
 -Essayez un autre câble, puis une autre prise murale.
@@ -369,7 +369,7 @@ window.JG_BASE = function () {
 -Vérifiez qu’il reste de la place sur le disque.
 >Document du travail bloqué : transmettez l’adresse de la page, pas le fichier.
 #connexion-boucle Le site redemande sans arrêt de me connecter
-~cookies, boucle, session expirée, déconnecté, me déconnecte tout le temps, déconnexion, se reconnecter, session qui saute, cookie, me redemande mes identifiants à chaque fois, se souvenir de moi, netflix, reconnecter sans arrêt, redemande la connexion, site déconnecte
+~cookies, boucle, session expirée, déconnecté, me déconnecte tout le temps, déconnexion, se reconnecter, session qui saute, cookie, me redemande mes identifiants à chaque fois, se souvenir de moi, netflix, reconnecter sans arrêt, redemande la connexion, site déconnecte, sso en boucle, connexion en boucle
 ?Les cookies sont bloqués ou trop vieux, ou deux comptes se mélangent.
 -Fermez tous les onglets du site, puis rouvrez-en un seul.
 -Essayez une fenêtre privée : si cela marche, effacez les cookies de ce site.
@@ -442,7 +442,7 @@ window.JG_BASE = function () {
 -Essayez un code de secours, si vous en avez gardé.
 >Ligne supprimée ou téléphone neuf : le compte doit être relié de nouveau.
 #demande-inattendue On me demande de valider une connexion que je n’ai pas faite
-~notification, approuver, refuser, inconnu, mfa, notification de connexion, c’est pas moi, approuver une connexion, demande microsoft, accepter une connexion, connexion depuis un autre pays, tentative de connexion, alerte de connexion, demande de connexion inattendue, valider une connexion
+~notification, approuver, refuser, inconnu, mfa, notification de connexion, c’est pas moi, approuver une connexion, demande microsoft, accepter une connexion, connexion depuis un autre pays, tentative de connexion, alerte de connexion, demande de connexion inattendue, valider une connexion, connexion depuis un autre pays, connexion depuis la russie, connexion depuis l’étranger, alerte de connexion inhabituelle
 ?Quelqu’un connaît votre mot de passe et essaie d’entrer.
 -Refusez, et choisissez « Ce n’est pas moi » si c’est proposé.
 -Changez tout de suite votre mot de passe.
@@ -555,7 +555,7 @@ window.JG_BASE = function () {
 -Fermez Outlook complètement, puis rouvrez-le.
 >Le navigateur marche, mais pas Outlook : dites-le, cela raccourcit beaucoup la recherche.
 #boite-pleine Ma boîte aux lettres est pleine
-~quota, saturée, espace, archive, boîte mail pleine, plus de place dans la boîte, vider ma boîte, mail saturé, quota dépassé, boîte saturée, je ne peux plus envoyer, supprimer des vieux mails, boîte est pleine, boîte pleine, quota mail
+~quota, saturée, espace, archive, boîte mail pleine, plus de place dans la boîte, vider ma boîte, mail saturé, quota dépassé, boîte saturée, je ne peux plus envoyer, supprimer des vieux mails, boîte est pleine, boîte pleine, outlook boîte pleine, quota mail
 ?Pièces jointes lourdes et éléments supprimés prennent la place.
 -Videz Éléments supprimés et Courrier indésirable.
 -Triez par taille et supprimez les plus gros messages.
@@ -571,7 +571,7 @@ window.JG_BASE = function () {
 -Document : enregistrez-le en PDF, « taille minimale ».
 >Fichier confidentiel vers l’extérieur : demandez quel outil votre organisation autorise.
 #rappeler-message J’ai envoyé un e-mail trop vite
-~rappeler, annuler l’envoi, erreur de destinataire, annuler un mail, rappeler un mail, mail parti trop tôt, mail à la mauvaise personne, récupérer un mail envoyé, envoyé à tout le monde, annuler l’envoi d’un mail, oublié la pièce jointe, mail parti trop vite
+~rappeler, annuler l’envoi, erreur de destinataire, annuler un mail, rappeler un mail, mail parti trop tôt, mail à la mauvaise personne, récupérer un mail envoyé, envoyé à tout le monde, annuler l’envoi d’un mail, oublié la pièce jointe, mail parti trop vite, mail sans la pièce jointe, oublié la pièce jointe
 ?Le rappel marche seulement entre collègues de la même organisation. Avec Microsoft 365, il reprend souvent même un message déjà lu.
 -Ouvrez Éléments envoyés, puis double-cliquez sur le message.
 -Nouvel Outlook et navigateur : « Rappeler le message ».
@@ -754,7 +754,7 @@ window.JG_BASE = function () {
 -Ou envoyez un PDF.
 -Une présentation ? Essayez-la sur l’ordinateur de la salle avant le jour J.
 #mauvais-logiciel Mes PDF s’ouvrent dans le mauvais logiciel
-~application par défaut, edge, adobe, ouvrir avec, pdf dans edge, ouvrir avec adobe, changer le logiciel par défaut, fichier s’ouvre mal, s’ouvrent dans chrome, toujours ouvrir avec, choisir le programme, pdf s’ouvre dans, logiciel par défaut
+~application par défaut, edge, adobe, ouvrir avec, pdf dans edge, ouvrir avec adobe, changer le logiciel par défaut, fichier s’ouvre mal, s’ouvrent dans chrome, toujours ouvrir avec, choisir le programme, pdf s’ouvre dans, logiciel par défaut, ouvre le mauvais programme, mauvais programme, programme par défaut, double clic ouvre autre chose
 ?Un autre logiciel est devenu celui par défaut.
 -Clic droit sur un PDF, Ouvrir avec, Choisir une autre application.
 -Choisissez le logiciel, puis Toujours.
@@ -783,7 +783,7 @@ window.JG_BASE = function () {
 -Copiez la présentation sur l’ordinateur de la salle avant de commencer.
 -Gardez la vidéo à part, sur une clé, en secours.
 #notes-visibles Mes notes s’affichent sur le grand écran
-~mode présentateur, écran inversé, powerpoint, projecteur, le public voit mes notes, powerpoint sur le mauvais écran, commentaires visibles, inverser les écrans, tout le monde voit mes commentaires, commentaires sous les diapos, mode présentation, powerpoint montre les notes, notes visibles
+~mode présentateur, écran inversé, powerpoint, projecteur, le public voit mes notes, powerpoint sur le mauvais écran, commentaires visibles, inverser les écrans, tout le monde voit mes commentaires, commentaires sous les diapos, mode présentation, powerpoint montre les notes, powerpoint montre mes commentaires, notes visibles
 ?Les deux écrans sont inversés.
 -En mode présentateur, ouvrez les paramètres d’affichage, puis « Permuter ».
 -Avant de lancer : Win + P, Étendre, puis F5.
@@ -991,7 +991,7 @@ window.JG_BASE = function () {
 -Excel : Mise en page, Largeur, 1 page.
 -Regardez l’aperçu avant d’imprimer.
 #charabia L’imprimante sort des pages de signes bizarres
-~caractères, symboles, pages sans fin, symboles bizarres, n’importe quoi, hiéroglyphes, des pages et des pages, crache des feuilles, du code sur les feuilles, caractères incompréhensibles, signes bizarres imprimés, pages de code
+~caractères, symboles, pages sans fin, symboles bizarres, caractères bizarres à l’impression, pdf illisible à l’impression, n’importe quoi, hiéroglyphes, des pages et des pages, crache des feuilles, du code sur les feuilles, caractères incompréhensibles, signes bizarres imprimés, pages de code
 ?Mauvais pilote, ou document abîmé envoyé en boucle.
 -Annulez tout, puis éteignez l’imprimante 30 secondes.
 -Imprimez un autre document.
@@ -1054,14 +1054,14 @@ window.JG_BASE = function () {
 -Faites un appel de test avant la prochaine réunion.
 >En attendant, écrivez dans la conversation ou rejoignez avec le téléphone.
 #echo J’entends un écho ou un sifflement
-~larsen, double, retour, résonne, je m’entends en double, écho pendant la réunion, sifflement, grésille, retour de son, ça siffle, ça résonne quand je parle, voix en double, bruit bizarre dans le son, écho, il y a de l’écho, grésillement
+~larsen, double, retour, résonne, je m’entends en double, écho pendant la réunion, sifflement, grésille, retour de son, ça siffle, ça résonne quand je parle, voix en double, bruit bizarre dans le son, écho, il y a de l’écho, grésillement, on entend un sifflement, deux ordinateurs dans la salle
 ?Deux appareils sont dans la même pièce, ou le son revient dans le micro.
 -Gardez le son sur un seul appareil, et coupez tous les autres.
 -Mettez un casque.
 -Demandez à chacun de couper son micro, un par un : quand l’écho s’arrête, vous avez trouvé.
 -Dans une salle, baissez le volume.
 #camera-noire Ma caméra reste noire
-~webcam, cache, image noire, caméra introuvable, webcam noire, caméra ne marche pas, on ne me voit pas, caméra bloquée, pas d’image de moi, un carré noir à la place de ma tête, on ne voit pas mon visage, caméra éteinte, caméra noire
+~webcam, cache, image noire, caméra introuvable, la caméra ne s’allume pas, webcam noire, caméra ne marche pas, on ne me voit pas, caméra bloquée, pas d’image de moi, un carré noir à la place de ma tête, on ne voit pas mon visage, caméra éteinte, caméra noire
 ?Un cache fermé, un autre logiciel qui s’en sert, ou un accès refusé.
 -Ouvrez le petit volet devant l’objectif.
 -Fermez les autres logiciels de réunion.
@@ -1311,7 +1311,7 @@ window.JG_BASE = function () {
 -« Endommagé » : jetez-le et téléchargez-le de nouveau.
 >Mac du travail : le support installe les logiciels autorisés.
 #mac-plein Le Mac n’a plus de place
-~disque plein, stockage, données système, disque mac plein, mac plein, libérer de la place sur mac, disque presque plein, mon mac est plein, mac plus d’espace, vider mon mac, disque du mac plein
+~disque plein, stockage, données système, disque mac plein, mac plein, libérer de la place sur mac, disque presque plein, mon mac est plein, mac plus d’espace, vider mon mac, disque du mac plein, photos remplissent tout, photos prennent toute la place
 ?Photos, vidéos, messages et vieilles sauvegardes prennent la place.
 -Réglages Système, Général, Stockage : la liste des plus gros.
 -Videz la corbeille et le dossier Téléchargements.
@@ -1442,7 +1442,7 @@ window.JG_BASE = function () {
 -Notez l’heure et gardez le message.
 >Au travail, appelez le support dans la minute. À la maison : 17cyber.gouv.fr, jour et nuit.
 #fausse-alerte « Votre ordinateur est infecté, appelez ce numéro »
-~faux support, écran bloqué, alarme, microsoft, sirène, page rouge, numéro microsoft, alerte virus plein écran, fausse alerte, votre pc est bloqué, un écran me dit d’appeler, pc bloqué par microsoft, page qui crie, page qui dit d’appeler microsoft, sirène dans les haut-parleurs, appeler un numéro, alerte virus numéro, ça sonne, écran bloqué numéro
+~faux support, écran bloqué, alarme, microsoft, sirène, page rouge, message de la police, écran bloqué par la police, gendarmerie, amende à payer écran bloqué, numéro microsoft, alerte virus plein écran, fausse alerte, votre pc est bloqué, un écran me dit d’appeler, pc bloqué par microsoft, page qui crie, page qui dit d’appeler microsoft, sirène dans les haut-parleurs, appeler un numéro, alerte virus numéro, ça sonne, écran bloqué numéro
 ?C’est une page Web, pas un virus. Le numéro mène à des escrocs.
 -N’appelez pas et ne payez rien.
 -Tapez F11 ou Échap, puis fermez l’onglet.

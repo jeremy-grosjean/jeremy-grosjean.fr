@@ -95,5 +95,6 @@
     ["Quatorze outils de technicien : décortiquer un lien, lire les en-têtes d’un e-mail, calculer un réseau, réparer des accents…", "outil-lien"],
     ["Textes plus grands dans les fenêtres, et le geste retour du téléphone revient d’abord à la liste", ""]
   ],
-  "la case comprend les mots de tous les jours ; arnaques mieux reconnues ; textes et boutons revus": null
+  "la case comprend les mots de tous les jours ; arnaques mieux reconnues ; textes et boutons revus": null,
+  "recherche prête dès l’ouverture de la fenêtre, même sur un téléphone lent ; caméra, domaine et loupe mieux reconnus": null
 }

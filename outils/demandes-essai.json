@@ -497,5 +497,19 @@
  ["fichier envoyé à la mauvaise personne","mauvaise personne"],
  ["wifi de la gare","Wi-Fi public|public"],
  ["verrouiller mon ordinateur","verrouiller"],
- ["sauvegarder mes fichiers","sauvegard"]
+ ["sauvegarder mes fichiers","sauvegard"],
+ ["ma caméra ne s'allume pas","caméra"],
+ ["la cam de mon ordi est noire","caméra"],
+ ["votre domaine n'est pas disponible","câble réseau|Wi-Fi"],
+ ["un message de la police bloque mon écran","infecté, appelez"],
+ ["mon pdf sort avec des caractères bizarres à l'impression","signes bizarres"],
+ ["j'ai la loupe de windows qui s'est mise toute seule","énorme"],
+ ["double clic ouvre le mauvais programme","mauvais logiciel"],
+ ["sso en boucle","redemande sans arrêt"],
+ ["mes photos remplissent tout le mac","Mac n’a plus de place"],
+ ["j'ai envoyé mon mail sans la pièce jointe","trop vite"],
+ ["on me signale une connexion depuis la russie","je n’ai pas faite|piraté"],
+ ["j'entends un sifflement dès que deux pc sont dans la salle","écho"],
+ ["outlook me dit que ma boîte est pleine","boîte aux lettres est pleine"],
+ ["powerpoint montre mes commentaires au public","Mes notes"]
 ]

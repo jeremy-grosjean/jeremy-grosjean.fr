@@ -281,6 +281,9 @@ window.JG_ATELIER = function (A) {
     const ligneC = i => { const r = mk('div', 'at-l'), b = mk('button', 'at-j'); b.append(mk('code', '', C[i][2]), mk('span', '', `${G[C[i][0]] || ''} · ${DC[i] || ''}`)); b.title = U.cop; b.addEventListener('click', () => copyText(C[i][2]).then(ok => { toast(t(ok ? 'copieOk' : 'copyFail')); if (ok) SND.key(); })); r.append(b, etoile('c:' + C[i].slice(0, 3).join('|'), C[i][2])); return r; };
     const ligneS = (n, f) => { const r = mk('div', 'at-l'), b = mk('button', 'at-j'); b.append(mk('b', '', n)); b.addEventListener('click', f); r.append(b); return r; };
     const bloc = (n, L) => { if (!L.length) return; res.append(mk('h3', '', n), ...L); };
+    /* la base et son index se préparent pendant qu'on lit la liste : la première lettre répond tout de suite, même sur un téléphone lent */
+    const repos = f => window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 250);
+    const avecBase = f => { if (base) return f(); if (A.base) A.base().then(B => { const avant = base; base = B; if (avant) return; if (ouvert() && !courant && inp.isConnected && (q || cat === 'fav')) dessine(); repos(() => B.tout('prêt', IDEES)); }).catch(() => {}); };
     function dessine() {
       /* une phrase entière se comprend aussi : « comment choisir un pc portable » cherche choisir, pc, portable */
       res.textContent = ''; const M0 = colle(q).split(/\s+/).filter(Boolean), M1 = M0.filter(m => !VIDES.has(m)), M = (M1.length ? M1 : M0).map(m => m.length > 4 ? m.replace(/[sx]$/, '') : m), ok = s => { const h = colle(s); return M.every(m => h.includes(m)); }; let n = 0;
@@ -290,9 +293,8 @@ window.JG_ATELIER = function (A) {
       const X = M.length && cat === 'tout' ? reconnait(brut || q) : []; X.forEach(([d, v]) => { const b = mk('button', 'at-une'); b.append(mk('b', '', titre(d)), mk('span', '', U.rec)); b.addEventListener('click', () => vue(d[0], v)); res.append(b); n++; });
       const I = IDEES.filter(d => (cat === 'tout' || (cat === 'fav' ? fav.has(d[0]) : d[1] === cat)) && ok(`${d[2]} ${d[3]} ${d[5] || ''} ${u()[d[1]]}`));
       if (M.length && cat === 'tout') { const S = reste().filter(x => ok(x[0])); bloc(U.site, S.map(x => ligneS(x[0], x[2]))); n += S.length; }
-      /* Lot 127 : pannes, outils et dossiers classés ensemble, avec les mots de tous les jours ; la base se charge dès la première lettre */
+      /* Lot 127 : pannes, outils et dossiers classés ensemble, avec les mots de tous les jours ; la base se prépare dès l'ouverture de la fenêtre */
       const ligneP = p => { const r = mk('div', 'at-l'), b = mk('button', 'at-j'); b.lang = 'fr'; b.append(mk('b', '', p.t), mk('span', '', p.c)); b.addEventListener('click', () => { base.ouvre(p.id); vue('base'); }); r.append(b, etoile('b:' + p.id, p.t)); return r; };
-      const avecBase = f => { if (base) return f(); if (A.base) A.base().then(B => { const avant = base; base = B; if (!avant && ouvert() && !courant && inp.isConnected) dessine(); }).catch(() => {}); };
       let proches = [], R = [];
       if (M.length && cat === 'tout') avecBase(() => { if (q.trim().length > 2 && !X.some(x => !['arnaque', 'achat', 'clair'].includes(x[0][0]))) { R = base.tout(q, IDEES); R = R.filter(x => x.s > R[0].s * .34 && x.cv >= .5); } });
       proches = R.filter(x => x.o).slice(0, 3).map(x => IDEES.find(d => d[0] === x.o));
@@ -314,6 +316,7 @@ window.JG_ATELIER = function (A) {
     inp.addEventListener('paste', e => { const x = e.clipboardData ? e.clipboardData.getData('text') : ''; if (!/\n/.test(x.trim()) && x.length < 200) return; e.preventDefault(); brut = x; inp.value = q = x.replace(/\s+/g, ' ').trim().slice(0, 200); choisir('tout'); dessine(); });
     inp.addEventListener('input', () => { q = inp.value; brut = ''; dessine(); }); inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = q = brut = ''; dessine(); } });
     dessine(); if (foc) inp.focus({ preventScroll: true });
+    if (!base && !(navigator.connection || {}).saveData) repos(() => avecBase(() => {}));
   }
   /* Une seule case pour tout : un lien, un code d'erreur, un nom de fichier, une adresse… ouvrent le bon outil, déjà rempli */
   const reconnait = x => { if (!trousse) return []; const s = x.trim(), L = trousse.reconnait(s); return L.map(([id, v]) => [IDEES.find(d => d[0] === id), v]).filter(y => y[0]); };
