@@ -263,14 +263,14 @@ CODE5 = r"""
 const fs = require('fs'), vm = require('vm'), w = {}, ctx = vm.createContext({ window: w, document: {}, navigator: {}, TextEncoder, TextDecoder, URL, Uint8Array, atob, Intl, Date });
 for (const f of ['base.js', 'trousse.js']) vm.runInContext(fs.readFileSync(process.argv[1] + '/assets/' + f, 'utf8'), ctx);
 const B = w.JG_BASE(), T = w.JG_TROUSSE({ A: {}, norme: s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' '), plur: (n, m) => `${n} ${m}${n > 1 ? 's' : ''}` }), D = JSON.parse(process.argv[2]), E = T.essais;
-console.log(JSON.stringify({ pannes: B.PANNES, rayons: B.RAYONS.map(r => r.id), rangs: D.map(([q]) => B.cherche(q).map(p => p.id)), outils: T.outils.map(o => [o[0], o[2].split('|').length, !!o[3]]),
+console.log(JSON.stringify({ pannes: B.PANNES, rayons: B.RAYONS.map(r => r.id), rangs: D.map(([q]) => B.cherche(q).map(p => p.id)), cinqcents: (L => { let un = 0; const ratees = []; for (const [q, a] of L) { const i = B.cherche(q).findIndex(p => new RegExp(a, 'i').test(p.t)); if (!i) un++; if (i < 0 || i > 2) ratees.push(q); } return [L.length, un, ratees]; })(JSON.parse(fs.readFileSync(process.argv[3], 'utf8'))), melees: [['mail louche', 'arnaque'], ['quel ordinateur acheter', 'achat'], ['quelle heure est-il à tokyo', 'monde'], ['je vends mon ordinateur', 'd-donner']].map(([q, id]) => { const I = T.outils.map(o => [o[0], o[1], o[2], o[3], null, o[5]]).concat([['monde', 'o', 'Quelle heure est-il là-bas ?', 'Heure', null, '']]); return [id, B.tout(q, I).slice(0, 4).map(x => x.o).includes(id)]; }), outils: T.outils.map(o => [o[0], o[2].split('|').length, !!o[3]]),
   annee: new Set(Array.from({ length: 200 }, (_, i) => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return B.duJour({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }).id; })).size,
   liens: ['https://microsoft.com-connexion.top/login', 'https://www.rnicrosoft.com', 'https://login.microsoftonline.com/', 'https://www.impots.gouv.fr/accueil', 'https://ameli-remboursement.fr', 'http://198.51.100.7/a', 'https://exemple.fr/page', 'https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexemple.fr%2Fa&data=1', 'https://paypal.com@exemple.net/'].map(x => { const r = E.lien(x); return [r.d, r.n]; }),
   accents: ['RÃ©union dÃ©placÃ©e Ã\u00a0 14 h', 'L&eacute;a', '=C3=A9t=C3=A9', 'caf%C3%A9', 'Réunion normale à 14 h'].map(x => E.repare(x).x), clair: [E.clair('Veuillez effectuer un reboot, il suffit de cliquer.').length, E.clair('Bonjour, ouvrez le menu Démarrer.').length] }));
 """
 DEMANDES = [('mon ordi rame', 'lent'), ('pas de wifi', 'wifi-absent'), ('compte bloqué', 'compte-verrouille'), ('ecran tout noir au demarage', 'ecran-noir'), ('clavier écrit q à la place de a', 'langue-clavier'), ('on ne m’entend pas teams', 'micro-muet'), ('bourage papier', 'bourrage'), ('café sur le clavier', 'liquide'),
             ('j’ai cliqué sur un lien', 'lien-clique'), ('mes icones ont disparu', 'icones-bureau'), ('la somme ne se calcule pas', 'calcul-fige'), ('un collègue a déjà ouvert le fichier', 'fichier-verrouille'), ('quelqu’un m’appelle de microsoft', 'faux-support'), ('excel #REF', 'erreurs-excel'), ('mot de passe refusé', 'mdp-refuse')]
-r = subprocess.run(['node', '-e', CODE5, str(SITE), json.dumps(DEMANDES)], capture_output=True, text=True)
+r = subprocess.run(['node', '-e', CODE5, str(SITE), json.dumps(DEMANDES), str(RACINE / 'outils' / 'demandes-essai.json')], capture_output=True, text=True)
 if r.returncode:
     erreur('base.js ou trousse.js : lecture impossible ' + r.stderr.strip()[-300:])
 else:
@@ -285,6 +285,11 @@ else:
     for (q, attendu), rang in zip(DEMANDES, X['rangs']):
         if attendu not in rang[:3]:
             erreur(f'base.js : « {q} » ne mène plus à « {attendu} » ({rang[:3]})')
+    n500, premiers, ratees = X['cinqcents']
+    if premiers < n500 * .93 or len(ratees) > n500 * .02:
+        erreur(f'base.js : sur {n500} demandes, {premiers} trouvées du premier coup, {len(ratees)} perdues {ratees[:4]}')
+    if not all(ok for _, ok in X['melees']):
+        erreur(f'base.js : outils introuvables avec les mots de tous les jours {[i for i, ok in X["melees"] if not ok]}')
     if X['annee'] != 200:
         erreur(f'base.js : panne du jour, {X["annee"]} différentes en 200 jours')
     for ident, n, aide in X['outils']:
@@ -295,7 +300,7 @@ else:
         erreur(f'trousse.js : liens mal lus {[a for a, b in zip(X["liens"], attendu) if a != b]}')
     if X['accents'] != ['Réunion déplacée à 14 h', 'Léa', 'été', 'café', 'Réunion normale à 14 h'] or X['clair'][0] < 3 or X['clair'][1]:
         erreur(f'trousse.js : accents ou relecture {X["accents"]} {X["clair"]}')
-    print(f'  {len(ids)} pannes, {len(X["outils"])} outils, {len(DEMANDES)} demandes de tous les jours et {len(attendu)} liens vérifiés')
+    print(f'  {len(ids)} pannes, {len(X["outils"])} outils, {n500 + len(DEMANDES)} demandes de tous les jours ({premiers * 100 // n500} % du premier coup) et {len(attendu)} liens vérifiés')
 
 etape('Dossiers et outils pratiques')
 # dossiers.js et pratique.js : quinze dossiers complets dont chaque lien mène quelque part, cent dix-huit messages d'essai, et la case unique
@@ -314,7 +319,7 @@ console.log(JSON.stringify({ outils: T.outils.map(o => [o[0], o[1]]),
   ics: [Math.max(...ics.split('\r\n').map(l => Buffer.byteLength(l))), /RRULE:FREQ=MONTHLY/.test(ics), /DTSTART:20270201T183000/.test(ics)] }));
 """
 CASES = [('https://suivi-colis.top/a', 'lien'), ('exemple.fr', 'lien'), ('facture.pdf', 'extension'), ('photo.heic', 'extension'), ('0x80070005', 'windows'), ('192.168.1.20/24', 'sousreseau'), ('00:00:5e:00:53:af', 'mac'), ('2001:db8::1', 'ipv6'), ('404', 'web'), ('port 3389', 'ports'), ('1767225600', 'unix'), ('jean@exemple.fr', 'epeler'),
-         ('RÃ©union dÃ©placÃ©e', 'accents'), ('{"a":1}', 'json'), ('mon ordi rame', ''), ('wifi', ''), ('12:30', ''), ('c’est urgent, mon compte est bloqué et je ne peux plus travailler', ''), ('Votre colis est bloqué, payez 1,99 € ici https://suivi-colis.top', 'arnaque'), ('Core i5 16 Go SSD 512 Go écran 14 pouces Full HD', 'achat')]
+         ('comment faire un É', 'signes'), ('À quoi sert la mémoire', ''), ('RÃ©union dÃ©placÃ©e', 'accents'), ('{"a":1}', 'json'), ('mon ordi rame', ''), ('wifi', ''), ('12:30', ''), ('c’est urgent, mon compte est bloqué et je ne peux plus travailler', ''), ('Votre colis est bloqué, payez 1,99 € ici https://suivi-colis.top', 'arnaque'), ('Core i5 16 Go SSD 512 Go écran 14 pouces Full HD', 'achat')]
 MESSAGES = RACINE / 'outils' / 'messages-essai.json'
 r = subprocess.run(['node', '-e', CODE6, str(SITE), str(MESSAGES), json.dumps([c[0] for c in CASES])], capture_output=True, text=True)
 if r.returncode:

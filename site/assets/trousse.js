@@ -136,7 +136,7 @@ Date: Mon, 4 Jan 2027 09:12:38 +0100`;
   }
   function vueFiche(k) {
     const e = pane(k, '', '<p>Lu à l’instant dans votre navigateur. Rien n’est envoyé.</p>'), r = mk('div'); e.append(r);
-    machine().then(L => { if (!k.actif()) return; V(r).h = L.map(x => ligne(x[0], x[1])).join(''); const [h, id] = champ('Le problème, en une phrase (facultatif)', '', 'text', 'La page reste blanche après la connexion'), z = mk('div'); V(z).h = h; e.append(...z.childNodes); bt(e, 'Copier pour le ticket', () => { const p = el(e, id).value.trim(); copier((p ? `Problème : ${p}\n\n` : '') + L.map(x => `${x[0]} : ${x[1]}`).join('\n') + '\nNom du poste : '); }, 'suite'); });
+    machine().then(L => { if (!k.actif()) return; V(r).h = L.map(x => ligne(x[0], x[1])).join(''); const [h, id] = champ('Le problème, en une phrase (facultatif)', '', 'text', 'La page reste blanche'), z = mk('div'); V(z).h = h; e.append(...z.childNodes); bt(e, 'Copier pour le ticket', () => { const p = el(e, id).value.trim(); copier((p ? `Problème : ${p}\n\n` : '') + L.map(x => `${x[0]} : ${x[1]}`).join('\n') + '\nNom du poste : '); }, 'suite'); });
   }
 
   /* ================= 5. Ma connexion est-elle stable ? Trente petites images de ce site, chronométrées ================= */
@@ -280,7 +280,7 @@ reg|Réglages de Windows|Ne jamais ouvrir sans savoir ce qu’il change|2
 cer crt pfx p12|Certificat|À installer avec le support|1
 md|Texte mis en forme simplement|Bloc-notes, éditeur de texte`.split('\n').map(l => { const [x, n, o, r] = l.split('|'); return { x: x.split(' '), n, o, r: +r || 0 }; });
   function vueExt(k) {
-    const [h, id] = champ('La fin du nom, ou le nom entier', '', 'text', 'heic, facture.pdf.exe…'), e = pane(k, '', h), i = el(e, id), r = mk('div'); r.setAttribute('role', 'status');
+    const [h, id] = champ('La fin du nom, ou le nom entier', '', 'text', 'heic, facture.pdf.exe…'), e = pane(k, '', h), i = el(e, id), r = mk('div', 'tr-sous'); r.setAttribute('role', 'status');
     const carte = f => avis(f.r, `.${f.x.slice(0, 4).join(' .')}${f.x.length > 4 ? '…' : ''} : ${f.n}`, f.o + '.');
     const go = () => { const v = norme(i.value.trim()); if (!v) { V(r).h = `<p>${EXT.reduce((a, f) => a + f.x.length, 0)} formats connus. Le nom n’apparaît pas en entier ? Explorateur, Afficher, Afficher, « Extensions de noms de fichiers ».</p>`; return; }
       const P = v.replace(/^\.+/, '').split('.'), fin = P[P.length - 1].trim(), f = EXT.find(x => x.x.includes(fin) || x.x.includes(v)), avant = P.length > 2 && EXT.find(x => x.x.includes(P[P.length - 2].trim()));
@@ -408,6 +408,8 @@ md|Texte mis en forme simplement|Bloc-notes, éditeur de texte`.split('\n').map(
     if ((s.match(/^(received|return-path|dkim-signature|authentication-results|arc-seal|message-id|delivered-to|x-[\w-]+|from|to|subject|date):/gim) || []).length > 2) return [['entetes', s]];
     if (/^[\[{]/.test(s) && /[\]}]$/.test(s) && /["\d]/.test(s)) { try { JSON.parse(s); return [['json', s]]; } catch (e) {} }
     if (/Ã[©¨ª«¢§´®¯ ]|Â[«»° ]|â€[™œ“”¦]|&[a-z]+;|=C3=/.test(s)) d('accents');
+    /* « É », ou « comment faire un É » */
+    if (/(^|\s)[ÀÂÇÉÈÊËÎÏÔÙÛÜŒÆ]\s*\??$/.test(s)) d('signes', null);
     if (un) {
       const f = s.match(/\.([a-z0-9]{1,5})$/i), ext = f && f[1].toLowerCase();
       if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(s)) d('epeler');

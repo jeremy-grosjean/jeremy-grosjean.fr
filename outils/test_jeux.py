@@ -1330,8 +1330,9 @@ with sync_playwright() as p:
     if 'Bourrage' not in pb.evaluate("document.querySelector('.at-liste').textContent"): erreurs.append('base : le favori n’est pas gardé')
     pb.evaluate("document.querySelectorAll('.at .g-tabs button')[0].click()"); pb.fill('#atQ', 'écran noir'); pb.wait_for_timeout(400)
     if 'L’écran reste noir' not in pb.evaluate("document.querySelector('.at-liste').textContent"): erreurs.append('« Tout chercher » ne montre pas les pannes de la base')
-    pb.fill('#atQ', 'chronometr'); pb.wait_for_timeout(150); pb.fill('#atQ', 'demineurr'); pb.wait_for_timeout(250)
-    if not pb.evaluate("!!document.querySelector('.gl-none .chip-btn')"): erreurs.append('« Tout chercher » : pas de proposition après une faute de frappe')
+    for faute, juste in (('chronometr', 'Chronomètre'), ('demineurr', 'Démineur'), ('je pars en vacances', 'Partir en voyage')):
+        pb.fill('#atQ', faute); pb.wait_for_timeout(300)
+        if not any(x.startswith(juste) for x in pb.evaluate("[...document.querySelectorAll('#atBody .at-j b')].slice(0,3).map(b=>b.textContent)")): erreurs.append(f'« Tout chercher » : « {faute} » ne mène pas à « {juste} »')
     pb.fill('#atQ', '')
     def outil(nom): pb.evaluate("n=>{if(!document.getElementById('atBack').hidden)document.getElementById('atBack').click();" + CHOISIT + "(b=>b.firstChild.textContent.startsWith(n))}", nom); pb.wait_for_timeout(120)
     def tape(x, n=0): pb.locator('.at-zone .pan input, .at-zone .pan textarea').nth(n).fill(x); pb.wait_for_timeout(120); return zone('.innerText')
@@ -1370,7 +1371,7 @@ with sync_playwright() as p:
     b = pd.evaluate("(()=>{const e=document.getElementById('findBtn'),r=e.getBoundingClientRect();return [e.textContent.trim(),Math.round(r.width),Math.round(r.height)]})()")
     if 'problème' not in b[0] or b[1] < 300 or b[2] < 44: erreurs.append(f'accueil: la case de recherche ne se voit pas {b}')
     pd.evaluate("document.getElementById('findBtn').click()"); pd.wait_for_timeout(1400)
-    for q, attendu in (('https://suivi-colis.top/a', 'Décortiquer un lien'), ('0x80070005', 'Erreurs Windows expliquées'), ('photo.heic', 'Avec quoi ouvrir ce fichier ?'), ('192.168.1.20/24', 'Calculateur de réseau'), ('mon compte est piraté', 'Mon compte est piraté'), ('comment choisir un pc portable', 'Comprendre la fiche d’un ordinateur'), ('on m’a volé mon téléphone', 'Téléphone perdu ou volé'), ('wifi lent à la maison', 'Un Wi-Fi propre à la maison')):
+    for q, attendu in (('https://suivi-colis.top/a', 'Décortiquer un lien'), ('0x80070005', 'Erreurs Windows expliquées'), ('photo.heic', 'Avec quoi ouvrir ce fichier ?'), ('192.168.1.20/24', 'Calculateur de réseau'), ('mon compte est piraté', 'Mon compte est piraté'), ('comment choisir un pc portable', 'Comprendre la fiche d’un ordinateur'), ('on m’a volé mon téléphone', 'Téléphone perdu ou volé'), ('wifi lent à la maison', 'Un Wi-Fi propre à la maison'), ('je vends mon ordinateur', 'Donner ou vendre son ordinateur'), ('quelle heure est-il à tokyo', 'Quelle heure est-il là-bas ?'), ('mon ordi rame', 'L’ordinateur est lent aujourd’hui'), ('j’ai renversé du café', 'J’ai renversé un liquide sur l’ordinateur'), ('comment faire un É', 'Majuscules accentuées et symboles')):
         pd.fill('#atQ', q); pd.wait_for_timeout(260); L = pd.evaluate(liste)
         if not L or L[0].replace('\xa0', ' ') != attendu: erreurs.append(f'case unique : « {q} » donne d’abord {L[:2]}')
     pd.fill('#atQ', 'https://suivi-colis.top/a'); pd.wait_for_timeout(200); pd.evaluate("document.querySelector('#atBody .at-une').click()"); pd.wait_for_timeout(500)
