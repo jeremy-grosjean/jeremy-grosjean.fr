@@ -38,7 +38,7 @@ notifier() {
 }
 demander() { local r; if [ "${ESSAI:-0}" = 1 ]; then printf '%s (mode essai : on continue sans rien envoyer)\n' "$1"; return 0; fi
   printf '%s [o/N] ' "$1"; read -r r; [ "$r" = "o" ] || [ "$r" = "O" ]; }
-arret() { printf '%s✗ %s%s\n' "$ROUGE" "$1" "$FIN"; printf '  Rien n'"'"'a été envoyé. En cas d'"'"'urgence seulement : bash outils/publier.sh --forcer\n'; exit 1; }
+arret() { printf '%s✗ %s%s\n' "$ROUGE" "$1" "$FIN"; printf '  Rien n'"'"'a été envoyé. En cas d'"'"'urgence seulement : bash outils/publier.sh --forcer\n'; exit "${2:-1}"; }
 
 # 0. Garde-fous ------------------------------------------------------------------
 printf '%s›%s Garde-fous avant publication\n' "$CYAN" "$FIN"
@@ -71,11 +71,11 @@ elif command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1
     demander '  Publier sans attendre la vérification GitHub ?' || arret "Faites Push origin dans GitHub Desktop, attendez la coche verte, puis relancez."
   else
     REPO="$(git -C "$DEPOT" remote get-url origin 2>/dev/null | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
-    # État de la vérification GitHub (lecture publique, sans identifiant). Seuls les 4 tests de « Vérifier le site » comptent :
+    # État de la vérification GitHub (lecture publique, sans identifiant). Seuls les tests de « Vérifier le site » comptent :
     # GitHub Pages (page MTA-STS), Dependabot et la surveillance du site en ligne sont ignorés.
     # 1re ligne : « état terminés total secondes_écoulées durée_totale » ; puis une ligne par test : « statut|nom|secondes ».
     lire_ci() {
-      curl -s -m 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/commits/${1:-$SHA}/check-runs" > "$TMPCI.json" 2>/dev/null
+      curl -s -m 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/commits/${1:-$SHA}/check-runs?per_page=100" > "$TMPCI.json" 2>/dev/null
       python3 - "$TMPCI.json" > "$TMPCI.txt" 2>/dev/null <<'PY' || echo "inconnu 0 0 0 0" > "$TMPCI.txt"
 import json, sys, time, calendar
 try: runs = json.load(open(sys.argv[1])).get("check_runs", [])
@@ -119,7 +119,7 @@ PY
       duree="$(duree_habituelle)"
       trap 'printf "\n"; arret "Attente interrompue. Relancez la publication quand la vérification sera terminée."' INT
       printf '%s›%s La vérification GitHub est en cours : je patiente et je continue tout seul (Ctrl+C pour abandonner).\n' "$CYAN" "$FIN"
-      printf '  Tu peux faire autre chose : une notification te préviendra.\n'
+      printf '  Vous pouvez faire autre chose : une notification vous préviendra.\n'
       debut=$(( $(date +%s) - ${CI[3]} ))
       while [ "${CI[0]}" = encours ] || [ "${CI[0]}" = aucun ]; do
         [ "$(date +%s)" -lt "$limite" ] || break
@@ -160,14 +160,15 @@ PY
     case "${CI[0]}" in
       vert) if [ -n "$DEJA" ]; then printf '%s✓%s Vérification GitHub déjà réussie pour ce site (%s) : depuis, seuls l'"'"'envoi ou la documentation ont changé\n' "$VERT" "$FIN" "${DEJA:0:7}"
             else printf '%s✓%s Vérification GitHub réussie pour ce commit (%s)\n' "$VERT" "$FIN" "${SHA:0:7}"; fi
-            SUITE="Reviens dans le Terminal pour envoyer le site."
+            SUITE="Revenez dans le Terminal pour envoyer le site."
             # accord donné au début et connexion déjà ouverte (JG_PRISE) : l'envoi part seul, sauf si l'hébergeur a raccroché entre-temps
             if [ "${JG_ACCORD:-}" = oui ]; then
-              if [ -n "${JG_PRISE:-}" ] && ssh -S "$JG_PRISE" -O check serveur >/dev/null 2>&1; then SUITE="L’envoi commence tout seul."; else SUITE="Reviens dans le Terminal : le mot de passe FTP est à retaper."; fi
+              if [ -n "${JG_PRISE:-}" ] && ssh -S "$JG_PRISE" -O check serveur >/dev/null 2>&1; then SUITE="L’envoi commence tout seul."; else SUITE="Revenez dans le Terminal : le mot de passe FTP est à retaper."; fi
             fi
             [ "$ATTENDU" = 1 ] && notifier "Vérification réussie" "$SUITE" "Glass" ;;
-      rouge) [ "$ATTENDU" = 1 ] && notifier "Vérification échouée" "Rien n’a été envoyé. Regarde l’onglet Actions sur GitHub." "Basso"
-             arret "La vérification GitHub de ce commit a échoué : corrigez d'abord (onglet Actions du dépôt)." ;;
+      rouge) [ "$ATTENDU" = 1 ] && notifier "Vérification échouée" "Rien n’a été envoyé. Regardez l’onglet Actions sur GitHub." "Basso"
+             grep -E '^(failure|timed_out|cancelled)' "$TMPCI.txt" | cut -d'|' -f2 | sed 's/^/    ✗ /'
+             arret "La vérification GitHub de ce commit a échoué : corrigez d'abord (onglet Actions du dépôt)." 3 ;;  # 3 : refusé, recommencer n'y changera rien
       essai) ;;
       encours|aucun) printf '%s! La vérification GitHub dure anormalement longtemps (plus de 35 minutes).%s\n' "$JAUNE" "$FIN"
                demander '  Publier sans attendre son résultat ?' || arret "Relancez la publication quand la vérification sera terminée." ;;
@@ -235,7 +236,7 @@ if [ "$RESULTAT" = 0 ] && [ -f "$ZIP" ]; then
   fi
   notifier "jeremy-grosjean.fr est en ligne" "Publication terminée${VERSION:+ ($VERSION)}." "Glass"
 elif [ "$RESULTAT" != 0 ]; then
-  notifier "Publication non terminée" "Regarde le Terminal." "Basso"
+  notifier "Publication non terminée" "Regardez le Terminal." "Basso"
 fi
 
 # 3. GitHub est-il à jour ? --------------------------------------------------------
@@ -248,7 +249,7 @@ if command -v git >/dev/null 2>&1 && git -C "$DEPOT" rev-parse >/dev/null 2>&1; 
   elif [ "$EN_AVANCE" != 0 ]; then
     printf '%s! %s commit(s) pas encore envoyé(s) sur GitHub :%s ouvrez GitHub Desktop, puis Push origin.\n' "$JAUNE" "$EN_AVANCE" "$FIN"
   elif [ "$RESULTAT" != 0 ]; then
-    printf '%s! Le code est sur GitHub, mais cette version n'"'"'est PAS en ligne.%s Relance : bash outils/publier.sh\n' "$JAUNE" "$FIN"
+    printf '%s! Le code est sur GitHub, mais cette version n'"'"'est PAS en ligne.%s Relancez : bash outils/publier.sh\n' "$JAUNE" "$FIN"
   else
     printf '%s✓%s GitHub est à jour : le code publié correspond au site en ligne\n' "$VERT" "$FIN"
   fi

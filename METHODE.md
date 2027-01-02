@@ -50,6 +50,8 @@ git config core.hooksPath .githooks
 
 Il échoue à la moindre erreur JavaScript.
 
+Les contrôles sont rangés par groupes indépendants (`--liste` donne leurs noms, `--seul=atelier` en lance un seul). Un groupe raté est refait une fois, dans des pages neuves : un vrai défaut rate deux fois ; une machine trop lente ou un tirage au sort malheureux, non.
+
 **Chaque bug corrigé reçoit un test**, pour qu'il ne revienne jamais (test de régression). Exemples :
 
 | Bug corrigé | Test qui l'empêche de revenir |
@@ -85,7 +87,7 @@ La version en ligne est minifiée et servie avec une politique de sécurité str
 - à chaque demande de fusion ;
 - chaque lundi, pour détecter un problème venu d'une mise à jour du navigateur ou d'un outil.
 
-Les tests tournent dans trois fuseaux horaires, plus sur la version en ligne, dont les règles du serveur sont essayées sur un vrai Apache.
+Les tests tournent dans trois fuseaux horaires, plus sur la version en ligne, dont les règles du serveur sont essayées sur un vrai Apache. Ceux du navigateur sont coupés en trois parts de même durée qui tournent côte à côte : le résultat arrive en 6 minutes environ, au lieu de 18.
 
 Deux outils relisent aussi le code à chaque envoi :
 

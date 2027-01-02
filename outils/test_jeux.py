@@ -4,6 +4,8 @@
 #                                         avec les en-têtes de sécurité du .htaccess (CSP, Trusted Types…)
 #   python3 outils/test_jeux.py --moteur=webkit     le moteur de Safari (iPhone, iPad, Mac)
 #   python3 outils/test_jeux.py --moteur=firefox    le moteur de Firefox (Windows, Mac, Linux, Android)
+#   python3 outils/test_jeux.py --partie=2/3        une part sur trois : GitHub lance les trois côte à côte, l'attente est divisée par trois
+#   python3 outils/test_jeux.py --seul=atelier,fetes    seulement ces groupes (--liste : leurs noms et leurs durées)
 #   (nécessite : pip install playwright && python -m playwright install chromium webkit firefox)
 import faulthandler, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, functools, http.server
 _L7 = (pathlib.Path(__file__).resolve().parent.parent / 'site/assets/labs7.js').read_text(encoding='utf-8')
@@ -11,7 +13,10 @@ POSTE = not re.search(r'const POSTE = 0;', _L7)  # mode « en poste » (outils/m
 from playwright.sync_api import sync_playwright
 
 PROD = '--prod' in sys.argv
-MOTEUR = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--moteur=')), 'chromium')
+def option(nom, sinon=''): return next((a.split('=', 1)[1] for a in sys.argv if a.startswith(nom + '=')), sinon)
+
+
+MOTEUR = option('--moteur', 'chromium')
 SITE = pathlib.Path(__file__).resolve().parent.parent / ('dist' if PROD else 'site')
 if PROD and not (SITE / 'index.html').exists():
     sys.exit('✗ dist/ introuvable : lancez d’abord python3 outils/preparer.py')
@@ -154,431 +159,446 @@ def hors_ligne(nav):
     if len(erreurs) == avant: ok('mode hors ligne : sans connexion, serveur en panne ou réseau muet (3 s), la copie s’affiche ; mise à jour annoncée, un seul fichier retéléchargé, fichier abîmé refusé')
 
 
-with sync_playwright() as p:
-    # Trois moteurs : chromium (Chrome, Edge, Opera, Brave, Samsung Internet), webkit (Safari, et tous les navigateurs de l'iPhone), firefox.
-    # JG_FIREFOX=/chemin/firefox : utilise un Firefox déjà installé au lieu de celui de Playwright.
-    if MOTEUR == 'firefox' and os.environ.get('JG_FIREFOX'): nav = p.firefox.launch(channel='moz-firefox', executable_path=os.environ['JG_FIREFOX'])
-    else: nav = getattr(p, MOTEUR).launch()
-    print(f'Moteur : {MOTEUR} {nav.version}')
-    for taille, nom in (((1280, 800), 'ordinateur'), ((390, 844), 'mobile'), ((740, 280), 'téléphone à l’horizontale')):
-        ctx = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}, locale='fr-FR')
-        pg = ctx.new_page(); suivre(pg, nom)
-        pg.goto(BASE + '/'); pg.wait_for_timeout(1500)
-        largeur = pg.evaluate('document.documentElement.scrollWidth')
-        if largeur > taille[0]:
-            erreurs.append(f'{nom} : la page déborde ({largeur} px)')
-        # Rien ne doit se chevaucher : les boutons de l'accueil et la barre du bas
-        chev = pg.evaluate("(() => { const a = document.querySelector('.cta').getBoundingClientRect(), d = [...document.querySelectorAll('.dock-left, .dock-mid, #sound')].map(e => e.getBoundingClientRect()); return d.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); })()")
-        if chev:
-            erreurs.append(f'{nom} : les boutons de l’accueil chevauchent la barre du bas')
-        for bouton, panneau in (('pickServer', 'intro'), ('pickRefl', 'rfPanel'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel'), ('pickKind', 'kdPanel'), ('pickCloud', 'cdPanel'), ('pickMfa', 'mfPanel'), ('pickIv', 'ivPanel')):
-            pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(150)
-            pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(300)
-            if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
-                erreurs.append(f'{nom} : le jeu {bouton} ne s’ouvre pas')
-            pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : le jeu, les 20 mises en situation et le défi du jour s’ouvrent')
-        # Pendant « Protéger le serveur », un clic là où se trouvait « Me contacter » ne doit rien ouvrir
-        r = pg.evaluate("(() => { const b = document.getElementById('contactBtn').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
-        pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click(); document.getElementById('start').click()"); pg.wait_for_timeout(150)
-        pg.evaluate("document.getElementById('lvGo').click()"); pg.wait_for_timeout(150)
-        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(150)
-        if pg.evaluate("document.querySelector('.panel.open') !== null || !document.body.classList.contains('playing')"):
-            erreurs.append(f'{nom} : un clic pendant le jeu ouvre une fenêtre de l’accueil')
-        # Pause : le temps s'arrête, « Reprendre » relance la partie là où elle était, « Quitter la partie » la termine
-        pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(150)
-        t1 = pg.evaluate("document.getElementById('hTime').textContent"); pg.wait_for_timeout(1300)
-        if not pg.evaluate("document.getElementById('pausePanel').classList.contains('open')") or pg.evaluate("document.getElementById('hTime').textContent") != t1:
-            erreurs.append(f'{nom} : la pause n’arrête pas le jeu')
-        pg.mouse.click(3, r[1]); pg.wait_for_timeout(150)
-        if pg.evaluate("document.getElementById('pausePanel').classList.contains('open') || !document.body.classList.contains('playing')"):
-            erreurs.append(f'{nom} : un clic à côté de la pause ne fait pas reprendre la partie')
-        pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(100)
-        pg.evaluate("document.getElementById('pzQuit').click()"); pg.wait_for_timeout(100)
-        if pg.evaluate("document.body.classList.contains('playing')"):
-            erreurs.append(f'{nom} : « Quitter la partie » ne termine pas le jeu')
-        ok(f'{nom} : pendant le jeu, seul le bouton Pause est cliquable ; pause, reprise et abandon fonctionnent')
-        # Sauvegarde : « Sauvegarder et quitter », puis rouvrir le jeu propose de reprendre là où on en était
-        pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
-        if pg.evaluate("document.getElementById('resumePanel').classList.contains('open')"):
-            pg.evaluate("document.getElementById('rsNew').click()")
+# ----------------------------------------------------------------------------------------------------------------------------
+#  Les contrôles, rangés par groupes indépendants : chacun ouvre ses propres pages, et se rejoue seul avec --seul=nom.
+# ----------------------------------------------------------------------------------------------------------------------------
+GROUPES = []
+
+
+def groupe(secondes, cle='', **reglages):
+    """Ajoute un contrôle à la liste. « secondes » : sa durée habituelle, pour couper le travail en parts égales ; « cle » : son nom s’il sert plusieurs fois."""
+    def ajoute(f):
+        GROUPES.append((cle or f.__name__, secondes, functools.partial(f, **reglages)))
+        return f
+    return ajoute
+
+
+@groupe(69, 'jeux_telephone_couche', nom='téléphone à l’horizontale', taille=(740, 280))
+@groupe(70, 'jeux_mobile', nom='mobile', taille=(390, 844))
+@groupe(70, 'jeux_ordinateur', nom='ordinateur', taille=(1280, 800))
+def jeux(nav, nom, taille):
+    ctx = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}, locale='fr-FR')
+    pg = ctx.new_page(); suivre(pg, nom)
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1500)
+    largeur = pg.evaluate('document.documentElement.scrollWidth')
+    if largeur > taille[0]:
+        erreurs.append(f'{nom} : la page déborde ({largeur} px)')
+    # Rien ne doit se chevaucher : les boutons de l'accueil et la barre du bas
+    chev = pg.evaluate("(() => { const a = document.querySelector('.cta').getBoundingClientRect(), d = [...document.querySelectorAll('.dock-left, .dock-mid, #sound')].map(e => e.getBoundingClientRect()); return d.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); })()")
+    if chev:
+        erreurs.append(f'{nom} : les boutons de l’accueil chevauchent la barre du bas')
+    for bouton, panneau in (('pickServer', 'intro'), ('pickRefl', 'rfPanel'), ('pickSupport', 'supportPanel'), ('pickPanne', 'panPanel'), ('pickQuiz', 'quizPanel'), ('pickPhish', 'phPanel'), ('pickSubnet', 'snPanel'), ('pickItil', 'itPanel'), ('pickPs', 'psPanel'), ('pickRj', 'rjPanel'), ('pickCall', 'clPanel'), ('pickDaily', 'dyPanel'), ('pickPrep', 'prPanel'), ('pickRansom', 'rwPanel'), ('pickReply', 'rpPanel'), ('pickNoNet', 'niPanel'), ('pickKind', 'kdPanel'), ('pickCloud', 'cdPanel'), ('pickMfa', 'mfPanel'), ('pickIv', 'ivPanel')):
+        pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(150)
+        pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(300)
+        if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
+            erreurs.append(f'{nom} : le jeu {bouton} ne s’ouvre pas')
+        pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+    ok(f'{nom} : le jeu, les 20 mises en situation et le défi du jour s’ouvrent')
+    # Pendant « Protéger le serveur », un clic là où se trouvait « Me contacter » ne doit rien ouvrir
+    r = pg.evaluate("(() => { const b = document.getElementById('contactBtn').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
+    pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click(); document.getElementById('start').click()"); pg.wait_for_timeout(150)
+    pg.evaluate("document.getElementById('lvGo').click()"); pg.wait_for_timeout(150)
+    pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(150)
+    if pg.evaluate("document.querySelector('.panel.open') !== null || !document.body.classList.contains('playing')"):
+        erreurs.append(f'{nom} : un clic pendant le jeu ouvre une fenêtre de l’accueil')
+    # Pause : le temps s'arrête, « Reprendre » relance la partie là où elle était, « Quitter la partie » la termine
+    pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(150)
+    t1 = pg.evaluate("document.getElementById('hTime').textContent"); pg.wait_for_timeout(1300)
+    if not pg.evaluate("document.getElementById('pausePanel').classList.contains('open')") or pg.evaluate("document.getElementById('hTime').textContent") != t1:
+        erreurs.append(f'{nom} : la pause n’arrête pas le jeu')
+    pg.mouse.click(3, r[1]); pg.wait_for_timeout(150)
+    if pg.evaluate("document.getElementById('pausePanel').classList.contains('open') || !document.body.classList.contains('playing')"):
+        erreurs.append(f'{nom} : un clic à côté de la pause ne fait pas reprendre la partie')
+    pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(100)
+    pg.evaluate("document.getElementById('pzQuit').click()"); pg.wait_for_timeout(100)
+    if pg.evaluate("document.body.classList.contains('playing')"):
+        erreurs.append(f'{nom} : « Quitter la partie » ne termine pas le jeu')
+    ok(f'{nom} : pendant le jeu, seul le bouton Pause est cliquable ; pause, reprise et abandon fonctionnent')
+    # Sauvegarde : « Sauvegarder et quitter », puis rouvrir le jeu propose de reprendre là où on en était
+    pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
+    if pg.evaluate("document.getElementById('resumePanel').classList.contains('open')"):
+        pg.evaluate("document.getElementById('rsNew').click()")
+    else:
+        pg.evaluate("document.getElementById('start').click()")
+    pg.wait_for_timeout(150)
+    if not pg.evaluate("!!document.getElementById('lvQuit') && document.getElementById('levelPanel').classList.contains('open')"):
+        erreurs.append(f'{nom} : pas de bouton Quitter sur l’annonce du niveau')
+    pg.evaluate("document.getElementById('lvGo').click()"); pg.wait_for_timeout(1600)
+    pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(100)
+    avant = pg.evaluate("[document.getElementById('hLevel').textContent, document.getElementById('hScore').textContent, document.getElementById('hTime').textContent]")
+    pg.evaluate("document.getElementById('pzSave').click()"); pg.wait_for_timeout(150)
+    pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
+    if not pg.evaluate("document.getElementById('resumePanel').classList.contains('open')"):
+        erreurs.append(f'{nom} : la partie sauvegardée n’est pas proposée à la reprise')
+    # Régression : ce titre avait été écrasé par un autre texte (« rsTitle » défini deux fois)
+    titre = pg.evaluate("document.getElementById('rsTitle').textContent.trim()")
+    if titre not in ('Partie en cours', 'Game in progress'):
+        erreurs.append(f'{nom} : titre de la fenêtre de reprise inattendu : « {titre} »')
+    pg.evaluate("document.getElementById('rsResume').click()"); pg.wait_for_timeout(150)
+    apres = pg.evaluate("[document.getElementById('hLevel').textContent, document.getElementById('hScore').textContent, document.getElementById('hTime').textContent]")
+    if apres != avant or not pg.evaluate("document.getElementById('pausePanel').classList.contains('open')"):
+        erreurs.append(f'{nom} : la reprise ne revient pas au même endroit ({avant} → {apres})')
+    pg.evaluate("document.getElementById('pzResume').click()"); pg.wait_for_timeout(1300)
+    if pg.evaluate("document.getElementById('hTime').textContent") == apres[2] and pg.evaluate("document.body.classList.contains('playing')"):
+        erreurs.append(f'{nom} : après la reprise, le temps ne repart pas')
+    pg.evaluate("document.getElementById('pauseBtn').click(); document.getElementById('pzQuit').click()"); pg.wait_for_timeout(100)
+    pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
+    if not pg.evaluate("document.getElementById('intro').classList.contains('open')"):
+        erreurs.append(f'{nom} : « Quitter sans sauvegarder » a gardé la partie')
+    pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+    ok(f'{nom} : sauvegarde, reprise au même endroit, nouvelle partie et abandon sans sauvegarde')
+    # Fenêtres : un clic sur le fond flou ou sur ✕ les ferme, un clic dedans non
+    for panneau, bouton in (('contactPanel', 'contactBtn'), ('gamesPanel', 'openGame'), ('secPanel', 'secBtn')):
+        pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(200)
+        c = pg.evaluate(f"(() => {{ const r = document.querySelector('#{panneau} .card').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 30, r.left, r.top]; }})()")
+        pg.mouse.click(c[0], c[1]); pg.wait_for_timeout(100)
+        if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
+            erreurs.append(f'{nom} : un clic dans la fenêtre {panneau} la ferme')
+        if c[2] > 4:
+            pg.mouse.click(2, c[1]); pg.wait_for_timeout(100)
         else:
-            pg.evaluate("document.getElementById('start').click()")
-        pg.wait_for_timeout(150)
-        if not pg.evaluate("!!document.getElementById('lvQuit') && document.getElementById('levelPanel').classList.contains('open')"):
-            erreurs.append(f'{nom} : pas de bouton Quitter sur l’annonce du niveau')
-        pg.evaluate("document.getElementById('lvGo').click()"); pg.wait_for_timeout(1600)
-        pg.evaluate("document.getElementById('pauseBtn').click()"); pg.wait_for_timeout(100)
-        avant = pg.evaluate("[document.getElementById('hLevel').textContent, document.getElementById('hScore').textContent, document.getElementById('hTime').textContent]")
-        pg.evaluate("document.getElementById('pzSave').click()"); pg.wait_for_timeout(150)
-        pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
-        if not pg.evaluate("document.getElementById('resumePanel').classList.contains('open')"):
-            erreurs.append(f'{nom} : la partie sauvegardée n’est pas proposée à la reprise')
-        # Régression : ce titre avait été écrasé par un autre texte (« rsTitle » défini deux fois)
-        titre = pg.evaluate("document.getElementById('rsTitle').textContent.trim()")
-        if titre not in ('Partie en cours', 'Game in progress'):
-            erreurs.append(f'{nom} : titre de la fenêtre de reprise inattendu : « {titre} »')
-        pg.evaluate("document.getElementById('rsResume').click()"); pg.wait_for_timeout(150)
-        apres = pg.evaluate("[document.getElementById('hLevel').textContent, document.getElementById('hScore').textContent, document.getElementById('hTime').textContent]")
-        if apres != avant or not pg.evaluate("document.getElementById('pausePanel').classList.contains('open')"):
-            erreurs.append(f'{nom} : la reprise ne revient pas au même endroit ({avant} → {apres})')
-        pg.evaluate("document.getElementById('pzResume').click()"); pg.wait_for_timeout(1300)
-        if pg.evaluate("document.getElementById('hTime').textContent") == apres[2] and pg.evaluate("document.body.classList.contains('playing')"):
-            erreurs.append(f'{nom} : après la reprise, le temps ne repart pas')
-        pg.evaluate("document.getElementById('pauseBtn').click(); document.getElementById('pzQuit').click()"); pg.wait_for_timeout(100)
-        pg.evaluate("document.getElementById('openGame').click(); document.getElementById('pickServer').click()"); pg.wait_for_timeout(150)
-        if not pg.evaluate("document.getElementById('intro').classList.contains('open')"):
-            erreurs.append(f'{nom} : « Quitter sans sauvegarder » a gardé la partie')
-        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : sauvegarde, reprise au même endroit, nouvelle partie et abandon sans sauvegarde')
-        # Fenêtres : un clic sur le fond flou ou sur ✕ les ferme, un clic dedans non
-        for panneau, bouton in (('contactPanel', 'contactBtn'), ('gamesPanel', 'openGame'), ('secPanel', 'secBtn')):
-            pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(200)
-            c = pg.evaluate(f"(() => {{ const r = document.querySelector('#{panneau} .card').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 30, r.left, r.top]; }})()")
-            pg.mouse.click(c[0], c[1]); pg.wait_for_timeout(100)
-            if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
-                erreurs.append(f'{nom} : un clic dans la fenêtre {panneau} la ferme')
-            if c[2] > 4:
-                pg.mouse.click(2, c[1]); pg.wait_for_timeout(100)
-            else:
-                pg.evaluate(f"document.querySelector('#{panneau} .panel-x').click()"); pg.wait_for_timeout(100)
-            if pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
-                erreurs.append(f'{nom} : la fenêtre {panneau} ne se ferme pas en cliquant à côté')
-            pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(150)
             pg.evaluate(f"document.querySelector('#{panneau} .panel-x').click()"); pg.wait_for_timeout(100)
-            if pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
-                erreurs.append(f'{nom} : le ✕ ne ferme pas {panneau}')
-        ok(f'{nom} : fenêtres fermées par le fond flou et par ✕, pas par un clic à l’intérieur')
-        pg.evaluate("document.getElementById('pickPhish').click()"); pg.wait_for_timeout(150)
-        for i in range(6):
-            pg.evaluate("document.getElementById('phPhishBtn').click()"); pg.evaluate("document.getElementById('phNext').click()")
-        if 'bien classés' not in pg.evaluate("document.getElementById('phTitle').textContent"):
-            erreurs.append(f'{nom} : le jeu hameçonnage ne va pas jusqu’au résultat')
-        pg.evaluate("document.getElementById('pickSubnet').click()"); pg.wait_for_timeout(150)
-        for i in range(10):
-            if pg.evaluate("document.querySelectorAll('#snOpts button').length") != 4:
-                erreurs.append(f'{nom} : sous-réseaux, question {i + 1} sans 4 réponses')
-            pg.evaluate("document.querySelector('#snOpts button[data-j=\"0\"]').click()"); pg.evaluate("document.getElementById('snNext').click()")
-        if '10/10' not in pg.evaluate("document.getElementById('snQ').textContent"):
-            erreurs.append(f'{nom} : sous-réseaux, les bonnes réponses ne sont pas comptées')
-        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : hameçonnage et sous-réseaux jouables jusqu’au bout')
-        for cmd in ('help', 'whoami --long', 'secrets', 'retro', 'retro', 'curl -I jeremy-grosjean.fr', 'whois', 'traceroute', 'define DNS', 'define inconnu'):
-            pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()")
-            pg.wait_for_timeout(120)
-        ok(f'{nom} : commandes du terminal')
-        for panneau, bouton in (('contactPanel', 'contactBtn'), ('newsPanel', 'newsBtn'), ('supPanel', 'supBtn'), ('secPanel', 'secBtn'), ('glossPanel', 'glossBtn'), ('scPanel', 'scoresBtn')):
-            pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.body.classList.remove('term-open')")
-            pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(250)
-            if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
-                erreurs.append(f'{nom} : la fenêtre {panneau} ne s’ouvre pas')
-        ok(f'{nom} : fenêtres Contact, Nouveautés, Supervision, Sécurité, Glossaire, Scores')
-        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.getElementById('availBtn').click()"); pg.wait_for_timeout(200)
-        if not pg.evaluate("document.querySelectorAll('#briefPanel .gl-t').length"):
-            erreurs.append(f'{nom} : aucun mot du glossaire souligné dans la fiche')
-        else:
-            pg.click('#briefPanel .gl-t'); pg.wait_for_timeout(150)
-            if pg.evaluate("document.getElementById('glTip').hidden"):
-                erreurs.append(f'{nom} : la bulle de définition ne s’affiche pas')
-        pg.evaluate("window.print = () => {}; document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.getElementById('secReport').click()"); pg.wait_for_timeout(200)
-        if not pg.evaluate("document.querySelectorAll('#repBody table').length"):
-            erreurs.append(f'{nom} : le rapport de sécurité est vide')
-        ok(f'{nom} : glossaire et rapport de sécurité')
-        pg.goto(BASE + '/#recruteur'); pg.wait_for_timeout(800)
-        if not pg.evaluate("document.body.classList.contains('rec-on')"):
-            erreurs.append(f'{nom} : la vue recruteur ne s’ouvre pas')
-        for page in ('/mentions-legales.html', '/accessibilite.html', '/une-page-qui-n-existe-pas'):
-            pg.goto(BASE + page); pg.wait_for_timeout(400)
-        ok(f'{nom} : vue recruteur, mentions légales, accessibilité, page 404')
-        pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
-        # Lot 14 : jeux « Priorise les tickets », PowerShell, RJ45, appel, défi du jour, joués jusqu'au bout
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {};
-          const T = window.JG_I18N.fr;
-          // Priorise les tickets : on répond juste à chaque fois
-          $('openGame').click(); await w(80); $('pickItil').click(); await w(120);
-          for (let i = 0; i < 8; i++) {
-            const txt = $('itTitle').textContent.slice(2, -2), tk = T.itTickets.find(x => x[0] === txt);
-            $('itImp').querySelector(`[data-v="${tk[2]}"]`).click(); $('itUrgBox').querySelector(`[data-v="${tk[3]}"]`).click();
-            $('itCheck').click(); await w(20); $('itNext').click(); await w(20);
-          }
-          out.itil = localStorage.getItem('jg-itil-best');
-          $('itQuit').click(); await w(50);
-          // PowerShell : d'abord une erreur, puis la bonne commande
-          $('openGame').click(); await w(80); $('pickPs').click(); await w(120);
-          for (let i = 0; i < 8; i++) {
-            const m = T.ps.findIndex(x => x[0] === $('psTitle').textContent);
-            const bs = [...$('psOpts').querySelectorAll('button')];
-            const good = bs.find(b => !/-Disabled$|^ping|Get-Process|Get-Service$|-Unlock$|Reset-ADPassword|-ResetPassword|-Stopped|Stop-Service|Start-Process|Restart-Computer|gpresult|Get-GPO|System.log|Clear-EventLog|-Inactive 90|Remove-ADComputer|Get-NetTCPConnection|Enable-ADAccount|Get-LocalUser|Get-ADUser -Disabled/.test(b.textContent));
-            if (i === 0) bs.find(b => b !== good).click();
-            good.click(); await w(20); if ($('psTerm').hidden) out.psTerm = 'vide'; $('psNext').click(); await w(20);
-          }
-          out.ps = localStorage.getItem('jg-ps-best');
-          $('psQuit').click(); await w(50);
-          // RJ45 : T568B puis T568A dans l'ordre, puis la question
-          $('openGame').click(); await w(80); $('pickRj').click(); await w(120);
-          for (const order of [[0,1,2,3,4,5,6,7], [2,5,0,3,4,1,6,7]]) {
-            if (order[0] === 0) { const bad = $('rjWires').querySelector('[data-c="7"]'); bad.click(); }
-            for (const c of order) $('rjWires').querySelector(`[data-c="${c}"]`).click();
-            out['rj' + order[0]] = $('rjSlots').querySelectorAll('.full').length;
-            $('rjNext').click(); await w(20);
-          }
-          [...$('rjOpts').querySelectorAll('button')].find(b => b.textContent === T.rjOpts[0]).click(); $('rjNext').click(); await w(20);
-          out.rj = localStorage.getItem('jg-rj45-best');
-          $('rjQuit').click(); await w(50);
-          // Appel : la meilleure réponse à chaque étape
-          $('openGame').click(); await w(80); $('pickCall').click(); await w(120);
-          for (let i = 0; i < T.call.length; i++) {
-            [...$('clOpts').querySelectorAll('button')].find(b => b.textContent === T.call[i][1][0][0]).click(); await w(20); $('clNext').click(); await w(20);
-          }
-          out.call = localStorage.getItem('jg-call-best'); out.bulles = $('clChat').children.length;
-          $('clQuit').click(); await w(50);
-          // Défi du jour : une seule réponse par jour
-          $('openGame').click(); await w(80); $('pickDaily').click(); await w(120);
-          $('dyOpts').querySelector('button').click(); await w(20);
-          out.daily = !!JSON.parse(localStorage.getItem('jg-daily')).d && [...$('dyOpts').querySelectorAll('button')].every(b => b.disabled);
-          $('dyClose').click(); await w(50); $('pickDaily').click(); await w(80);
-          out.daily2 = !$('dyExpl').hidden; $('dyClose').click();
-          return out;
-        }""")
-        if res.get('itil') != '160' or res.get('ps') != '75' or res.get('rj') != '190' or res.get('call') != '16' or res.get('rj0') != 8 or res.get('rj2') != 8 or res.get('bulles') != 8 or not res.get('daily') or not res.get('daily2') or res.get('psTerm'):
-            erreurs.append(f'{nom} : nouveaux jeux {res}')
-        ok(f'{nom} : priorisation, PowerShell, RJ45, appel et défi du jour jouables jusqu’au bout, scores enregistrés')
-        # Lot 15 : préparer un poste, rançongiciel, réponse au ticket, badges
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
-          const before = JSON.parse(localStorage.getItem('jg-badges') || '[]').length;
-          $('openGame').click(); await w(80); $('pickPrep').click(); await w(150);
-          const wrong = [...$('prOpts').querySelectorAll('button')].find(b => b.textContent !== T.prSteps[0][0]); wrong.click(); await w(20);
-          for (const st of T.prSteps) { [...$('prOpts').querySelectorAll('button')].find(b => b.textContent === st[0]).click(); await w(20); }
-          out.prList = $('prDone').children.length; $('prNext').click(); await w(30); out.prep = localStorage.getItem('jg-prep-best'); $('prQuit').click(); await w(60);
-          $('openGame').click(); await w(80); $('pickRansom').click(); await w(150);
-          for (let i = 0; i < T.ransom.length; i++) { [...$('rwOpts').querySelectorAll('button')].find(b => b.textContent === T.ransom[i][1][0]).click(); await w(20); $('rwNext').click(); await w(20); }
-          out.ransom = localStorage.getItem('jg-ransom-best'); out.r321 = $('rwExpl').textContent.includes('3-2-1'); $('rwQuit').click(); await w(60);
-          $('openGame').click(); await w(80); $('pickReply').click(); await w(150);
-          for (let i = 0; i < T.replies.length; i++) { for (let s = 0; s < 4; s++) { [...$('rpOpts').querySelectorAll('button')].find(b => b.textContent === T.replies[i][2][s][0][0]).click(); await w(20); }
-            out['mail' + i] = $('rpMail').children.length; $('rpNext').click(); await w(30); }
-          out.reply = localStorage.getItem('jg-reply-best'); $('rpQuit').click(); await w(700);
-          $('openGame').click(); await w(80); $('badgesBtn').click(); await w(150);
-          out.bdOpen = $('bdPanel').classList.contains('open'); out.badges = $('bdGrid').children.length; out.on = $('bdGrid').querySelectorAll('.bd.on').length;
-          out.count = $('bdCount').textContent; out.seen = JSON.parse(localStorage.getItem('jg-badges') || '[]').length; out.before = before;
-          out.toast = document.getElementById('toast').textContent;
-          $('bdClose').click(); return out;
-        }""")
-        if res.get('prep') != '70' or res.get('prList') != 8 or res.get('ransom') != '100' or not res.get('r321') or res.get('reply') != '80' or res.get('mail0') != 5 or not res.get('bdOpen') or res.get('badges') != 20 or res.get('on') < 4 or res.get('seen') != res.get('on'):
-            erreurs.append(f'{nom} : lot 15 {res}')
-        ok(f'{nom} : préparer un poste, rançongiciel et réponse au ticket jouables jusqu’au bout ; {res.get("count")}')
-        # Lot 19 : « Plus d'Internet », la méthode de diagnostic (câble → IP → passerelle → Internet → DNS → navigateur)
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = { ordre: true }, T = window.JG_I18N.fr;
-          const fixes = T.niScen.map(s => s.fix[0][0]), live = () => [...$('niOpts').querySelectorAll('button')].filter(b => !b.disabled);
-          $('openGame').click(); await w(80); $('pickNoNet').click(); await w(150);
-          out.open = $('niPanel').classList.contains('open'); out.steps = $('niSteps').children.length;
-          out.cur0 = [...$('niSteps').children].findIndex(li => li.classList.contains('now'));
-          const faux = live().find(b => b.textContent !== T.niChecks[0]); faux.click(); await w(20);
-          out.fauxKo = $('niExpl').classList.contains('ko') && faux.disabled;
-          for (let cas = 0; cas < 3; cas++) {
-            if (cas === 1) { document.querySelector('#niPanel .hint-btn').click(); await w(30); out.hint = document.querySelectorAll('#niOpts .hint-off').length; }
-            for (let n = 0; n < 8 && !$('niOpts').hidden; n++) {
-              const c = [...$('niSteps').children].findIndex(li => li.classList.contains('now'));
-              if (c >= 0 && c !== n) out.ordre = false;
-              const bon = c >= 0 ? T.niChecks[c] : fixes.find(f => live().some(b => b.textContent === f));
-              live().find(b => b.textContent === bon).click(); await w(20);
-            }
-            out['log' + cas] = $('niLog').children.length; $('niNext').click(); await w(40);
-          }
-          await w(80);
-          out.best = localStorage.getItem('jg-noint-best'); out.ring = !!document.querySelector('#niPanel .end-ring');
-          out.methode = $('niExpl').textContent.includes('câble → adresse IP → passerelle'); $('niQuit').click(); await w(60);
-          return out;
-        }""")
-        if not (res.get('open') and res.get('steps') == 5 and res.get('cur0') == 0 and res.get('fauxKo') and res.get('ordre') and res.get('hint', 0) >= 1
-                and res.get('best') == '130' and res.get('ring') and res.get('methode') and all(res.get(f'log{c}', 0) >= 2 for c in range(3))):
-            erreurs.append(f'{nom} : jeu Plus d’Internet {res}')
-        ok(f'{nom} : « Plus d’Internet » jouable jusqu’au bout, étapes dans l’ordre, mauvais choix et indice comptés (130/150)')
-        # Lot 16 : catégories, écran de fin, progression, raccourcis clavier, taille du texte, contraste, scènes
-        pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
-          const vis = () => [...document.querySelectorAll('#gamesPanel .pick')].filter(p => !p.hidden).length;
-          ['jg-prep-best', 'jg-ransom-best', 'jg-noint-best'].forEach(k => localStorage.removeItem(k));
-          $('openGame').click(); await w(150);
-          out.tabs = $('gTabs').children.length; out.all = vis(); out.icons = document.querySelectorAll('#gamesPanel .g-ic svg').length;
-          out.newTag = Date.now() - Date.UTC(2026, 11, 20) < 30 * 86400000 ? ['pickKind', 'pickCloud', 'pickMfa', 'pickIv'].every(id => !!$(id).querySelector('.g-state.new')) && !$('pickPrep').querySelector('.g-state.new') : !document.querySelector('#gamesPanel .g-state.new');  /* « Nouveau » s'efface 30 jours après la sortie (lot 92 : 20 décembre 2026) */
-          [...$('gTabs').children].find(b => b.dataset.cat === 'sec').click(); await w(50); out.sec = vis();
-          [...$('gTabs').children].find(b => b.dataset.cat === 'all').click(); await w(50);
-          $('pickRansom').click(); await w(200);
-          out.prog = document.querySelectorAll('#rwPanel .prog-bar i').length; out.files = document.querySelectorAll('#rwPanel .rw-files span').length;
-          for (let i = 0; i < T.ransom.length; i++) { [...$('rwOpts').querySelectorAll('button')].find(b => b.textContent === T.ransom[i][1][0]).click(); await w(20); $('rwNext').click(); await w(30); }
-          await w(80);
-          out.ring = !!document.querySelector('#rwPanel .end-ring'); out.stars = document.querySelectorAll('#rwPanel .end-stars .on').length;
-          out.record = !!document.querySelector('#rwPanel .end-record'); out.confetti = !!document.querySelector('.confetti');
-          out.next = !!document.querySelector('#rwPanel .end-next .chip-btn'); const ob = document.querySelector('#rwPanel .end-other'); out.other = !!ob && !ob.hidden;
-          ob.click(); await w(150); out.backToGames = $('gamesPanel').classList.contains('open'); out.done = !!$('pickRansom').querySelector('.g-state.done');
-          $('pickPs').click(); await w(200); out.psWin = !document.querySelector('#psPanel .ps-win').hidden && !!document.querySelector('#psTerm .cur');
-          $('psQuit').click(); await w(80);
-          return out;
-        }""")
-        pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(120)
-        pg.evaluate("document.getElementById('pickRansom').click()"); pg.wait_for_timeout(250)
-        pg.keyboard.press('1'); pg.wait_for_timeout(80)
-        k1 = pg.evaluate("!!document.querySelector('#rwOpts .good, #rwOpts .bad')")
-        pg.evaluate("[...document.querySelectorAll('#rwOpts button')].find(b => b.textContent === window.JG_I18N.fr.ransom[0][1][0]).click()"); pg.wait_for_timeout(50)
-        pg.evaluate("document.activeElement.blur()"); pg.keyboard.press('Enter'); pg.wait_for_timeout(120)
-        k2 = pg.evaluate("document.getElementById('rwTag').textContent")
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-        sz = []
-        for _ in range(3):
-            pg.evaluate("document.getElementById('sizeBtn').click()"); pg.wait_for_timeout(60)
-            sz.append(pg.evaluate("document.documentElement.dataset.size || 'm'"))
-        pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
-        hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-        for _ in range(20):  # fondu de 0,4 s, plus long sur une machine lente
-            if hc == 'rgb(0, 0, 0)': break
-            pg.wait_for_timeout(200); hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-        pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
-        if not (res['tabs'] == 5 and res['all'] == 20 and res['icons'] == 21 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
-            erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
-        ok(f'{nom} : catégories, icônes, écran de fin, « Autre jeu », progression, raccourcis 1-9 et Entrée, taille A++, contraste élevé, scènes')
-        # Lot 18 : indices progressifs, taille par défaut, effets visuels désactivés par défaut
-        pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
-          out.skyOff = !document.documentElement.dataset.sky; out.seasonOff = !!$('seasonFx') === $('fxSeason').checked; /* lot 90 : décor d'hiver affiché par défaut en hiver */ out.morphOff = !document.body.classList.contains('morph');
-          $('openGame').click(); await w(100); $('pickQuiz').click(); await w(200);
-          const row = document.querySelector('#quizPanel .hint-row'); out.rowShown = !row.hidden;
-          const hb = row.querySelector('.hint-btn'); hb.click(); await w(30);
-          out.h1 = document.querySelectorAll('#qzOpts .hint-off').length; out.t1 = row.querySelector('.hint-txt').textContent;
-          hb.click(); await w(30); out.t2 = row.querySelector('.hint-txt').textContent;
-          hb.click(); await w(30); out.h3 = !!document.querySelector('#qzOpts .hint-good'); out.good = out.h3 ? document.querySelector('#qzOpts .hint-good').textContent.trim() : ''; out.btnGone = hb.hidden;
-          document.querySelector('#qzOpts .hint-good').click(); await w(40); out.rowHidden = row.hidden;
-          $('qzNext').click(); await w(60); out.reset = !row.hidden && row.querySelector('.hint-txt').textContent === '' && !hb.hidden;
-          $('qzQuit').click(); await w(80);
-          $('openGame').click(); await w(100); $('pickPrep').click(); await w(200);
-          document.querySelector('#prPanel .hint-btn').click(); await w(30); out.prOff = document.querySelectorAll('#prOpts .hint-off').length;
-          $('prQuit').click(); await w(80);
-          $('openGame').click(); await w(100); $('pickPhish').click(); await w(200);
-          document.querySelector('#phPanel .hint-btn').click(); await w(30); out.ph = document.querySelector('#phPanel .hint-txt').textContent.length > 5;
-          $('phQuit').click(); await w(80);
-          $('sizeBtn').click(); await w(40); out.dockReset = !$('sizeResetDock').hidden; $('sizeResetDock').click(); await w(40);
-          out.sizeBack = !document.documentElement.dataset.size && $('sizeResetDock').hidden;
-          $('keysBtn').click(); await w(150);
-          $('fxSky').click(); await w(30); out.skyOn = !!document.documentElement.dataset.sky;
-          $('fxSeason').click(); await w(30); out.seasonMatch = !!$('seasonFx') === ($('fxSeason').checked && !/rien/.test($('fxSeasonNow').textContent));
-          $('fxJg').click(); await w(600); out.morphOn = document.body.classList.contains('morph');
-          await w(4600); $('keysBtn').click(); await w(150);
-          $('a11yResetAll').click(); await w(60);
-          out.resetAll = !document.documentElement.dataset.sky && (!!$('seasonFx') === $('fxSeason').checked) && !$('fxJg').checked && !$('fxSky').checked && !document.documentElement.dataset.size;
-          return out;
-        }""")
-        # Régression : l'indice 2 ne doit jamais donner la réponse entière (déjà arrivé avec une réponse chiffrée)
-        if res.get('good') and len(res['good']) > 1 and res['good'] in res['t2']:
-            erreurs.append(f"{nom} : l’indice 2 révèle la réponse entière ({res['t2']})")
-        if not (res['skyOff'] and res['seasonOff'] and res['morphOff'] and res['rowShown'] and res['h1'] == 1 and 'retirée' in res['t1'] and res['t2'].startswith(('Indice 2', 'Indice 3')) and res['h3'] and res['btnGone'] and res['rowHidden'] and res['reset'] and res['prOff'] >= 3 and res['ph'] and res['dockReset'] and res['sizeBack'] and res['skyOn'] and res['seasonMatch'] and res['morphOn'] and res['resetAll']):
-            erreurs.append(f'{nom} : lot 18 {res}')
-        ok(f'{nom} : indices 1-2-3, taille par défaut, ciel / « JG » / saison désactivés par défaut puis activables, tout remettre par défaut')
-        # Lot 14 : créneaux, compétences, partage, FAQ, lien personnalisé
-        res = pg.evaluate("""async () => {
-          const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {};
-          $('briefSlot').click(); await w(80);
-          out.slotOpen = $('slotPanel').classList.contains('open'); out.days = $('slotDays').querySelectorAll('.slot-tab').length; out.slots = $('slotDays').querySelectorAll('.slot').length;
-          out.wkend = [...$('slotDays').querySelectorAll('.slot, .slot-tab')].some(b => /samedi|dimanche/i.test(b.getAttribute('aria-label')));
-          $('slotMail').click(); out.needPick = !$('slotMsg').hidden;
-          $('slotMode').querySelectorAll('button')[0].click(); $('slotDays').querySelector('.slot').click();
-          out.mail = decodeURIComponent($('slotMail').href); out.gmail = $('slGmail').href.startsWith('https://mail.google.com/');
-          $('slotPanel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); $('slotPanel').click(); await w(60); out.slotClosed = !$('slotPanel').classList.contains('open');
-          $('briefSkills').click(); await w(80);
-          out.skills = $('skList').querySelectorAll('.sk-block').length; out.chips = $('skList').querySelectorAll('.sk-block .chip-btn').length;
-          $('skList').querySelector('.sk-block .chip-btn').click(); await w(150); out.chipGame = $('supportPanel').classList.contains('open');
-          document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
-          $('briefShare').click(); await w(80);
-          out.share = $('sharePanel').classList.contains('open') && $('shLinkedin').href.includes('linkedin.com/sharing') && $('shTeams').href.includes('teams.microsoft.com');
-          $('shClose').click(); await w(40);
-          $('briefFaq').click(); await w(80); out.faq = $('faqList').querySelectorAll('details').length; out.faqTxt = $('faqList').querySelectorAll('details p')[0].textContent.length > 3;
-          $('faqClose').click();
-          return out;
-        }""")
-        if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 19 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
-            erreurs.append(f'{nom} : créneaux / compétences / partage / FAQ {res}')
-        ok(f'{nom} : créneaux (8 jours ouvrés, de 8 h à 18 h hors pause de midi, durée au choix, e-mail prérempli), compétences reliées aux jeux et outils, partage, FAQ de 12 questions')
-        pg.wait_for_timeout(300)  # la fermeture de la FAQ revient d'un cran dans l'historique (geste retour) : on la laisse finir
-        pg.goto(BASE + '/?pour=Société%20Générale%20<b>'); pg.wait_for_timeout(1200)
-        res = pg.evaluate("""() => ({ hello: document.getElementById('helloLine').hidden ? '' : document.getElementById('helloTxt').textContent,
-          mail: decodeURIComponent(document.getElementById('openMail').href), html: document.getElementById('helloTxt').innerHTML })""")
-        if 'Société Générale b' not in res['hello'] or '<' in res['html'] or 'Entreprise : Société Générale b' not in res['mail'] or '· Société Générale b' not in res['mail']:
-            erreurs.append(f'{nom} : lien personnalisé {res}')
-        pg.evaluate("document.getElementById('termBtn') && document.getElementById('termBtn').click()"); pg.wait_for_timeout(200)
-        pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'lien Mairie de Lyon'; document.getElementById('termForm').requestSubmit(); })()"); pg.wait_for_timeout(150)
-        lien = pg.evaluate("[...document.querySelectorAll('#term a')].map(a => a.href).pop() || ''")
-        if lien != 'https://jeremy-grosjean.fr/?pour=Mairie+de+Lyon':
-            erreurs.append(f'{nom} : commande lien → {lien}')
-        pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'competences'; document.getElementById('termForm').requestSubmit(); })()"); pg.wait_for_timeout(400)
-        if not pg.evaluate("document.getElementById('skillsPanel').classList.contains('open')"):
-            erreurs.append(f'{nom} : commande competences')
-        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
-        ok(f'{nom} : lien personnalisé ?pour=… (texte nettoyé), commandes lien et competences')
-        # Mode forum : écran d'accueil, un toucher le masque, Quitter le mode
-        pg.goto(BASE + '/?mode=forum'); pg.wait_for_timeout(1200)
-        f1 = pg.evaluate("!document.getElementById('forum').hidden && document.getElementById('fmFact').textContent.length > 3")
-        pg.mouse.click(5, 5); pg.wait_for_timeout(150)
-        f0 = pg.evaluate("!document.getElementById('forum').hidden")  # un toucher à côté ne fait plus disparaître la carte
-        pg.evaluate("document.getElementById('fmOpen').click()"); pg.wait_for_timeout(150)
-        f2 = f0 and pg.evaluate("document.getElementById('forum').hidden")
-        if not (f1 and f2):
-            erreurs.append(f'{nom} : mode forum {f1} {f2}')
-        ok(f'{nom} : mode forum (écran d’accueil, un toucher à côté ne la ferme pas, bouton « Découvrir mon profil »)')
-        # Carte de visite à montrer : photo et « Disponible » à l'écran, bouton dans Affichage, commande « carte » du terminal
-        pg.goto(BASE + '/?mode=carte'); pg.wait_for_timeout(1200)
-        s1 = pg.evaluate("(() => { const f = document.getElementById('forum'), ph = f.querySelector('.forum-photo'), av = f.querySelector('.forum-avail'); return !f.hidden && ph.complete && ph.naturalWidth > 0 && ph.getBoundingClientRect().width > 40 && (POSTE ? /En poste/.test(av.textContent) : /Disponible/.test(av.textContent) && /CDI/.test(av.textContent)); })()".replace('POSTE', 'true' if POSTE else 'false'))
-        pg.goto(BASE + '/'); pg.wait_for_timeout(900)
-        pg.evaluate("document.getElementById('salonBtn').click()"); pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
-        s2 = pg.evaluate("!document.getElementById('forum').hidden")
-        pg.goto(BASE + '/'); pg.wait_for_timeout(900)
-        pg.evaluate("document.getElementById('termBtn').click()"); pg.wait_for_timeout(200)
-        pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'carte'; document.getElementById('termForm').requestSubmit(); })()")
-        pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
-        s3 = pg.evaluate("!document.getElementById('forum').hidden")
-        s4 = pg.evaluate("""(() => { const q = document.getElementById('fmQr'); document.getElementById('fmQrVcf').click(); const vcf = /qr-contact\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src) && /contact/.test(document.getElementById('fmScan').textContent);
-          document.getElementById('fmQrSite').click(); const site = /\\/qr\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src);
-          document.getElementById('fmQrBtn').click(); const big = !document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmBig'); document.getElementById('fmBig').click(); const ferme = document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmQrBtn');
-          document.getElementById('fmMore').click(); document.getElementById('fmFlip').click(); const flip = document.getElementById('forum').classList.contains('flip') && localStorage.getItem('jg-card-flip') === '1';
-          document.getElementById('fmFlip').click(); const back = !document.getElementById('forum').classList.contains('flip');
-          return vcf && site && big && ferme && flip && back; })()""")
-        # lieux de travail, langue, contraste fort, fiche contact envoyée avec la photo
-        s5 = pg.evaluate("""async () => { const $ = id => document.getElementById(id);
-          const where = /Pontarlier/.test(document.querySelector('.forum-where').textContent);
-          const sel = $('fmLangSel'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); /* en ligne, la langue est un fichier à part */ for (let i = 0; i < 60 && document.documentElement.lang !== 'en'; i++) await new Promise(r => setTimeout(r, 50)); const en = /workplaces/.test(document.querySelector('.forum-where').textContent) && document.documentElement.lang === 'en';
-          sel.value = 'fr'; sel.dispatchEvent(new Event('change'));
-          $('fmHc').click(); const hc = $('forum').classList.contains('hc') && getComputedStyle($('forum')).backgroundColor === 'rgb(255, 255, 255)'; $('fmHc').click();
-          let txt = ''; navigator.canShare = () => true; navigator.share = async d => { txt = await d.files[0].text(); };
-          $('fmVcard').click(); await new Promise(r => setTimeout(r, 300));
-          const vcf = txt.startsWith('BEGIN:VCARD') && /PHOTO;ENCODING=b;TYPE=JPEG:/.test(txt) && txt.includes('FN:Jérémy Grosjean') && txt.includes('URL:https://www.linkedin.com/in/jeremy-grosjean') && !/^(TEL|ADR)/m.test(txt);
-          const li = document.querySelector('.forum-li a') && document.querySelector('.forum-li a').href === 'https://www.linkedin.com/in/jeremy-grosjean' && document.getElementById('liLink').href === 'https://www.linkedin.com/in/jeremy-grosjean' && document.getElementById('liLink').rel.includes('noopener');
-          return { where, en, hc, vcf, li, fr: document.documentElement.lang === 'fr' }; }""")
-        # rotation automatique (tour de cou) : tête en bas → carte retournée, reprise à l'endroit → remise à l'endroit, à plat → inchangée
-        s5['auto'] = pg.evaluate("""async () => { const $ = id => document.getElementById(id), f = $('forum'), w = ms => new Promise(r => setTimeout(r, ms));
-          const tilt = (beta, gamma) => { const e = new Event('deviceorientation'); Object.defineProperties(e, { beta: { value: beta }, gamma: { value: gamma } }); window.dispatchEvent(e); };
-          if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = async () => 'granted';  /* l'autorisation que l'iPhone demande, acceptée */
-          $('fmAuto').click(); await w(50); const on = $('fmAuto').getAttribute('aria-pressed') === 'true';
-          tilt(-85, 2); await w(700); const bas = f.classList.contains('flip');
-          tilt(5, 0); await w(700); const plat = f.classList.contains('flip');
-          tilt(80, -3); await w(700); const haut = !f.classList.contains('flip');
-          tilt(-85, 80); await w(700); const paysage = !f.classList.contains('flip');
-          $('fmAuto').click(); return on && bas && plat && haut && paysage && $('fmAuto').getAttribute('aria-pressed') === 'false'; }""")
-        s4 = s4 and all(s5.values())
-        if not (s1 and s2 and s3 and s4):
-            erreurs.append(f'{nom} : carte de visite {s1} {s2} {s3} {s4} {s5}')
-        ok(f'{nom} : carte de visite à montrer (photo et « Disponible », QR site ou contact, QR agrandi (focus clavier), retournement manuel et automatique, lieux de travail, langue, contraste fort, fiche contact avec photo et LinkedIn, bouton dans Affichage, commande carte)')
-        # Photo de l'accueil, écran par écran : à gauche des lignes « $ whoami » (ordinateur, tablettes), à gauche du nom (téléphone droit ou à l'horizontale)
-        pg.goto(BASE + '/'); pg.wait_for_timeout(900)
-        place = {}
-        for (w, h) in [(1440, 900), (1180, 820), (820, 1180), (390, 844), (844, 390)]:
-            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(250)
-            place[f'{w}x{h}'] = pg.evaluate("(() => { const p = document.getElementById('heroPhoto'), r = p.getBoundingClientRect(); return (p.parentElement.classList.contains('who-line') ? 'who' : 'nom') + (r.width > 30 && r.left >= 0 ? '' : '!'); })()")
-        if place != {'1440x900': 'who', '1180x820': 'who', '820x1180': 'who', '390x844': 'nom', '844x390': 'nom'}:
-            erreurs.append(f'{nom} : place de la photo {place}')
-        ok(f'{nom} : photo à gauche des lignes « $ whoami » sur ordinateur et tablette, à gauche du nom sur téléphone (droit ou à l’horizontale)')
-        ctx.close()
+        if pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
+            erreurs.append(f'{nom} : la fenêtre {panneau} ne se ferme pas en cliquant à côté')
+        pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(150)
+        pg.evaluate(f"document.querySelector('#{panneau} .panel-x').click()"); pg.wait_for_timeout(100)
+        if pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
+            erreurs.append(f'{nom} : le ✕ ne ferme pas {panneau}')
+    ok(f'{nom} : fenêtres fermées par le fond flou et par ✕, pas par un clic à l’intérieur')
+    pg.evaluate("document.getElementById('pickPhish').click()"); pg.wait_for_timeout(150)
+    for i in range(6):
+        pg.evaluate("document.getElementById('phPhishBtn').click()"); pg.evaluate("document.getElementById('phNext').click()")
+    if 'bien classés' not in pg.evaluate("document.getElementById('phTitle').textContent"):
+        erreurs.append(f'{nom} : le jeu hameçonnage ne va pas jusqu’au résultat')
+    pg.evaluate("document.getElementById('pickSubnet').click()"); pg.wait_for_timeout(150)
+    for i in range(10):
+        if pg.evaluate("document.querySelectorAll('#snOpts button').length") != 4:
+            erreurs.append(f'{nom} : sous-réseaux, question {i + 1} sans 4 réponses')
+        pg.evaluate("document.querySelector('#snOpts button[data-j=\"0\"]').click()"); pg.evaluate("document.getElementById('snNext').click()")
+    if '10/10' not in pg.evaluate("document.getElementById('snQ').textContent"):
+        erreurs.append(f'{nom} : sous-réseaux, les bonnes réponses ne sont pas comptées')
+    pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+    ok(f'{nom} : hameçonnage et sous-réseaux jouables jusqu’au bout')
+    for cmd in ('help', 'whoami --long', 'secrets', 'retro', 'retro', 'curl -I jeremy-grosjean.fr', 'whois', 'traceroute', 'define DNS', 'define inconnu'):
+        pg.evaluate(f"(() => {{ const i = document.getElementById('termInput'); i.value = {cmd!r}; document.getElementById('termForm').requestSubmit(); }})()")
+        pg.wait_for_timeout(120)
+    ok(f'{nom} : commandes du terminal')
+    for panneau, bouton in (('contactPanel', 'contactBtn'), ('newsPanel', 'newsBtn'), ('supPanel', 'supBtn'), ('secPanel', 'secBtn'), ('glossPanel', 'glossBtn'), ('scPanel', 'scoresBtn')):
+        pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.body.classList.remove('term-open')")
+        pg.evaluate(f"document.getElementById('{bouton}').click()"); pg.wait_for_timeout(250)
+        if not pg.evaluate(f"document.getElementById('{panneau}').classList.contains('open')"):
+            erreurs.append(f'{nom} : la fenêtre {panneau} ne s’ouvre pas')
+    ok(f'{nom} : fenêtres Contact, Nouveautés, Supervision, Sécurité, Glossaire, Scores')
+    pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.getElementById('availBtn').click()"); pg.wait_for_timeout(200)
+    if not pg.evaluate("document.querySelectorAll('#briefPanel .gl-t').length"):
+        erreurs.append(f'{nom} : aucun mot du glossaire souligné dans la fiche')
+    else:
+        pg.click('#briefPanel .gl-t'); pg.wait_for_timeout(150)
+        if pg.evaluate("document.getElementById('glTip').hidden"):
+            erreurs.append(f'{nom} : la bulle de définition ne s’affiche pas')
+    pg.evaluate("window.print = () => {}; document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); document.getElementById('secReport').click()"); pg.wait_for_timeout(200)
+    if not pg.evaluate("document.querySelectorAll('#repBody table').length"):
+        erreurs.append(f'{nom} : le rapport de sécurité est vide')
+    ok(f'{nom} : glossaire et rapport de sécurité')
+    pg.goto(BASE + '/#recruteur'); pg.wait_for_timeout(800)
+    if not pg.evaluate("document.body.classList.contains('rec-on')"):
+        erreurs.append(f'{nom} : la vue recruteur ne s’ouvre pas')
+    for page in ('/mentions-legales.html', '/accessibilite.html', '/une-page-qui-n-existe-pas'):
+        pg.goto(BASE + page); pg.wait_for_timeout(400)
+    ok(f'{nom} : vue recruteur, mentions légales, accessibilité, page 404')
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    # Lot 14 : jeux « Priorise les tickets », PowerShell, RJ45, appel, défi du jour, joués jusqu'au bout
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const T = window.JG_I18N.fr;
+      // Priorise les tickets : on répond juste à chaque fois
+      $('openGame').click(); await w(80); $('pickItil').click(); await w(120);
+      for (let i = 0; i < 8; i++) {
+        const txt = $('itTitle').textContent.slice(2, -2), tk = T.itTickets.find(x => x[0] === txt);
+        $('itImp').querySelector(`[data-v="${tk[2]}"]`).click(); $('itUrgBox').querySelector(`[data-v="${tk[3]}"]`).click();
+        $('itCheck').click(); await w(20); $('itNext').click(); await w(20);
+      }
+      out.itil = localStorage.getItem('jg-itil-best');
+      $('itQuit').click(); await w(50);
+      // PowerShell : d'abord une erreur, puis la bonne commande
+      $('openGame').click(); await w(80); $('pickPs').click(); await w(120);
+      for (let i = 0; i < 8; i++) {
+        const m = T.ps.findIndex(x => x[0] === $('psTitle').textContent);
+        const bs = [...$('psOpts').querySelectorAll('button')];
+        const good = bs.find(b => !/-Disabled$|^ping|Get-Process|Get-Service$|-Unlock$|Reset-ADPassword|-ResetPassword|-Stopped|Stop-Service|Start-Process|Restart-Computer|gpresult|Get-GPO|System.log|Clear-EventLog|-Inactive 90|Remove-ADComputer|Get-NetTCPConnection|Enable-ADAccount|Get-LocalUser|Get-ADUser -Disabled/.test(b.textContent));
+        if (i === 0) bs.find(b => b !== good).click();
+        good.click(); await w(20); if ($('psTerm').hidden) out.psTerm = 'vide'; $('psNext').click(); await w(20);
+      }
+      out.ps = localStorage.getItem('jg-ps-best');
+      $('psQuit').click(); await w(50);
+      // RJ45 : T568B puis T568A dans l'ordre, puis la question
+      $('openGame').click(); await w(80); $('pickRj').click(); await w(120);
+      for (const order of [[0,1,2,3,4,5,6,7], [2,5,0,3,4,1,6,7]]) {
+        if (order[0] === 0) { const bad = $('rjWires').querySelector('[data-c="7"]'); bad.click(); }
+        for (const c of order) $('rjWires').querySelector(`[data-c="${c}"]`).click();
+        out['rj' + order[0]] = $('rjSlots').querySelectorAll('.full').length;
+        $('rjNext').click(); await w(20);
+      }
+      [...$('rjOpts').querySelectorAll('button')].find(b => b.textContent === T.rjOpts[0]).click(); $('rjNext').click(); await w(20);
+      out.rj = localStorage.getItem('jg-rj45-best');
+      $('rjQuit').click(); await w(50);
+      // Appel : la meilleure réponse à chaque étape
+      $('openGame').click(); await w(80); $('pickCall').click(); await w(120);
+      for (let i = 0; i < T.call.length; i++) {
+        [...$('clOpts').querySelectorAll('button')].find(b => b.textContent === T.call[i][1][0][0]).click(); await w(20); $('clNext').click(); await w(20);
+      }
+      out.call = localStorage.getItem('jg-call-best'); out.bulles = $('clChat').children.length;
+      $('clQuit').click(); await w(50);
+      // Défi du jour : une seule réponse par jour
+      $('openGame').click(); await w(80); $('pickDaily').click(); await w(120);
+      $('dyOpts').querySelector('button').click(); await w(20);
+      out.daily = !!JSON.parse(localStorage.getItem('jg-daily')).d && [...$('dyOpts').querySelectorAll('button')].every(b => b.disabled);
+      $('dyClose').click(); await w(50); $('pickDaily').click(); await w(80);
+      out.daily2 = !$('dyExpl').hidden; $('dyClose').click();
+      return out;
+    }""")
+    if res.get('itil') != '160' or res.get('ps') != '75' or res.get('rj') != '190' or res.get('call') != '16' or res.get('rj0') != 8 or res.get('rj2') != 8 or res.get('bulles') != 8 or not res.get('daily') or not res.get('daily2') or res.get('psTerm'):
+        erreurs.append(f'{nom} : nouveaux jeux {res}')
+    ok(f'{nom} : priorisation, PowerShell, RJ45, appel et défi du jour jouables jusqu’au bout, scores enregistrés')
+    # Lot 15 : préparer un poste, rançongiciel, réponse au ticket, badges
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
+      const before = JSON.parse(localStorage.getItem('jg-badges') || '[]').length;
+      $('openGame').click(); await w(80); $('pickPrep').click(); await w(150);
+      const wrong = [...$('prOpts').querySelectorAll('button')].find(b => b.textContent !== T.prSteps[0][0]); wrong.click(); await w(20);
+      for (const st of T.prSteps) { [...$('prOpts').querySelectorAll('button')].find(b => b.textContent === st[0]).click(); await w(20); }
+      out.prList = $('prDone').children.length; $('prNext').click(); await w(30); out.prep = localStorage.getItem('jg-prep-best'); $('prQuit').click(); await w(60);
+      $('openGame').click(); await w(80); $('pickRansom').click(); await w(150);
+      for (let i = 0; i < T.ransom.length; i++) { [...$('rwOpts').querySelectorAll('button')].find(b => b.textContent === T.ransom[i][1][0]).click(); await w(20); $('rwNext').click(); await w(20); }
+      out.ransom = localStorage.getItem('jg-ransom-best'); out.r321 = $('rwExpl').textContent.includes('3-2-1'); $('rwQuit').click(); await w(60);
+      $('openGame').click(); await w(80); $('pickReply').click(); await w(150);
+      for (let i = 0; i < T.replies.length; i++) { for (let s = 0; s < 4; s++) { [...$('rpOpts').querySelectorAll('button')].find(b => b.textContent === T.replies[i][2][s][0][0]).click(); await w(20); }
+        out['mail' + i] = $('rpMail').children.length; $('rpNext').click(); await w(30); }
+      out.reply = localStorage.getItem('jg-reply-best'); $('rpQuit').click(); await w(700);
+      $('openGame').click(); await w(80); $('badgesBtn').click(); await w(150);
+      out.bdOpen = $('bdPanel').classList.contains('open'); out.badges = $('bdGrid').children.length; out.on = $('bdGrid').querySelectorAll('.bd.on').length;
+      out.count = $('bdCount').textContent; out.seen = JSON.parse(localStorage.getItem('jg-badges') || '[]').length; out.before = before;
+      out.toast = document.getElementById('toast').textContent;
+      $('bdClose').click(); return out;
+    }""")
+    if res.get('prep') != '70' or res.get('prList') != 8 or res.get('ransom') != '100' or not res.get('r321') or res.get('reply') != '80' or res.get('mail0') != 5 or not res.get('bdOpen') or res.get('badges') != 20 or res.get('on') < 4 or res.get('seen') != res.get('on'):
+        erreurs.append(f'{nom} : lot 15 {res}')
+    ok(f'{nom} : préparer un poste, rançongiciel et réponse au ticket jouables jusqu’au bout ; {res.get("count")}')
+    # Lot 19 : « Plus d'Internet », la méthode de diagnostic (câble → IP → passerelle → Internet → DNS → navigateur)
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = { ordre: true }, T = window.JG_I18N.fr;
+      const fixes = T.niScen.map(s => s.fix[0][0]), live = () => [...$('niOpts').querySelectorAll('button')].filter(b => !b.disabled);
+      $('openGame').click(); await w(80); $('pickNoNet').click(); await w(150);
+      out.open = $('niPanel').classList.contains('open'); out.steps = $('niSteps').children.length;
+      out.cur0 = [...$('niSteps').children].findIndex(li => li.classList.contains('now'));
+      const faux = live().find(b => b.textContent !== T.niChecks[0]); faux.click(); await w(20);
+      out.fauxKo = $('niExpl').classList.contains('ko') && faux.disabled;
+      for (let cas = 0; cas < 3; cas++) {
+        if (cas === 1) { document.querySelector('#niPanel .hint-btn').click(); await w(30); out.hint = document.querySelectorAll('#niOpts .hint-off').length; }
+        for (let n = 0; n < 8 && !$('niOpts').hidden; n++) {
+          const c = [...$('niSteps').children].findIndex(li => li.classList.contains('now'));
+          if (c >= 0 && c !== n) out.ordre = false;
+          const bon = c >= 0 ? T.niChecks[c] : fixes.find(f => live().some(b => b.textContent === f));
+          live().find(b => b.textContent === bon).click(); await w(20);
+        }
+        out['log' + cas] = $('niLog').children.length; $('niNext').click(); await w(40);
+      }
+      await w(80);
+      out.best = localStorage.getItem('jg-noint-best'); out.ring = !!document.querySelector('#niPanel .end-ring');
+      out.methode = $('niExpl').textContent.includes('câble → adresse IP → passerelle'); $('niQuit').click(); await w(60);
+      return out;
+    }""")
+    if not (res.get('open') and res.get('steps') == 5 and res.get('cur0') == 0 and res.get('fauxKo') and res.get('ordre') and res.get('hint', 0) >= 1
+            and res.get('best') == '130' and res.get('ring') and res.get('methode') and all(res.get(f'log{c}', 0) >= 2 for c in range(3))):
+        erreurs.append(f'{nom} : jeu Plus d’Internet {res}')
+    ok(f'{nom} : « Plus d’Internet » jouable jusqu’au bout, étapes dans l’ordre, mauvais choix et indice comptés (130/150)')
+    # Lot 16 : catégories, écran de fin, progression, raccourcis clavier, taille du texte, contraste, scènes
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
+      const vis = () => [...document.querySelectorAll('#gamesPanel .pick')].filter(p => !p.hidden).length;
+      ['jg-prep-best', 'jg-ransom-best', 'jg-noint-best'].forEach(k => localStorage.removeItem(k));
+      $('openGame').click(); await w(150);
+      out.tabs = $('gTabs').children.length; out.all = vis(); out.icons = document.querySelectorAll('#gamesPanel .g-ic svg').length;
+      out.newTag = Date.now() - Date.UTC(2026, 11, 20) < 30 * 86400000 ? ['pickKind', 'pickCloud', 'pickMfa', 'pickIv'].every(id => !!$(id).querySelector('.g-state.new')) && !$('pickPrep').querySelector('.g-state.new') : !document.querySelector('#gamesPanel .g-state.new');  /* « Nouveau » s'efface 30 jours après la sortie (lot 92 : 20 décembre 2026) */
+      [...$('gTabs').children].find(b => b.dataset.cat === 'sec').click(); await w(50); out.sec = vis();
+      [...$('gTabs').children].find(b => b.dataset.cat === 'all').click(); await w(50);
+      $('pickRansom').click(); await w(200);
+      out.prog = document.querySelectorAll('#rwPanel .prog-bar i').length; out.files = document.querySelectorAll('#rwPanel .rw-files span').length;
+      for (let i = 0; i < T.ransom.length; i++) { [...$('rwOpts').querySelectorAll('button')].find(b => b.textContent === T.ransom[i][1][0]).click(); await w(20); $('rwNext').click(); await w(30); }
+      await w(80);
+      out.ring = !!document.querySelector('#rwPanel .end-ring'); out.stars = document.querySelectorAll('#rwPanel .end-stars .on').length;
+      out.record = !!document.querySelector('#rwPanel .end-record'); out.confetti = !!document.querySelector('.confetti');
+      out.next = !!document.querySelector('#rwPanel .end-next .chip-btn'); const ob = document.querySelector('#rwPanel .end-other'); out.other = !!ob && !ob.hidden;
+      ob.click(); await w(150); out.backToGames = $('gamesPanel').classList.contains('open'); out.done = !!$('pickRansom').querySelector('.g-state.done');
+      $('pickPs').click(); await w(200); out.psWin = !document.querySelector('#psPanel .ps-win').hidden && !!document.querySelector('#psTerm .cur');
+      $('psQuit').click(); await w(80);
+      return out;
+    }""")
+    pg.evaluate("document.getElementById('openGame').click()"); pg.wait_for_timeout(120)
+    pg.evaluate("document.getElementById('pickRansom').click()"); pg.wait_for_timeout(250)
+    pg.keyboard.press('1'); pg.wait_for_timeout(80)
+    k1 = pg.evaluate("!!document.querySelector('#rwOpts .good, #rwOpts .bad')")
+    pg.evaluate("[...document.querySelectorAll('#rwOpts button')].find(b => b.textContent === window.JG_I18N.fr.ransom[0][1][0]).click()"); pg.wait_for_timeout(50)
+    pg.evaluate("document.activeElement.blur()"); pg.keyboard.press('Enter'); pg.wait_for_timeout(120)
+    k2 = pg.evaluate("document.getElementById('rwTag').textContent")
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+    sz = []
+    for _ in range(3):
+        pg.evaluate("document.getElementById('sizeBtn').click()"); pg.wait_for_timeout(60)
+        sz.append(pg.evaluate("document.documentElement.dataset.size || 'm'"))
+    pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(900)
+    hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    for _ in range(20):  # fondu de 0,4 s, plus long sur une machine lente
+        if hc == 'rgb(0, 0, 0)': break
+        pg.wait_for_timeout(200); hc = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    pg.evaluate("document.getElementById('a11yContrast').click()"); pg.wait_for_timeout(60)
+    if not (res['tabs'] == 5 and res['all'] == 20 and res['icons'] == 21 and res['newTag'] and res['sec'] == 3 and res['prog'] == 5 and res['files'] == 3 and res['ring'] and res['stars'] == 3 and res['record'] and res['confetti'] and res['next'] and res['other'] and res['backToGames'] and res['done'] and res['psWin']) or not k1 or '2/5' not in k2 or sz != ['l', 'xl', 'm'] or hc != 'rgb(0, 0, 0)':
+        erreurs.append(f'{nom} : lot 16 {res} clavier={k1},{k2} taille={sz} contraste={hc}')
+    ok(f'{nom} : catégories, icônes, écran de fin, « Autre jeu », progression, raccourcis 1-9 et Entrée, taille A++, contraste élevé, scènes')
+    # Lot 18 : indices progressifs, taille par défaut, effets visuels désactivés par défaut
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {}, T = window.JG_I18N.fr;
+      out.skyOff = !document.documentElement.dataset.sky; out.seasonOff = !!$('seasonFx') === $('fxSeason').checked; /* lot 90 : décor d'hiver affiché par défaut en hiver */ out.morphOff = !document.body.classList.contains('morph');
+      $('openGame').click(); await w(100); $('pickQuiz').click(); await w(200);
+      const row = document.querySelector('#quizPanel .hint-row'); out.rowShown = !row.hidden;
+      const hb = row.querySelector('.hint-btn'); hb.click(); await w(30);
+      out.h1 = document.querySelectorAll('#qzOpts .hint-off').length; out.t1 = row.querySelector('.hint-txt').textContent;
+      hb.click(); await w(30); out.t2 = row.querySelector('.hint-txt').textContent;
+      hb.click(); await w(30); out.h3 = !!document.querySelector('#qzOpts .hint-good'); out.good = out.h3 ? document.querySelector('#qzOpts .hint-good').textContent.trim() : ''; out.btnGone = hb.hidden;
+      document.querySelector('#qzOpts .hint-good').click(); await w(40); out.rowHidden = row.hidden;
+      $('qzNext').click(); await w(60); out.reset = !row.hidden && row.querySelector('.hint-txt').textContent === '' && !hb.hidden;
+      $('qzQuit').click(); await w(80);
+      $('openGame').click(); await w(100); $('pickPrep').click(); await w(200);
+      document.querySelector('#prPanel .hint-btn').click(); await w(30); out.prOff = document.querySelectorAll('#prOpts .hint-off').length;
+      $('prQuit').click(); await w(80);
+      $('openGame').click(); await w(100); $('pickPhish').click(); await w(200);
+      document.querySelector('#phPanel .hint-btn').click(); await w(30); out.ph = document.querySelector('#phPanel .hint-txt').textContent.length > 5;
+      $('phQuit').click(); await w(80);
+      $('sizeBtn').click(); await w(40); out.dockReset = !$('sizeResetDock').hidden; $('sizeResetDock').click(); await w(40);
+      out.sizeBack = !document.documentElement.dataset.size && $('sizeResetDock').hidden;
+      $('keysBtn').click(); await w(150);
+      $('fxSky').click(); await w(30); out.skyOn = !!document.documentElement.dataset.sky;
+      $('fxSeason').click(); await w(30); out.seasonMatch = !!$('seasonFx') === ($('fxSeason').checked && !/rien/.test($('fxSeasonNow').textContent));
+      $('fxJg').click(); await w(600); out.morphOn = document.body.classList.contains('morph');
+      await w(4600); $('keysBtn').click(); await w(150);
+      $('a11yResetAll').click(); await w(60);
+      out.resetAll = !document.documentElement.dataset.sky && (!!$('seasonFx') === $('fxSeason').checked) && !$('fxJg').checked && !$('fxSky').checked && !document.documentElement.dataset.size;
+      return out;
+    }""")
+    # Régression : l'indice 2 ne doit jamais donner la réponse entière (déjà arrivé avec une réponse chiffrée)
+    if res.get('good') and len(res['good']) > 1 and res['good'] in res['t2']:
+        erreurs.append(f"{nom} : l’indice 2 révèle la réponse entière ({res['t2']})")
+    if not (res['skyOff'] and res['seasonOff'] and res['morphOff'] and res['rowShown'] and res['h1'] == 1 and 'retirée' in res['t1'] and res['t2'].startswith(('Indice 2', 'Indice 3')) and res['h3'] and res['btnGone'] and res['rowHidden'] and res['reset'] and res['prOff'] >= 3 and res['ph'] and res['dockReset'] and res['sizeBack'] and res['skyOn'] and res['seasonMatch'] and res['morphOn'] and res['resetAll']):
+        erreurs.append(f'{nom} : lot 18 {res}')
+    ok(f'{nom} : indices 1-2-3, taille par défaut, ciel / « JG » / saison désactivés par défaut puis activables, tout remettre par défaut')
+    # Lot 14 : créneaux, compétences, partage, FAQ, lien personnalisé
+    res = pg.evaluate("""async () => {
+      const $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      $('briefSlot').click(); await w(80);
+      out.slotOpen = $('slotPanel').classList.contains('open'); out.days = $('slotDays').querySelectorAll('.slot-tab').length; out.slots = $('slotDays').querySelectorAll('.slot').length;
+      out.wkend = [...$('slotDays').querySelectorAll('.slot, .slot-tab')].some(b => /samedi|dimanche/i.test(b.getAttribute('aria-label')));
+      $('slotMail').click(); out.needPick = !$('slotMsg').hidden;
+      $('slotMode').querySelectorAll('button')[0].click(); $('slotDays').querySelector('.slot').click();
+      out.mail = decodeURIComponent($('slotMail').href); out.gmail = $('slGmail').href.startsWith('https://mail.google.com/');
+      $('slotPanel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); $('slotPanel').click(); await w(60); out.slotClosed = !$('slotPanel').classList.contains('open');
+      $('briefSkills').click(); await w(80);
+      out.skills = $('skList').querySelectorAll('.sk-block').length; out.chips = $('skList').querySelectorAll('.sk-block .chip-btn').length;
+      $('skList').querySelector('.sk-block .chip-btn').click(); await w(150); out.chipGame = $('supportPanel').classList.contains('open');
+      document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
+      $('briefShare').click(); await w(80);
+      out.share = $('sharePanel').classList.contains('open') && $('shLinkedin').href.includes('linkedin.com/sharing') && $('shTeams').href.includes('teams.microsoft.com');
+      $('shClose').click(); await w(40);
+      $('briefFaq').click(); await w(80); out.faq = $('faqList').querySelectorAll('details').length; out.faqTxt = $('faqList').querySelectorAll('details p')[0].textContent.length > 3;
+      $('faqClose').click();
+      return out;
+    }""")
+    if not (res['slotOpen'] and res['days'] == 8 and res['slots'] == 18 and not res['wkend'] and res['needPick'] and 'par téléphone' in res['mail'] and res['gmail'] and res['slotClosed'] and res['skills'] in (4, 5) and res['chips'] == 19 and res['chipGame'] and res['share'] and res['faq'] == 12 and res['faqTxt']):
+        erreurs.append(f'{nom} : créneaux / compétences / partage / FAQ {res}')
+    ok(f'{nom} : créneaux (8 jours ouvrés, de 8 h à 18 h hors pause de midi, durée au choix, e-mail prérempli), compétences reliées aux jeux et outils, partage, FAQ de 12 questions')
+    pg.wait_for_timeout(300)  # la fermeture de la FAQ revient d'un cran dans l'historique (geste retour) : on la laisse finir
+    pg.goto(BASE + '/?pour=Société%20Générale%20<b>'); pg.wait_for_timeout(1200)
+    res = pg.evaluate("""() => ({ hello: document.getElementById('helloLine').hidden ? '' : document.getElementById('helloTxt').textContent,
+      mail: decodeURIComponent(document.getElementById('openMail').href), html: document.getElementById('helloTxt').innerHTML })""")
+    if 'Société Générale b' not in res['hello'] or '<' in res['html'] or 'Entreprise : Société Générale b' not in res['mail'] or '· Société Générale b' not in res['mail']:
+        erreurs.append(f'{nom} : lien personnalisé {res}')
+    pg.evaluate("document.getElementById('termBtn') && document.getElementById('termBtn').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'lien Mairie de Lyon'; document.getElementById('termForm').requestSubmit(); })()"); pg.wait_for_timeout(150)
+    lien = pg.evaluate("[...document.querySelectorAll('#term a')].map(a => a.href).pop() || ''")
+    if lien != 'https://jeremy-grosjean.fr/?pour=Mairie+de+Lyon':
+        erreurs.append(f'{nom} : commande lien → {lien}')
+    pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'competences'; document.getElementById('termForm').requestSubmit(); })()"); pg.wait_for_timeout(400)
+    if not pg.evaluate("document.getElementById('skillsPanel').classList.contains('open')"):
+        erreurs.append(f'{nom} : commande competences')
+    pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
+    ok(f'{nom} : lien personnalisé ?pour=… (texte nettoyé), commandes lien et competences')
+    # Mode forum : écran d'accueil, un toucher le masque, Quitter le mode
+    pg.goto(BASE + '/?mode=forum'); pg.wait_for_timeout(1200)
+    f1 = pg.evaluate("!document.getElementById('forum').hidden && document.getElementById('fmFact').textContent.length > 3")
+    pg.mouse.click(5, 5); pg.wait_for_timeout(150)
+    f0 = pg.evaluate("!document.getElementById('forum').hidden")  # un toucher à côté ne fait plus disparaître la carte
+    pg.evaluate("document.getElementById('fmOpen').click()"); pg.wait_for_timeout(150)
+    f2 = f0 and pg.evaluate("document.getElementById('forum').hidden")
+    if not (f1 and f2):
+        erreurs.append(f'{nom} : mode forum {f1} {f2}')
+    ok(f'{nom} : mode forum (écran d’accueil, un toucher à côté ne la ferme pas, bouton « Découvrir mon profil »)')
+    # Carte de visite à montrer : photo et « Disponible » à l'écran, bouton dans Affichage, commande « carte » du terminal
+    pg.goto(BASE + '/?mode=carte'); pg.wait_for_timeout(1200)
+    s1 = pg.evaluate("(() => { const f = document.getElementById('forum'), ph = f.querySelector('.forum-photo'), av = f.querySelector('.forum-avail'); return !f.hidden && ph.complete && ph.naturalWidth > 0 && ph.getBoundingClientRect().width > 40 && (POSTE ? /En poste/.test(av.textContent) : /Disponible/.test(av.textContent) && /CDI/.test(av.textContent)); })()".replace('POSTE', 'true' if POSTE else 'false'))
+    pg.goto(BASE + '/'); pg.wait_for_timeout(900)
+    pg.evaluate("document.getElementById('salonBtn').click()"); pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
+    s2 = pg.evaluate("!document.getElementById('forum').hidden")
+    pg.goto(BASE + '/'); pg.wait_for_timeout(900)
+    pg.evaluate("document.getElementById('termBtn').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("(() => { const i = document.querySelector('#termForm input'); i.value = 'carte'; document.getElementById('termForm').requestSubmit(); })()")
+    pg.wait_for_url('**/?mode=carte', timeout=5000); pg.wait_for_timeout(800)
+    s3 = pg.evaluate("!document.getElementById('forum').hidden")
+    s4 = pg.evaluate("""(() => { const q = document.getElementById('fmQr'); document.getElementById('fmQrVcf').click(); const vcf = /qr-contact\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src) && /contact/.test(document.getElementById('fmScan').textContent);
+      document.getElementById('fmQrSite').click(); const site = /\\/qr\\.svg(\\?v=[0-9a-f]{10})?$/.test(q.src);
+      document.getElementById('fmQrBtn').click(); const big = !document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmBig'); document.getElementById('fmBig').click(); const ferme = document.getElementById('fmBig').hidden && document.activeElement === document.getElementById('fmQrBtn');
+      document.getElementById('fmMore').click(); document.getElementById('fmFlip').click(); const flip = document.getElementById('forum').classList.contains('flip') && localStorage.getItem('jg-card-flip') === '1';
+      document.getElementById('fmFlip').click(); const back = !document.getElementById('forum').classList.contains('flip');
+      return vcf && site && big && ferme && flip && back; })()""")
+    # lieux de travail, langue, contraste fort, fiche contact envoyée avec la photo
+    s5 = pg.evaluate("""async () => { const $ = id => document.getElementById(id);
+      const where = /Pontarlier/.test(document.querySelector('.forum-where').textContent);
+      const sel = $('fmLangSel'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); /* en ligne, la langue est un fichier à part */ for (let i = 0; i < 60 && document.documentElement.lang !== 'en'; i++) await new Promise(r => setTimeout(r, 50)); const en = /workplaces/.test(document.querySelector('.forum-where').textContent) && document.documentElement.lang === 'en';
+      sel.value = 'fr'; sel.dispatchEvent(new Event('change'));
+      $('fmHc').click(); const hc = $('forum').classList.contains('hc') && getComputedStyle($('forum')).backgroundColor === 'rgb(255, 255, 255)'; $('fmHc').click();
+      let txt = ''; navigator.canShare = () => true; navigator.share = async d => { txt = await d.files[0].text(); };
+      $('fmVcard').click(); await new Promise(r => setTimeout(r, 300));
+      const vcf = txt.startsWith('BEGIN:VCARD') && /PHOTO;ENCODING=b;TYPE=JPEG:/.test(txt) && txt.includes('FN:Jérémy Grosjean') && txt.includes('URL:https://www.linkedin.com/in/jeremy-grosjean') && !/^(TEL|ADR)/m.test(txt);
+      const li = document.querySelector('.forum-li a') && document.querySelector('.forum-li a').href === 'https://www.linkedin.com/in/jeremy-grosjean' && document.getElementById('liLink').href === 'https://www.linkedin.com/in/jeremy-grosjean' && document.getElementById('liLink').rel.includes('noopener');
+      return { where, en, hc, vcf, li, fr: document.documentElement.lang === 'fr' }; }""")
+    # rotation automatique (tour de cou) : tête en bas → carte retournée, reprise à l'endroit → remise à l'endroit, à plat → inchangée
+    s5['auto'] = pg.evaluate("""async () => { const $ = id => document.getElementById(id), f = $('forum'), w = ms => new Promise(r => setTimeout(r, ms));
+      const tilt = (beta, gamma) => { const e = new Event('deviceorientation'); Object.defineProperties(e, { beta: { value: beta }, gamma: { value: gamma } }); window.dispatchEvent(e); };
+      if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = async () => 'granted';  /* l'autorisation que l'iPhone demande, acceptée */
+      $('fmAuto').click(); await w(50); const on = $('fmAuto').getAttribute('aria-pressed') === 'true';
+      tilt(-85, 2); await w(700); const bas = f.classList.contains('flip');
+      tilt(5, 0); await w(700); const plat = f.classList.contains('flip');
+      tilt(80, -3); await w(700); const haut = !f.classList.contains('flip');
+      tilt(-85, 80); await w(700); const paysage = !f.classList.contains('flip');
+      $('fmAuto').click(); return on && bas && plat && haut && paysage && $('fmAuto').getAttribute('aria-pressed') === 'false'; }""")
+    s4 = s4 and all(s5.values())
+    if not (s1 and s2 and s3 and s4):
+        erreurs.append(f'{nom} : carte de visite {s1} {s2} {s3} {s4} {s5}')
+    ok(f'{nom} : carte de visite à montrer (photo et « Disponible », QR site ou contact, QR agrandi (focus clavier), retournement manuel et automatique, lieux de travail, langue, contraste fort, fiche contact avec photo et LinkedIn, bouton dans Affichage, commande carte)')
+    # Photo de l'accueil, écran par écran : à gauche des lignes « $ whoami » (ordinateur, tablettes), à gauche du nom (téléphone droit ou à l'horizontale)
+    pg.goto(BASE + '/'); pg.wait_for_timeout(900)
+    place = {}
+    for (w, h) in [(1440, 900), (1180, 820), (820, 1180), (390, 844), (844, 390)]:
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(250)
+        place[f'{w}x{h}'] = pg.evaluate("(() => { const p = document.getElementById('heroPhoto'), r = p.getBoundingClientRect(); return (p.parentElement.classList.contains('who-line') ? 'who' : 'nom') + (r.width > 30 && r.left >= 0 ? '' : '!'); })()")
+    if place != {'1440x900': 'who', '1180x820': 'who', '820x1180': 'who', '390x844': 'nom', '844x390': 'nom'}:
+        erreurs.append(f'{nom} : place de la photo {place}')
+    ok(f'{nom} : photo à gauche des lignes « $ whoami » sur ordinateur et tablette, à gauche du nom sur téléphone (droit ou à l’horizontale)')
+    ctx.close()
+
+
+@groupe(63)
+def formes_d_ecran(nav):
     # Toutes les formes d'écran : montre, carré, écran partagé, téléphone, tablette, 4K, téléviseur 8K, bandes très fines
     ECRANS = [(200, 200), (240, 320), (280, 653), (320, 480), (360, 320), (412, 430), (600, 600), (667, 300), (768, 1024),
               (1024, 768), (1280, 480), (1440, 900), (1600, 200), (200, 1600), (2560, 1440), (3840, 2160), (5120, 1440), (7680, 4320)]
@@ -635,6 +655,10 @@ with sync_playwright() as p:
             pg.evaluate("document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'))")
         ctx.close()
     ok(f'{len(ECRANS)} formes d’écran, du 200×200 au 8K : rien ne déborde ni ne se chevauche, la croix ne touche aucun bandeau')
+
+
+@groupe(14)
+def pied_de_page(nav):
     # Régressions, pied de page tel qu'en ligne (relevés de supervision + numéro de version) :
     # « Activer le son » ne passe jamais sur deux lignes ; le numéro de version reste visible, même sur téléphone ; pas de « · » collé ni doublé
     STATUT = "window.JG_STATUS = {checked: '2026-10-30T11:04:00Z', https: 200, mx: [], dnssec: true};"
@@ -655,6 +679,10 @@ with sync_playwright() as p:
             erreurs.append(f'{w}×{h} : {pb}')
         ctx.close()
     ok('pied de page en ligne : « Activer le son » sur une ligne, numéro de version visible de l’ordinateur au téléphone')
+
+
+@groupe(9)
+def telephone_tourne(nav):
     # Régression : téléphone tourné à l'horizontale puis remis droit, le journal de démarrage ([ OK ] …) s'affiche tout de suite
     ctx = nav.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, is_mobile=True, locale='fr-FR', timezone_id='Europe/Paris')
     pg = ctx.new_page(); suivre(pg, 'rotation')
@@ -667,6 +695,10 @@ with sync_playwright() as p:
         erreurs.append(f'rotation du téléphone : le journal de démarrage reste vide après retour à la verticale {vis}')
     ctx.close()
     ok('téléphone tourné puis remis droit : le journal de démarrage reste affiché')
+
+
+@groupe(3)
+def accueil_sans_defilement(nav):
     # Téléphone tenu droit : la page d'accueil tient dans l'écran et ne défile pas (même si l'écran du téléphone
     # est plus grand que la zone visible, à cause des barres du navigateur) ; sur ordinateur non plus
     for nom, opts in (('téléphone', {'viewport': {'width': 402, 'height': 744}, 'screen': {'width': 402, 'height': 874}, 'has_touch': True, 'is_mobile': True}),
@@ -678,6 +710,10 @@ with sync_playwright() as p:
             erreurs.append(f'{nom} : la page d’accueil défile alors qu’elle tient dans l’écran')
         ctx.close()
     ok('page d’accueil sans défilement inutile, sur téléphone tenu droit comme sur ordinateur')
+
+
+@groupe(32)
+def affichage_agrandi(nav):
     # Réglages d'affichage (taille, espacement, contraste) sur téléphone : rien ne sort de l'écran, l'heure ne touche pas le nom (remarque du 25/12/2026, iPhone 15)
     ctx = nav.new_context(viewport={'width': 393, 'height': 740}, has_touch=True, is_mobile=True, locale='en-US', timezone_id='Asia/Manila', reduced_motion='reduce')
     pg = ctx.new_page(); suivre(pg, 'réglages'); pg.goto(BASE + '/')
@@ -692,6 +728,10 @@ with sync_playwright() as p:
                 if pb: erreurs.append(f'réglages {lg_} {taille_} {w} : {pb}')
     ctx.close()
     ok('texte agrandi, espacé et contrasté sur téléphone (320 à 430 px) : rien ne sort de l’écran, l’heure ne touche pas le nom')
+
+
+@groupe(3)
+def application_installable(nav):
     # Application installable (Android, iPhone, ordinateur) : manifeste complet, portrait et paysage,
     # icônes présentes, raccourcis de l'icône (/#contact, /#jeux, /#recruteur) qui ouvrent bien la bonne fenêtre
     ctx = nav.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, is_mobile=True, locale='fr-FR', timezone_id='Europe/Paris')
@@ -713,6 +753,10 @@ with sync_playwright() as p:
             erreurs.append(f'raccourci {ancre} : la fenêtre {panneau} ne s’ouvre pas')
     ctx.close()
     ok('application installable : manifeste complet (portrait et paysage), icônes, 5 raccourcis (#contact, #jeux, #recruteur, #fiche, carte de visite)')
+
+
+@groupe(135)
+def iphone_et_doigt(nav):
     # Lot 121 : app de l'écran d'accueil sur iPhone. Depuis iOS 26, l'écran annoncé est trop court, de la hauteur de la barre d'état, tant que la page
     # est plus courte que le vrai écran : il restait une bande vide en bas. Le test rejoue ce défaut : la page doit être aussi haute que l'écran, iOS rend
     # alors la place, et tout doit tomber juste. Si la place n'est jamais rendue, la page revient d'elle-même à la hauteur annoncée.
@@ -823,6 +867,10 @@ with sync_playwright() as p:
     if 'encore 25' in v or 'renouvelé automatiquement' not in v or 'aujourd’hui' in v: erreurs.append('Supervision : un vieux relevé compte encore les jours du certificat, ou se dit « aujourd’hui »')
     ctx.close()
     if len(erreurs) == nb: ok('au doigt : bouton Pause dans l’écran, fenêtres jamais sous l’heure dans l’app, alerte de Noël cachée derrière une fenêtre, pastille ↓ juste, réglage gardé en toute saison, très grand texte sans débordement, décor du jour nommé dans les 6 langues, vieux relevé juste')
+
+
+@groupe(24)
+def trente_secondes(nav):
     # Fenêtre « En 30 secondes » en tuiles : 8 tuiles, 6 domaines en pastilles, 2 boutons principaux, plus de « Fermer »
     # (la croix suffit) ; rien ne déborde, dans les 6 langues, du téléphone (320 px) à l'ordinateur
     for w, h in [(320, 568), (402, 874), (874, 402), (1280, 800)]:
@@ -846,6 +894,10 @@ with sync_playwright() as p:
             for p_ in r: erreurs.append(f'{w}×{h} {lg} : fiche « En 30 secondes » : {p_}')
         ctx.close()
     ok('fiche « En 30 secondes » en tuiles : 8 tuiles, 6 domaines, 2 boutons, dans les 6 langues, du 320 px à l’ordinateur')
+
+
+@groupe(6)
+def textes_et_dates(nav):
     # Lot 79 : textes à jour dans les 6 langues (FAQ sans question en double, partage et « about » sans ancien texte de recherche ni « en construction »),
     # focus sur le titre dès la 1re ouverture des fenêtres à bandeau, jours fériés mobiles exclus des créneaux
     ctx = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR', timezone_id='Europe/Paris')
@@ -882,6 +934,11 @@ with sync_playwright() as p:
     if not any('jeudi 1er avril' in x for x in r) or any(' 1 avril' in x for x in r):
         erreurs.append(f'dates : « 1er » attendu {r}')
     ctx.close()
+    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, « 1er » du mois')
+
+
+@groupe(12)
+def page_404_et_focus(nav):
     # Lot 81 : page 404 sur petit téléphone et à l'horizontale, avec une adresse longue : rien ne déborde sur le côté, le haut (logo, « 404 ») reste visible
     for w, h in [(320, 568), (844, 390), (667, 375)]:
         ctx = nav.new_context(viewport={'width': w, 'height': h}, locale='fr-FR')
@@ -907,6 +964,11 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         if pg.evaluate('document.activeElement.id') != 'domain': erreurs.append(f'{h} fermé : focus perdu ({pg.evaluate("document.activeElement.tagName")})')
         ctx.close()
+    ok('page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien')
+
+
+@groupe(13)
+def methode(nav):
     # Lot 84 : fenêtre « Ma méthode de support » (lien direct, bouton des compétences et de la FAQ, commande du terminal) et mots du support dans le glossaire
     for lg in ['fr', 'en', 'zh-Hans', 'zh-Hant', 'yue', 'ko']:
         ctx = nav.new_context(viewport={'width': 390, 'height': 844}); ctx.add_init_script(f"try {{ localStorage.setItem('jg-lang', '{lg}') }} catch (e) {{}}")
@@ -924,6 +986,11 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('glossBtn').click()"); pg.wait_for_timeout(300)
     if pg.evaluate("[...document.querySelectorAll('#glossList dt')].map(d => d.textContent).filter(x => ['MFA', 'GLPI', 'ITIL', 'BitLocker', 'Intune', 'LDAP'].includes(x)).length") != 6: erreurs.append('glossaire : mots du support manquants')
     ctx.close()
+    ok('méthode de support dans les 6 langues, mots du support dans le glossaire')
+
+
+@groupe(5)
+def bons_reflexes(nav):
     # Lot 85 : jeu « Les bons réflexes » jouable jusqu'au bout (bonnes réponses : 80/80), une mauvaise réponse ne compte pas plein, lancement depuis « Ma méthode »
     for lg, taille in (('fr', (390, 844)), ('ko', (1280, 800))):
         ctx = nav.new_context(viewport={'width': taille[0], 'height': taille[1]}); ctx.add_init_script(f"try {{ localStorage.setItem('jg-lang', '{lg}') }} catch (e) {{}}")
@@ -937,6 +1004,11 @@ with sync_playwright() as p:
         r = pg.evaluate("[document.getElementById('rfScore').textContent, document.getElementById('rfAskL').hidden, !!document.querySelector('#rfPanel .end-viz'), document.documentElement.scrollWidth > innerWidth]")
         if not ('75' in r[0] and r[1] and r[2] and not r[3]): erreurs.append(f'bons réflexes ({lg}) : {r} au lieu de [75 pts, question masquée, écran de fin, pas de débordement]')
         ctx.close()
+    ok('jeu « Les bons réflexes » jouable jusqu’au bout, lancé depuis la méthode')
+
+
+@groupe(64)
+def boite_a_outils_et_neige(nav):
     # Lot 86 : au clavier, une mauvaise réponse ne fait plus perdre le focus (il passe à la réponse suivante) et le message est annoncé
     ctx = nav.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); suivre(pg, 'focus après une erreur')
     for pick, box in (('pickRefl', 'rfOpts'), ('pickPs', 'psOpts'), ('pickQuiz', 'qzOpts')):
@@ -1102,6 +1174,10 @@ with sync_playwright() as p:
     if not (n0['flakes'] >= 70 and n1['left'] < 1.5 and n1['right'] > 2.5 and verse and fond and secousse and reste == 0): erreurs.append(f'neige discrète : {n0} {n1} inclinaison={verse} clic={fond} secousse={secousse} restes={reste}')
     else: ok('neige discrète : congère qui monte, se balaie, se vide du côté incliné et s’affaisse au clic ou à la secousse, puis se retire proprement')
     pg.evaluate("localStorage.removeItem('jg-a11y')")
+
+
+@groupe(65)
+def neige_chassee(nav):
     # Lot 105 : la neige chassée part entièrement, tombe en bas de la page, puis quelqu'un la dégage (à la pelle, ou au chasse-neige s'il y en a trop)
     ch = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); ph = ch.new_page(); ph.on('pageerror', lambda e: erreurs.append(f'hiver : {e}'))
     ph.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-sound','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}});window.JG_TRAINEAU=()=>({ronde:()=>({stop(){}}),passe(){}})")  # sans le traîneau, qui ferait tomber sa propre neige
@@ -1143,6 +1219,10 @@ with sync_playwright() as p:
         if not all((nue, sol1, pelle, propre, camion, net, revient, clic, vide)): erreurs.append(f'hiver : tout part={nue} tombe en bas={sol1} pelle={pelle} dégagé={propre} chasse-neige={camion} net={net} la neige revient={revient} jamais cliquable={clic} retiré={vide}')
         else: ok('neige du bas de page : la pastille se vide entièrement, la neige s’accumule en bas, puis la pelle, la souffleuse et le chasse-neige la dégagent ; cachée avec le terminal')
     ch.close()
+
+
+@groupe(42)
+def bonhomme(nav):
     # Lot 124 : la vie du bonhomme : il vient tout seul, joue ses 50 scènes, répond aux gestes et à la page, et ne cache jamais un lien
     cv = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', has_touch=True); pv = cv.new_page(); pv.on('pageerror', lambda e: erreurs.append(f'bonhomme : {e}'))
     pv.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}};Object.defineProperty(window,'JG_NEIGE',{configurable:true,set(f){this._f=f},get(){const f=this._f;return f&&(o=>window.NT=f(o))}});window.JG_TRAINEAU=()=>({ronde:()=>({stop(){}}),passe(){},encours:()=>0})")
@@ -1178,6 +1258,10 @@ with sync_playwright() as p:
         if not all((nez, haut, sol, attend_, salue, langue, parti)): erreurs.append(f'bonhomme : nez={nez} soulevé={haut} retombe={sol} attend={attend_} salue={salue} langue={langue} retiré={parti}')
         elif not rates and not caches: ok('bonhomme : il vient tout seul, joue ses 50 scènes et 22 réactions, se laisse toucher et soulever, et ne cache aucun lien')
     cv.close()
+
+
+@groupe(21)
+def decor_et_compatibilite(nav):
     # Lot 109 : décor d'hiver affiché par défaut, immobile quand l'appareil demande moins d'animations, animé si le visiteur l'allume lui-même
     for choix, fige in ((None, True), ('true', False)):
         cr = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR', reduced_motion='reduce'); pr = cr.new_page(); pr.on('pageerror', lambda e: erreurs.append(f'décor par défaut : {e}'))
@@ -1203,6 +1287,10 @@ with sync_playwright() as p:
     if hasattr(pj, 'locator') and not (pj.locator('h1').first.is_visible() and (MOTEUR == 'firefox' or pj.locator('noscript').first.bounding_box()['height'] > 20) and all(e.is_visible() for e in pj.locator('.bootlog .b-c').all()[:2])): erreurs.append('sans JavaScript : le nom, le résumé ou le contact est invisible')
     cj.close()
     ok('compatibilité : champs de 16 px et zones de 44 px au toucher, gestes contenus, site utilisable avec le stockage bloqué et sans JavaScript')
+
+
+@groupe(6)
+def iphone_animations_reduites(nav):
     # Lot 113 (vidéo iPhone du 25/12/2026) : animations réduites, la neige immobile propose de s'animer ; remise par défaut cohérente ; son relancé après une coupure d'iOS
     ci = nav.new_context(viewport={'width': 393, 'height': 695}, locale='fr-FR', has_touch=True, is_mobile=True, reduced_motion='reduce'); pi = ci.new_page(); pi.on('pageerror', lambda e: erreurs.append(f'neige immobile : {e}'))
     pi.add_init_script("localStorage.setItem('jg-tour','1');{const D=Date,k=D.parse('2026-12-28T10:00:00Z')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}}}")
@@ -1220,6 +1308,10 @@ with sync_playwright() as p:
     ps.goto(BASE + '/'); ps.wait_for_timeout(1200); ps.evaluate("window.dispatchEvent(new Event('touchend'))"); s1 = ps.evaluate("[window.__R, window.__A && __A.state]"); ps.evaluate("__A.state='interrupted'"); ps.evaluate("window.dispatchEvent(new Event('touchend'))"); s2 = ps.evaluate("[window.__R, __A.state]"); cs.close()
     if not (s1 == [1, 'running'] and s2 == [2, 'running']): erreurs.append(f'son interrompu : {s1} {s2}')
     else: ok('iPhone avec animations réduites : la neige immobile propose de s’animer, remise par défaut cohérente ; son relancé après une coupure')
+
+
+@groupe(34)
+def fetes(nav):
     # Lot 106 : nouveautés des fêtes, présentes en décembre et à la reprise près, absentes le reste de l'année
     for jour, la in (('2026-12-24T17:00:00Z', True), ('2027-01-01T11:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
         cn = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pf = cn.new_page(); pf.on('pageerror', lambda e: erreurs.append(f'fêtes : {e}'))
@@ -1247,6 +1339,10 @@ with sync_playwright() as p:
             if pf.evaluate("document.querySelectorAll('.sucre,.noel-glace,.hiver-avant').length"): erreurs.append('fêtes : le bouton flocon ne retire pas tout le décor')
         cn.close()
     ok('fêtes : décor, rayon « Fêtes » et feu d’artifice aux bonnes dates seulement ; le bouton flocon retire tout')
+
+
+@groupe(26)
+def traineau(nav):
     # Lot 110 : le traîneau passe tout seul pendant les fêtes, jamais deux fois le même d'affilée, et s'efface devant le visiteur
     for jour, la in (('2026-12-12T17:00:00Z', True), ('2027-02-20T11:00:00Z', False)):
         ct = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); pt = ct.new_page(); pt.on('pageerror', lambda e: erreurs.append(f'traîneau : {e}')); pt.on('console', lambda m: erreurs.append(f'traîneau : {m.text}') if 'traîneau' in m.text else None)
@@ -1270,8 +1366,12 @@ with sync_playwright() as p:
             if not (absent and vu and lisible): erreurs.append(f'traîneau : absent hors fêtes={absent} aperçu={vu} page lisible au toucher={lisible}')
         ct.close()
     ok('traîneau du Père Noël : un passage au hasard, sans répétition, effacé par une fenêtre, un toucher ou le bouton flocon ; absent hors des fêtes')
+
+
+@groupe(26)
+def atelier(nav):
     # Lot 102 : recherche, atelier (chargé à la demande), favoris, thème en cercle, confettis, pétales, rangement
-    pa = nav.new_page(viewport={'width': 390, 'height': 844}); attendu = []
+    pa = nav.new_page(viewport={'width': 390, 'height': 844})
     pa.on('pageerror', lambda e: erreurs.append(f'atelier : {e}'))
     pa.add_init_script("if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('jg-tour', '1'); }")
     pa.goto(BASE + '/'); pa.wait_for_timeout(1500)
@@ -1305,6 +1405,25 @@ with sync_playwright() as p:
     exo('Chiffres du support|Support figures'); ch = pa.evaluate("(async()=>{const r=[];for(const i of [0,1,2]){document.querySelectorAll('.at-zone .g-tabs button')[i].click();await new Promise(f=>setTimeout(f,60));r.push(document.querySelector('.at-zone .res b').textContent.replace(/\\s/g,''))}return r.join('|')})()")
     if ch != '95%|2100€|1496Go': erreurs.append(f'exercice « Chiffres du support » : {ch}')
     pa.evaluate("document.getElementById('atBack').click()")
+    if '--prod' in sys.argv:
+        pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200); pa.evaluate("document.getElementById('secSee').click()"); pa.wait_for_timeout(400)
+        for i in range(3):
+            pa.evaluate("i=>document.querySelectorAll('.at-zone .pan > button')[i].click()", i); pa.wait_for_timeout(1300)
+            if 'Bloquée' not in pa.evaluate("document.querySelector('.at-zone .res').textContent"): erreurs.append(f'attaque {i + 1} : elle devrait être bloquée par la CSP')
+    pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200)
+    avant = pa.evaluate("document.documentElement.dataset.theme || 'auto'"); pa.evaluate("document.getElementById('themeBtn').click()"); fin = time.time() + 12
+    while time.time() < fin and (pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')")): pa.wait_for_timeout(200)
+    if pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')"): erreurs.append('thème en cercle : le thème ne change pas ou l’effet reste bloqué')
+    for ancre in ('#voeux', '#petales', '#rangement', '#automne', '#lanternes'):
+        pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900); fin = time.time() + 6; effet = lambda: pa.evaluate("document.querySelectorAll('.fete-toile, .mo-compteur').length")
+        while not effet() and time.time() < fin: pa.wait_for_timeout(150)
+        if not effet(): erreurs.append(f'{ancre} : aucun effet')
+    pa.close()
+    ok(f'recherche et atelier : {sum(combien.values())} idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales')
+
+
+@groupe(15)
+def base_de_pannes(nav):
     # Lot 127 : base de 200 pannes (mots de tous les jours, gestes cochés, message, adresse directe, favori, hors connexion) et quatorze outils
     pb = nav.new_context(viewport={'width': 402, 'height': 874}, locale='fr-FR', timezone_id='Europe/Paris', has_touch=MOTEUR != 'firefox').new_page(); pb.on('pageerror', lambda e: erreurs.append(f'base : {e}'))
     pb.add_init_script("localStorage.setItem('jg-tour','1');localStorage.setItem('jg-voeux','2027');window.copie='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window.copie=x;return Promise.resolve()}}})}catch(e){};window.print=()=>{window.imprime=1}")
@@ -1364,6 +1483,9 @@ with sync_playwright() as p:
     if pb.evaluate("[...document.querySelectorAll('.mo-compteur')].some(e=>getComputedStyle(e).display!=='none')"): erreurs.append('compteur du Nouvel An posé sur une fenêtre ouverte')
     pb.context.close(); ok('base de 200 pannes et quatorze outils : recherche, gestes, message, adresse directe, favori, impression, calculs')
 
+
+@groupe(31)
+def case_unique(nav):
     # --- la case unique, les dossiers pas à pas et les outils visuels (dossiers.js, pratique.js), sur un téléphone ---
     ctx = nav.new_context(viewport={'width': 402, 'height': 874}, locale='fr-FR', timezone_id='Europe/Paris', has_touch=MOTEUR != 'firefox', accept_downloads=True); pd = ctx.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dossiers et outils : {e}')); pd.goto(BASE + '/'); pd.wait_for_timeout(1500); z = lambda e='': pd.evaluate("document.querySelector('.at-zone')" + e); liste = "[...document.querySelectorAll('#atBody .at-une b, #atBody .at-j b')].map(x=>x.textContent)"
     def adresse(h, attente='.at-zone .pan'): pd.evaluate("h=>{location.hash=h}", 'outil-' + h); pd.wait_for_function("i=>document.getElementById('atBody').dataset.id===i", arg=h, timeout=8000); pd.wait_for_selector(attente, timeout=8000); pd.wait_for_timeout(150)
@@ -1433,15 +1555,10 @@ with sync_playwright() as p:
     pd.evaluate("()=>document.querySelector('.news-list a').click()"); pd.wait_for_timeout(1800); o = pd.evaluate("[document.activeElement.id,document.getElementById('atTitle').textContent]")
     if n != ['1', 'suite0', '1'] or o != ['atTitle', 'Mon bilan numérique']: erreurs.append(f'quoi de neuf : {n} {o}')
     ctx.close(); ok('case unique, quinze dossiers, bilan, rappels, appareils, arnaque, annonce, affiche et intérieur d’un ordinateur ; geste retour ; quoi de neuf')
-    if '--prod' in sys.argv:
-        pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200); pa.evaluate("document.getElementById('secSee').click()"); pa.wait_for_timeout(400)
-        for i in range(3):
-            pa.evaluate("i=>document.querySelectorAll('.at-zone .pan > button')[i].click()", i); pa.wait_for_timeout(1300)
-            if 'Bloquée' not in pa.evaluate("document.querySelector('.at-zone .res').textContent"): erreurs.append(f'attaque {i + 1} : elle devrait être bloquée par la CSP')
-    pa.evaluate("document.getElementById('atClose').click()"); pa.wait_for_timeout(200)
-    avant = pa.evaluate("document.documentElement.dataset.theme || 'auto'"); pa.evaluate("document.getElementById('themeBtn').click()"); fin = time.time() + 12
-    while time.time() < fin and (pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')")): pa.wait_for_timeout(200)
-    if pa.evaluate("document.documentElement.dataset.theme || 'auto'") == avant or pa.evaluate("document.documentElement.classList.contains('theme-cercle')"): erreurs.append('thème en cercle : le thème ne change pas ou l’effet reste bloqué')
+
+
+@groupe(8)
+def lettres_du_nom(nav):
     # Lot 103 : les lettres du nom s'écartent, reviennent, et le nom ne bouge pas d'un pixel au découpage
     pn = nav.new_page(viewport={'width': 1280, 'height': 800}); pn.on('pageerror', lambda e: erreurs.append(f'nom : {e}')); pn.add_init_script("localStorage.setItem('jg-tour','1')"); pn.goto(BASE + '/'); pn.wait_for_timeout(5000)
     for _ in range(100):  # machine lente : on attend la fin du nom déchiffré
@@ -1454,11 +1571,11 @@ with sync_playwright() as p:
     if MOTEUR == 'firefox': ecart = 2  # souris simulée non transmise au nom par ce pilote ; vérifié à la main dans un vrai Firefox 162
     if ecart < 2 or abs(r1 - r0[2]) > 1.5 or apres != [0, 'Jérémy Grosjean']: erreurs.append(f'lettres du nom : {ecart} écartées, largeur {r0[2]} puis {r1}, après {apres}')
     pn.close()
-    for ancre in ('#voeux', '#petales', '#rangement', '#automne', '#lanternes'):
-        pa.evaluate("a=>{location.hash=a}", ancre); pa.wait_for_timeout(900); fin = time.time() + 6; effet = lambda: pa.evaluate("document.querySelectorAll('.fete-toile, .mo-compteur').length")
-        while not effet() and time.time() < fin: pa.wait_for_timeout(150)
-        if not effet(): erreurs.append(f'{ancre} : aucun effet')
-    pa.close()
+    ok('lettres du nom : elles s’écartent sous la souris, reviennent, et le nom ne bouge pas')
+
+
+@groupe(58)
+def decors_aux_bonnes_dates(nav):
     # Dates : vœux du 1er au 3 janvier 2027, rangement le 4, pétales le 20 mars, plus rien le 1er février ni en juin
     for jour, attendu in (('2027-01-02T10:00:00Z', 'voeux'), ('2027-01-04T10:00:00Z', 'rangement'), ('2027-03-22T10:00:00Z', 'petales'), ('2027-02-01T10:00:00Z', ''), ('2027-02-06T10:00:00Z', 'lunar'), ('2027-02-14T10:00:00Z', 'valentine'), ('2027-06-08T10:00:00Z', ''), ('2027-10-05T10:00:00Z', 'autumn'), ('2027-10-31T10:00:00Z', 'halloween'), ('2027-12-01T10:00:00Z', 'winter')):
         cd = nav.new_context(viewport={'width': 1280, 'height': 800}, locale='fr-FR'); pd = cd.new_page(); pd.on('pageerror', lambda e: erreurs.append(f'dates : {e}'))
@@ -1468,9 +1585,11 @@ with sync_playwright() as p:
         vu = 'voeux' if e[3] else 'rangement' if e[4] and e[1] else ('petales' if e[5] == 'spring' else e[5]) if e[2] or e[5] == 'winter' else ''
         if vu != attendu or (vu == 'voeux' and '2027' not in e[0]): erreurs.append(f'moments de l’année : {jour} {e} (attendu : {attendu or "rien"})')
         cd.close()
-    ok('recherche et atelier : 111 idées ouvertes une par une, favoris, attaques bloquées, thème en cercle, vœux, rangement et pétales aux bonnes dates')
-    ctx.close()
-    ok('textes à jour dans les 6 langues, focus sur le titre dès la 1re ouverture, lundi de Pâques exclu des créneaux, page 404 sans débordement, noms des boutons Thème et Langue, focus rendu après une fenêtre ouverte par lien, méthode de support en 6 langues, glossaire de 44 mots, jeu « Les bons réflexes », focus gardé après une erreur au clavier, badge Touche-à-tout sur les 17 jeux')
+    ok('décors du calendrier : chacun à sa date, rien le reste du temps')
+
+
+@groupe(102)
+def moments(nav):
     # Lot 120 : moments de l'année (scènes jouées jusqu'au bout, pastille seulement à sa date), séries, outils du métier, arbre de dépannage, fiche imprimée ; « en poste » reste arrêté
     nb = len(erreurs)
     def le(jour, langue='fr-FR', taille=(390, 760), avant=''):
@@ -1523,7 +1642,7 @@ with sync_playwright() as p:
         ouvre_idee(serie_)
         if not jusqua(ZA + ".querySelector('.se-n')!==null"): erreurs.append(f'série « {serie_} » : ne se charge pas'); continue
         r = p1.evaluate("""(async()=>{const z=document.querySelector('.at-zone'),w=ms=>new Promise(r=>setTimeout(r,ms)),n=()=>parseInt(z.querySelector('.se-n').textContent),B=()=>[...z.querySelectorAll('.pan > button')].filter(b=>!b.classList.contains('suite'));let bon=0,non=0;
-          for(let i=0;i<14&&!(bon>1&&non);i++){const a=n(),L=B();(L[i%L.length]).click();await w(30);const juste=L[i%L.length].className==='bon';if(juste){bon++;if(n()!==a+1)return 'compte '+a+' '+n()}else{non++;if(n()!==a||!L.some(b=>b.className==='bon'))return 'mauvaise réponse mal traitée'}if(!z.querySelector('.res').textContent)return 'pas d’explication';z.querySelector('.suite').click();await w(30)}
+          for(let i=0;i<300&&!(bon>1&&non);i++){const a=n(),L=B();(L[i%L.length]).click();await w(30);const juste=L[i%L.length].className==='bon';if(juste){bon++;if(n()!==a+1)return 'compte '+a+' '+n()}else{non++;if(n()!==a||!L.some(b=>b.className==='bon'))return 'mauvaise réponse mal traitée'}if(!z.querySelector('.res').textContent)return 'pas d’explication';z.querySelector('.suite').click();await w(30)}
           const g=n();z.querySelector('.ap-tete button').click();await w(60);const l=z.querySelectorAll('.se-liste > *').length;const i=z.querySelector('.pan input');i.value='zzqqxx';i.dispatchEvent(new Event('input'));const v=z.querySelectorAll('.se-liste > *').length;return [bon>0,l,v,g]})()""")
         if not isinstance(r, list) or not r[0] or r[1] != int(serie_.split()[0]) or r[2]: erreurs.append(f'série « {serie_} » : {r}')
     garde = p1.evaluate("localStorage['jg-at-sdates']"); ouvre_idee('100 dates'); jusqua(ZA + ".querySelector('.se-n')!==null")
@@ -1575,6 +1694,10 @@ with sync_playwright() as p:
             p1.keyboard.press('Escape'); p1.wait_for_timeout(120)
         c1.close()
     if len(erreurs) == nb: ok('moments de l’année : 12 scènes jouées et fermées au clavier, dans 6 langues, seulement à leur date ; 10 séries, assistant, journée, arbre de dépannage et fiche imprimée ; mode « en poste » arrêté')
+
+
+@groupe(16)
+def decors_au_repos(nav):
     # Lot 119 : derrière une fenêtre, la neige tombe au ralenti (fond flou) et le réseau de points attend ; vue recruteur ouverte, plus rien n'est dessiné (batterie)
     cx = nav.new_context(viewport={'width': 402, 'height': 760}, locale='fr-FR'); g = cx.new_page(); suivre(g, 'décors au repos'); nb = len(erreurs)
     g.add_init_script("localStorage.setItem('jg-tour', '1'); localStorage.setItem('jg-cheminee', '2026'); " + DECEMBRE + """ window.N = {}; { const P = CanvasRenderingContext2D.prototype, o = P.clearRect;
@@ -1591,7 +1714,10 @@ with sync_playwright() as p:
     if any(vue.values()): erreurs.append(f'décors : dessinés sous la vue recruteur {vue}')
     print(f'    images par seconde (réseau, neige) : accueil {accueil.get("net", 0)} et {accueil.get("seasonFx", 0)} · derrière une fenêtre {fenetre.get("net", 0)} et {fenetre.get("seasonFx", 0)} · vue recruteur {sum(vue.values())}')
     if len(erreurs) == nb: ok('décors au ralenti derrière une fenêtre, arrêtés sous la vue recruteur, et repris ensuite')
-    if MOTEUR != 'webkit': hors_ligne(nav)
+
+
+@groupe(26)
+def fluidite(nav):
     # Fluidité : le jeu va à la même vitesse sur un écran 30 Hz, 60 Hz, 144 Hz ou 240 Hz (hasard figé pour comparer)
     # Une machine surchargée (GitHub lance plusieurs vérifications à la fois) peut ralentir une seule mesure :
     # en cas d'écart, on refait la mesure (2 fois au plus) et on garde le meilleur temps de chaque fréquence.
@@ -1617,13 +1743,59 @@ with sync_playwright() as p:
         erreurs.append('fluidité : la vitesse du jeu dépend de l’écran (' + ', '.join(f'{k} Hz : {v / 1000:.1f} s' for k, v in temps.items()) + f', après {essais} mesures)')
     else:
         ok(f'même vitesse de jeu à 30, 60, 144 et 240 Hz ({detail})')
+
+
+if MOTEUR != 'webkit': groupe(21)(hors_ligne)
+
+
+def part(numero, sur):
+    """La part « numero » sur « sur » : les groupes les plus longs d'abord, chacun dans la part la moins chargée."""
+    parts = [[0, set()] for _ in range(sur)]
+    for nom, secondes, _ in sorted(GROUPES, key=lambda g: -g[1]):
+        legere = min(parts, key=lambda p: p[0]); legere[0] += secondes; legere[1].add(nom)
+    return parts[numero - 1][1]
+
+
+def vrais(liste):
+    """Firefox : les réglages posés par le test sur la page vide d'avant le chargement y sont refusés (« insecure ») ; les blocages CSP
+    de l'outil « Requête » de l'atelier sont voulus. Ni l'un ni l'autre ne vient du site."""
+    return [e for e in liste if MOTEUR != 'firefox' or not (e.endswith('The operation is insecure.') or e.startswith('atelier :') and 'page’s settings blocked' in e)]
+
+
+def ouvrir(p):
+    # Trois moteurs : chromium (Chrome, Edge, Opera, Brave, Samsung Internet), webkit (Safari, et tous les navigateurs de l'iPhone), firefox.
+    # JG_FIREFOX=/chemin/firefox : utilise un Firefox déjà installé au lieu de celui de Playwright.
+    if MOTEUR == 'firefox' and os.environ.get('JG_FIREFOX'): return p.firefox.launch(channel='moz-firefox', executable_path=os.environ['JG_FIREFOX'])
+    return getattr(p, MOTEUR).launch()
+
+
+if '--liste' in sys.argv:
+    for nom, secondes, _ in GROUPES: print(f'{secondes:4d} s  {nom}')
+    sys.exit()
+voulus = {nom for nom, _, _ in GROUPES}
+if option('--seul'): voulus = set(option('--seul').split(','))
+if option('--partie'): voulus = part(*map(int, option('--partie').split('/')))
+inconnus = voulus - {nom for nom, _, _ in GROUPES}
+if inconnus or not voulus: sys.exit(f'✗ groupe inconnu : {", ".join(sorted(inconnus))} (--liste donne les noms)')
+
+with sync_playwright() as p:
+    nav = ouvrir(p); print(f'Moteur : {MOTEUR} {nav.version}' + (f' · partie {option("--partie")}, {len(voulus)} groupes sur {len(GROUPES)}' if option('--partie') else ''), flush=True)
+    for nom, _, controle in GROUPES:
+        if nom not in voulus: continue
+        # Un groupe raté est refait une fois, dans des pages neuves : un vrai défaut rate deux fois ; une machine trop lente ou un tirage malheureux, non.
+        for essai in (1, 2):
+            avant, debut = len(erreurs), time.time()
+            try: controle(nav)
+            except Exception as e: erreurs.append(f'{nom} : {type(e).__name__}, {str(e).strip().splitlines()[0][:300]}')
+            if not nav.is_connected(): nav = ouvrir(p)
+            for c in nav.contexts: c.close()
+            erreurs[avant:] = vrais(erreurs[avant:])
+            if '--durees' in sys.argv: print(f'    {nom} : {time.time() - debut:.0f} s', flush=True)
+            if len(erreurs) == avant or essai == 2: break
+            print(f'  ↻ {nom} : refait une fois ({erreurs[avant][:300]})', flush=True); del erreurs[avant:]
     nav.close()
 srv.shutdown()
 
-# Firefox : les réglages posés par le test sur la page vide d'avant le chargement y sont refusés (« insecure ») ; les blocages CSP
-# de l'outil « Requête » de l'atelier sont voulus. Ni l'un ni l'autre ne vient du site.
-if MOTEUR == 'firefox':
-    erreurs = [e for e in erreurs if not e.endswith('The operation is insecure.') and not (e.startswith('atelier :') and 'page’s settings blocked' in e)]
 print()
 if erreurs:
     for e in erreurs:

@@ -87,7 +87,7 @@ if [ "$AVEC_HTACCESS" = 1 ]; then info "Mode : envoi complet, avec .htaccess"; e
 # La question attend une vraie réponse : une touche au hasard ou Entrée ne peut plus annuler par erreur
 if [ "${JG_ACCORD:-}" = oui ]; then ok "Accord déjà donné au début"; fi
 while [ "${JG_ACCORD:-}" != oui ]; do
-  printf '\nMettre le site en ligne maintenant ? Tape o puis Entrée pour oui, n pour annuler : '
+  printf '\nMettre le site en ligne maintenant ? Tapez o puis Entrée pour oui, n pour annuler : '
   read -r REP || stop "Pas de réponse, rien n'a été envoyé."
   case "$REP" in
     o|O|oui|OUI|Oui|y|Y) break ;;
